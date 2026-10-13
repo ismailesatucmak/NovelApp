@@ -451,10 +451,22 @@ function bindEvents() {
     savePrefs({ showEn: !state.prefs.showEn });
     rerenderChapter();
   });
-  const settings = bindSettingsPanel({ getPrefs: () => state.prefs, update: savePrefs });
-  $('#settingsBtn').addEventListener('click', () => autoScroll?.stop());
+  // Ayarlar tam sayfa: açılınca geçmişe kayıt eklenir (geri tuşu kapatır); okuyucu arkada açık kalır
+  const openSettings = () => {
+    if (settings.isOpen()) return;
+    autoScroll?.stop();
+    highlights.hideBar();
+    history.pushState({ ...(history.state || {}), inApp: true, settings: true }, '', location.href);
+    settings.setOpen(true);
+  };
+  const closeSettings = () => {
+    if (!settings.isOpen()) return;
+    if (history.state?.settings) history.back(); // popstate sayfayı kapatır
+    else settings.setOpen(false);
+  };
+  const settings = bindSettingsPanel({ getPrefs: () => state.prefs, update: savePrefs, requestOpen: openSettings, requestClose: closeSettings });
   $('#showOnboarding').addEventListener('click', () => {
-    settings.close();
+    closeSettings();
     onboarding.open();
   });
   autoScroll = createAutoScroll({
@@ -487,7 +499,7 @@ function bindEvents() {
     if (e.target.closest('input, textarea, dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Escape') {
       glossaryUi.togglePanel(false);
-      settings.close();
+      closeSettings();
     }
     if (!state.chapter || !isReading()) return;
     if (pager.isEnabled()) {
@@ -499,7 +511,14 @@ function bindEvents() {
     if (e.key === 'ArrowRight' && state.chapter.next) openChapter(state.chapter.next, { push: false });
   });
 
-  window.addEventListener('popstate', route);
+  // Geri: ayarlar açıksa sadece ayarları kapat (okuyucu yeniden yüklenmesin); değilse ekranı geçmişe göre aç
+  window.addEventListener('popstate', () => {
+    if (settings.isOpen() && !history.state?.settings) {
+      settings.setOpen(false);
+      return;
+    }
+    route();
+  });
 
   // Android geri tuşu
   setupBackButton({
@@ -510,7 +529,7 @@ function bindEvents() {
         return true;
       }
       if (settings.isOpen()) {
-        settings.close();
+        closeSettings();
         return true;
       }
       if (!$('#glossaryPanel').hidden) {

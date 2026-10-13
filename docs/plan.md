@@ -14,28 +14,28 @@ Kaynak: `a.txt` içindeki kararlar (2026-10-13). Kural: uygulama telefonda sunuc
 
 ---
 
-## Faz 0 — Hazırlık ve güvence
+## Faz 0 — Hazırlık ve güvence ✅
 
-- [ ] Projede **git** başlat; mevcut hâli ilk commit olarak kaydet (`.gitignore`: node_modules, android derleme çıktıları, APK, data/).
-- [ ] Yarım kalan **çeviri dili** özelliğinin emülatör doğrulamasını bitir (dil seçici, dil değişimi, bölüm listesi). Commit.
-- [ ] Her fazın sonunda: testler + emülatör kontrolü + APK + commit.
+- [x] Projede **git** başlat; mevcut hâli ilk commit olarak kaydet (`.gitignore`: node_modules, android derleme çıktıları, APK, data/).
+- [x] Yarım kalan **çeviri dili** özelliğinin emülatör doğrulamasını bitir (dil seçici, dil değişimi, bölüm listesi). Commit.
+- [x] Her fazın sonunda: testler + emülatör kontrolü + APK + commit.
 
 **Neden önce:** Sonraki fazlar depolama biçimini değiştiriyor; bir şey ters giderse geri dönebilmek için.
 
 ---
 
-## Faz 1 — Ayarlar ekranı (a.txt 1, 4)
+## Faz 1 — Ayarlar ekranı (a.txt 1, 4) ✅
 
-- [ ] Üst çubuktaki **Aa** yerine **Ayarlar** (⚙) düğmesi.
-- [ ] Ayarlar **tam sayfa** bir ekran olur (kendi geçmiş kaydı var → Android geri tuşu ayarları kapatır).
-- [ ] Bölümler:
+- [x] Üst çubuktaki **Aa** yerine **Ayarlar** (⚙) düğmesi.
+- [x] Ayarlar **tam sayfa** bir ekran olur (kendi geçmiş kaydı var → Android geri tuşu ayarları kapatır).
+- [x] Bölümler:
   - **Okuma görünümü:** tema, yazı tipi, boyut, satır aralığı, kenar boşluğu, iki yana yaslama, okuma şekli
   - **Çeviri:** çeviri dili, çeviri motoru, DeepL anahtarı ve kotası (Faz 3), çevrimdışı yedek diller (Faz 4), ön yükleme motoru
   - **Okuma yardımcıları:** ekranı açık tut, odak modu, otomatik kaydırma hızı
   - **Verilerim:** yedek al / geri yükle
   - **Yardım:** Nasıl kullanılır?
-- [ ] **Kaydırma taşması hatası (a.txt 4):** ayarlar en alta kaydırılınca arkadaki kitap sayfasının kayması engellenir (tam sayfa olunca okuyucu arkada kaymaz; ayrıca `overscroll-behavior: contain`).
-- [ ] Okurken yazı boyutu gibi hızlı değişiklikler için: ayarlardan dönünce okunan paragraf korunur (mevcut çapa sistemi).
+- [x] **Kaydırma taşması hatası (a.txt 4):** ayarlar en alta kaydırılınca arkadaki kitap sayfasının kayması engellenir (tam sayfa olunca okuyucu arkada kaymaz; ayrıca `overscroll-behavior: contain`).
+- [x] Okurken yazı boyutu gibi hızlı değişiklikler için: ayarlardan dönünce okunan paragraf korunur (mevcut çapa sistemi).
 
 ---
 

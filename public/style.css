@@ -69,7 +69,11 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Kaydırma çubuğunun yeri hep ayrılı: ayarlar açılıp arka sayfa kilitlenince genişlik değişip satırlar yeniden dizilmesin */
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
   background: var(--paper);
@@ -601,7 +605,34 @@ body.paged .chapter-title { break-after: avoid; }
 .as-speed output { min-width: 78px; text-align: center; font: 600 12px var(--font-ui); color: var(--ink-soft); }
 #selectionBar:not([hidden]) ~ .autoscroll { opacity: 0; pointer-events: none; }
 
-/* Ayarlar paneli: telefonda alttan açılan sayfa */
+/* Ayarlar: tam sayfa. Kendi içinde kayar; açıkken arkadaki sayfa kaymaz (kaydırma zinciri kesilir). */
+.tool-gear { display: inline-grid; place-items: center; padding: 0 9px; }
+body.settings-open { overflow: hidden; }
+.settings-page {
+  position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--paper); color: var(--ink); animation: settings-in 0.25s var(--ease);
+}
+@keyframes settings-in { from { opacity: 0; transform: translateY(12px); } }
+.settings-head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+}
+.settings-head h1 { margin: 0; font: 600 22px/1 var(--font-read); }
+.settings-back { font-size: 18px; }
+.settings-body {
+  max-width: var(--measure); margin: 0 auto;
+  padding: 8px max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.settings-section { margin-top: 18px; }
+.settings-section > h2 {
+  margin: 0 0 4px; padding-top: 10px; font: 700 13px/1.2 var(--font-ui);
+  letter-spacing: 0.06em; color: var(--accent);
+}
+.settings-section .setting:first-of-type { border-top: 0; }
+
+/* Ayarlar paneli: telefonda alttan açılan sayfa (eski; artık kullanılmıyor) */
 .tool-aa { font-family: var(--font-read); font-size: 15px; }
 .sheet { overflow-y: auto; gap: 0; }
 .sheet .panel-head { margin-bottom: 8px; }

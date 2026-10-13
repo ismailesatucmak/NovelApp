@@ -112,25 +112,32 @@ function syncControls(prefs) {
   $('#lineHeightOut').textContent = prefs.lineHeight.toFixed(2);
   $('#margin').value = prefs.margin;
   $('#marginOut').textContent = `${prefs.margin}px`;
+  $('#autoSpeed').value = prefs.autoScrollSpeed;
+  $('#autoSpeedOut').textContent = `${prefs.autoScrollSpeed} satır/dk`;
   for (const id of ['justify', 'keepAwake', 'focusMode', 'backupChapters']) $(`#${id}`).checked = prefs[id];
 }
 
+// Ayarlar sayfası (tam ekran). Açma/kapama isteği uygulamaya iletilir; uygulama geçmiş kaydını yönetir
+// (Android geri tuşu ayarları kapatsın diye) ve sonra setOpen ile sayfayı gösterir/gizler.
 // getPrefs: güncel tercihleri döndürür; update(patch): kaydeder ve uygular
-export function bindSettingsPanel({ getPrefs, update }) {
+export function bindSettingsPanel({ getPrefs, update, requestOpen, requestClose }) {
   const panel = $('#settingsPanel');
-  const toggle = (open) => {
+  const setOpen = (open) => {
     panel.hidden = !open;
-    $('#scrim').hidden = !open;
-    if (open) syncControls(getPrefs());
+    // Ayarlar açıkken arkadaki sayfa kaymasın (en alta gelince kaydırma arkaya taşmasın)
+    document.body.classList.toggle('settings-open', open);
+    if (open) {
+      syncControls(getPrefs());
+      panel.scrollTop = 0;
+    }
   };
   const set = (patch) => {
     update(patch);
     syncControls(getPrefs());
   };
 
-  $('#settingsBtn').addEventListener('click', () => toggle(true));
-  $('#settingsClose').addEventListener('click', () => toggle(false));
-  $('#scrim').addEventListener('click', () => toggle(false));
+  $('#settingsBtn').addEventListener('click', requestOpen);
+  $('#settingsClose').addEventListener('click', requestClose);
 
   for (const group of document.querySelectorAll('.segmented[data-pref]')) {
     group.addEventListener('click', (e) => {
@@ -141,6 +148,7 @@ export function bindSettingsPanel({ getPrefs, update }) {
   $('#fontSize').addEventListener('input', (e) => set({ fontSize: Number(e.target.value) }));
   $('#lineHeight').addEventListener('input', (e) => set({ lineHeight: Number(e.target.value) }));
   $('#margin').addEventListener('input', (e) => set({ margin: Number(e.target.value) }));
+  $('#autoSpeed').addEventListener('input', (e) => set({ autoScrollSpeed: Number(e.target.value) }));
   for (const id of ['justify', 'keepAwake', 'focusMode', 'backupChapters']) {
     $(`#${id}`).addEventListener('change', (e) => set({ [id]: e.target.checked }));
   }
@@ -148,5 +156,5 @@ export function bindSettingsPanel({ getPrefs, update }) {
   // "Otomatik" temada telefonun gece/gündüz değişimini takip et
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyPrefs(getPrefs()));
 
-  return { close: () => toggle(false), isOpen: () => !panel.hidden };
+  return { setOpen, isOpen: () => !panel.hidden };
 }

@@ -17,7 +17,9 @@
     </button>
     <nav class="tools" aria-label="Okuma ayarları">
       <button class="tool" id="enToggle" type="button" aria-pressed="false" title="İngilizce aslını göster">EN</button>
-      <button class="tool tool-aa" id="settingsBtn" type="button" aria-label="Görünüm ve ayarlar">Aa</button>
+      <button class="tool tool-gear" id="settingsBtn" type="button" aria-label="Ayarlar" title="Ayarlar">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.49.49 0 0 0 .12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1a.5.5 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+      </button>
       <button class="tool tool-accent" id="glossaryBtn" type="button">Sözlük <span class="badge" id="glossaryCount">0</span></button>
     </nav>
   </header>
@@ -132,7 +134,7 @@
       <ul class="lang-list" id="langList"></ul>
       <div class="dialog-actions">
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" id="langClose">Kapat</button>
+        <button type="button" class="btn btn-ghost" id="langClose" autofocus>Kapat</button>
       </div>
     </div>
   </dialog>
@@ -214,82 +216,101 @@
     <ul id="glossaryList" class="glossary-list"></ul>
   </aside>
 
-  <aside id="settingsPanel" class="panel sheet" hidden aria-label="Ayarlar">
-    <div class="panel-head">
-      <h2>Görünüm</h2>
-      <button class="tool" id="settingsClose" type="button" aria-label="Kapat">✕</button>
-    </div>
+  <section id="settingsPanel" class="settings-page" hidden aria-label="Ayarlar">
+    <header class="settings-head">
+      <button class="tool settings-back" id="settingsClose" type="button" aria-label="Geri">←</button>
+      <h1>Ayarlar</h1>
+    </header>
 
-    <div class="setting">
-      <span class="setting-label">Çeviri dili</span>
-      <button type="button" class="lang-current" id="langBtn">
-        <span id="langName">Türkçe</span><span class="lang-code" id="langCode">tr</span><span aria-hidden="true">›</span>
-      </button>
-    </div>
+    <div class="settings-body">
+      <section class="settings-section" aria-labelledby="sec-translate">
+        <h2 id="sec-translate">Çeviri</h2>
+        <div class="setting">
+          <span class="setting-label">Çeviri dili</span>
+          <button type="button" class="lang-current" id="langBtn">
+            <span id="langName">Türkçe</span><span class="lang-code" id="langCode">tr</span><span aria-hidden="true">›</span>
+          </button>
+        </div>
+      </section>
 
-    <div class="setting">
-      <span class="setting-label">Tema</span>
-      <div class="segmented swatches" role="radiogroup" aria-label="Tema" data-pref="theme">
-        <button type="button" role="radio" data-value="system" title="Telefonun ayarına uy"><span class="sw sw-system"></span>Otomatik</button>
-        <button type="button" role="radio" data-value="light"><span class="sw sw-light"></span>Açık</button>
-        <button type="button" role="radio" data-value="sepia"><span class="sw sw-sepia"></span>Sepya</button>
-        <button type="button" role="radio" data-value="dark"><span class="sw sw-dark"></span>Koyu</button>
-        <button type="button" role="radio" data-value="black"><span class="sw sw-black"></span>Siyah</button>
-      </div>
-    </div>
+      <section class="settings-section" aria-labelledby="sec-look">
+        <h2 id="sec-look">Okuma görünümü</h2>
+        <div class="setting">
+          <span class="setting-label">Tema</span>
+          <div class="segmented swatches" role="radiogroup" aria-label="Tema" data-pref="theme">
+            <button type="button" role="radio" data-value="system" title="Telefonun ayarına uy"><span class="sw sw-system"></span>Otomatik</button>
+            <button type="button" role="radio" data-value="light"><span class="sw sw-light"></span>Açık</button>
+            <button type="button" role="radio" data-value="sepia"><span class="sw sw-sepia"></span>Sepya</button>
+            <button type="button" role="radio" data-value="dark"><span class="sw sw-dark"></span>Koyu</button>
+            <button type="button" role="radio" data-value="black"><span class="sw sw-black"></span>Siyah</button>
+          </div>
+        </div>
+        <div class="setting">
+          <span class="setting-label">Okuma şekli</span>
+          <div class="segmented" role="radiogroup" aria-label="Okuma şekli" data-pref="readingMode">
+            <button type="button" role="radio" data-value="scroll">↕ Kaydırarak</button>
+            <button type="button" role="radio" data-value="paged">↔ Sayfa sayfa</button>
+          </div>
+        </div>
+        <div class="setting">
+          <span class="setting-label">Yazı tipi</span>
+          <div class="segmented fonts" role="radiogroup" aria-label="Yazı tipi" data-pref="font">
+            <button type="button" role="radio" data-value="literata" class="f-literata">Literata</button>
+            <button type="button" role="radio" data-value="serif" class="f-serif">Klasik</button>
+            <button type="button" role="radio" data-value="manrope" class="f-manrope">Manrope</button>
+            <button type="button" role="radio" data-value="sans" class="f-sans">Sade</button>
+          </div>
+        </div>
+        <label class="setting slider">
+          <span class="setting-label">Yazı boyutu <output id="fontSizeOut"></output></span>
+          <input type="range" id="fontSize" min="14" max="28" step="1" />
+        </label>
+        <label class="setting slider">
+          <span class="setting-label">Satır aralığı <output id="lineHeightOut"></output></span>
+          <input type="range" id="lineHeight" min="1.4" max="2.2" step="0.05" />
+        </label>
+        <label class="setting slider">
+          <span class="setting-label">Kenar boşluğu <output id="marginOut"></output></span>
+          <input type="range" id="margin" min="8" max="48" step="2" />
+        </label>
+        <div class="setting toggles">
+          <label class="switch"><input type="checkbox" id="justify" /><span>İki yana yasla</span></label>
+        </div>
+      </section>
 
-    <div class="setting">
-      <span class="setting-label">Okuma şekli</span>
-      <div class="segmented" role="radiogroup" aria-label="Okuma şekli" data-pref="readingMode">
-        <button type="button" role="radio" data-value="scroll">↕ Kaydırarak</button>
-        <button type="button" role="radio" data-value="paged">↔ Sayfa sayfa</button>
-      </div>
-    </div>
+      <section class="settings-section" aria-labelledby="sec-helpers">
+        <h2 id="sec-helpers">Okuma yardımcıları</h2>
+        <div class="setting toggles">
+          <label class="switch"><input type="checkbox" id="keepAwake" /><span>Okurken ekranı açık tut</span></label>
+          <label class="switch"><input type="checkbox" id="focusMode" /><span>Odak modu <small>(aşağı kaydırınca üst çubuk gizlenir)</small></span></label>
+        </div>
+        <label class="setting slider">
+          <span class="setting-label">Otomatik kaydırma hızı <output id="autoSpeedOut"></output></span>
+          <input type="range" id="autoSpeed" min="4" max="60" step="2" />
+        </label>
+      </section>
 
-    <div class="setting">
-      <span class="setting-label">Yazı tipi</span>
-      <div class="segmented fonts" role="radiogroup" aria-label="Yazı tipi" data-pref="font">
-        <button type="button" role="radio" data-value="literata" class="f-literata">Literata</button>
-        <button type="button" role="radio" data-value="serif" class="f-serif">Klasik</button>
-        <button type="button" role="radio" data-value="manrope" class="f-manrope">Manrope</button>
-        <button type="button" role="radio" data-value="sans" class="f-sans">Sade</button>
-      </div>
-    </div>
+      <section class="settings-section" aria-labelledby="sec-data">
+        <h2 id="sec-data">Verilerim</h2>
+        <div class="setting">
+          <p class="panel-sub">Sözlük, kitaplık, vurgular, kelimeler ve kaldığın yerler tek bir dosyaya yedeklenir. Telefon değiştirirken ya da uygulamayı yeniden kurarken geri yükle.</p>
+          <label class="switch"><input type="checkbox" id="backupChapters" /><span>Çevrilmiş bölümleri de dahil et <small>(dosya büyür, internetsiz okumayı korur)</small></span></label>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-primary" id="backupExport">Yedek al</button>
+            <button type="button" class="btn btn-ghost" id="backupImport">Yedeği geri yükle</button>
+            <input type="file" id="backupFile" hidden />
+          </div>
+        </div>
+      </section>
 
-    <label class="setting slider">
-      <span class="setting-label">Yazı boyutu <output id="fontSizeOut"></output></span>
-      <input type="range" id="fontSize" min="14" max="28" step="1" />
-    </label>
-    <label class="setting slider">
-      <span class="setting-label">Satır aralığı <output id="lineHeightOut"></output></span>
-      <input type="range" id="lineHeight" min="1.4" max="2.2" step="0.05" />
-    </label>
-    <label class="setting slider">
-      <span class="setting-label">Kenar boşluğu <output id="marginOut"></output></span>
-      <input type="range" id="margin" min="8" max="48" step="2" />
-    </label>
-
-    <div class="setting toggles">
-      <label class="switch"><input type="checkbox" id="justify" /><span>İki yana yasla</span></label>
-      <label class="switch"><input type="checkbox" id="keepAwake" /><span>Okurken ekranı açık tut</span></label>
-      <label class="switch"><input type="checkbox" id="focusMode" /><span>Odak modu <small>(kaydırınca üst çubuğu gizle)</small></span></label>
+      <section class="settings-section" aria-labelledby="sec-help">
+        <h2 id="sec-help">Yardım</h2>
+        <div class="setting">
+          <button type="button" class="btn btn-ghost" id="showOnboarding">Nasıl kullanılır?</button>
+        </div>
+      </section>
     </div>
-
-    <div class="setting">
-      <button type="button" class="btn btn-ghost" id="showOnboarding">Nasıl kullanılır?</button>
-    </div>
-
-    <div class="setting">
-      <span class="setting-label">Verilerim</span>
-      <p class="panel-sub">Sözlük, kitaplık ve kaldığın yerler tek bir dosyaya yedeklenir. Telefon değiştirirken ya da uygulamayı yeniden kurarken geri yükle.</p>
-      <label class="switch"><input type="checkbox" id="backupChapters" /><span>Çevrilmiş bölümleri de dahil et <small>(dosya büyür, internetsiz okumayı korur)</small></span></label>
-      <div class="backup-actions">
-        <button type="button" class="btn btn-primary" id="backupExport">Yedek al</button>
-        <button type="button" class="btn btn-ghost" id="backupImport">Yedeği geri yükle</button>
-        <input type="file" id="backupFile" hidden />
-      </div>
-    </div>
-  </aside>
+  </section>
   <div id="scrim" class="scrim" hidden></div>
 
   <div id="toast" class="toast" role="status" hidden></div>
