@@ -1,0 +1,596 @@
+import { applyGlossary, buildMatcher, entriesForNovel } from './lib/glossary.js';
+import * as backend from './lib/backend.js';
+import { loadPrefs, storePrefs, applyPrefs, sanitizePrefs, bindSettingsPanel } from './lib/prefs.js';
+import { createProgress } from './lib/progress.js';
+import { setTargetLang, countWordsFor, htmlLang } from './lib/i18n.js';
+import { setKeepAwake } from './lib/wake.js';
+import { saveBackupFile, readBackupFile, backupFileName } from './lib/backup.js';
+import * as novels from './lib/novels.js';
+import * as ann from './lib/annotations.js';
+import { createStatsTracker } from './lib/stats.js';
+import { createToc } from './ui/toc.js';
+import { createAutoScroll } from './ui/autoscroll.js';
+import { createPager } from './ui/paged.js';
+import { createLibrary, spineColor } from './ui/library.js';
+import { createGlossaryUi } from './ui/glossary-ui.js';
+import { createHighlights } from './ui/highlights.js';
+import { createNotebook } from './ui/notebook.js';
+import { createVocab } from './ui/vocab.js';
+import { createStatsView } from './ui/stats.js';
+import { createOnboarding } from './ui/onboarding.js';
+import { createLanguagePicker } from './ui/language.js';
+import { setupBackButton } from './ui/backbutton.js';
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+const LAYOUT_PREFS = ['fontSize', 'lineHeight', 'margin', 'font', 'justify'];
+const TABS = ['library', 'notebook', 'vocab', 'stats'];
+const ONBOARDED_KEY = 'novel-ceviri-onboarded';
+const EXAMPLE_NOVEL = 'https://re-library.com/translations/a-wild-last-boss-appeared/';
+
+const state = {
+  chapter: null,
+  glossary: [],
+  highlights: [],
+  prefs: loadPrefs(),
+  openOriginals: new Set(), // aslı açılmış paragrafların blok numaraları (bu bölüm için)
+};
+
+const isReading = () => !$('#readerView').hidden;
+
+// ---------- Tercihler ----------
+function savePrefs(patch) {
+  const before = state.prefs;
+  const next = sanitizePrefs({ ...before, ...patch });
+  // Görünüm ya da okuma şekli değişince yerleşim değişir. Okunan yeri, yeni görünüm uygulanmadan ÖNCE yakala.
+  const modeChanged = before.readingMode !== next.readingMode;
+  const layoutChanged = LAYOUT_PREFS.some((k) => before[k] !== next[k]);
+  const keep = state.chapter && isReading() && (modeChanged || layoutChanged) ? progress.capture() : null;
+
+  state.prefs = next;
+  storePrefs(state.prefs);
+  applyPrefs(state.prefs);
+  $('#enToggle').setAttribute('aria-pressed', String(state.prefs.showEn));
+  if (before.keepAwake !== state.prefs.keepAwake) setKeepAwake(state.prefs.keepAwake && isReading());
+  if (!state.prefs.focusMode) document.body.classList.remove('chrome-hidden');
+  if (keep) {
+    if (modeChanged) applyReadingMode();
+    else pager.layout();
+    progress.restore($('#reader'), keep);
+  }
+  autoScroll?.refresh();
+}
+
+// B3: okuma istatistikleri (sadece okuma ekranında ve kullanıcı etkinken)
+const stats = createStatsTracker();
+
+const progress = createProgress({
+  getPrefs: () => state.prefs,
+  update: (patch) => savePrefs(patch),
+  savePosition: backend.savePosition,
+  isAutoScrolling: () => Boolean(autoScroll?.isRunning()),
+  onRead: (url, pos, info) => stats.onRead(url, pos, info),
+});
+
+// O7: sayfalı okuma. Son sayfadan ileri gidince sonraki bölüm, ilk sayfadan geri gidince önceki bölüm açılır.
+const pager = createPager({
+  readerEl: $('#reader'),
+  onTurn: () => progress.pageChanged(),
+  onEdge: (direction) => {
+    const target = direction === 'next' ? state.chapter?.next : state.chapter?.prev;
+    if (target) openChapter(target, { push: false });
+    else toast(direction === 'next' ? 'Bu son bölüm' : 'Bu ilk bölüm');
+  },
+});
+
+// O9: otomatik kaydırma (sadece kaydırmalı modda)
+let autoScroll = null;
+
+function applyReadingMode() {
+  const paged = state.prefs.readingMode === 'paged' && isReading();
+  if (paged) {
+    window.scrollTo({ top: 0 });
+    pager.enable();
+    progress.setPager(pager);
+  } else {
+    pager.disable();
+    progress.setPager(null);
+  }
+  autoScroll?.refresh();
+}
+
+// Aynı bölümü yeniden çizerken ya da yerleşim değişirken okunan yerde kal
+function keepPosition(fn) {
+  const pos = progress.capture();
+  fn();
+  progress.restore($('#reader'), pos);
+}
+
+// ---------- Görünümler ----------
+function show(view) {
+  if (view !== 'reader') {
+    autoScroll?.stop();
+    progress.detach();
+    pager.disable();
+    progress.setPager(null);
+    setKeepAwake(false);
+    stats.pause();
+    highlights.hideBar();
+  }
+  $('#home').hidden = view !== 'home';
+  $('#tocView').hidden = view !== 'toc';
+  $('#readerView').hidden = view !== 'reader';
+  $('#status').hidden = view !== 'status';
+  autoScroll?.refresh(); // otomatik kaydırma düğmesi sadece okuyucuda görünsün
+}
+
+function setStatus(text, isError = false) {
+  show('status');
+  $('#statusText').textContent = text;
+  $('#status').classList.toggle('is-error', isError);
+}
+
+let toastTimer;
+function toast(text) {
+  const box = $('#toast');
+  box.textContent = text;
+  box.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.hidden = true; }, 2600);
+}
+
+// O novel'da geçerli sözlük girdileri (genel + novel'a özel)
+// Şu anki çeviri dili
+const lang = () => state.prefs.targetLang;
+const glossaryFor = (novelUrl, l = lang()) => entriesForNovel(state.glossary, novelUrl || null, l);
+// Metne sözlüğü uygular; Defter/Kelimeler gibi yerlerde öğenin kendi dili verilir
+const glossed = (text, novelUrl, l = lang()) =>
+  applyGlossary(text || '', [], buildMatcher(glossaryFor(novelUrl, l), l)).map((p) => p.text).join('');
+const currentNovel = () => state.chapter?.novel || null;
+
+// ---------- Ana sayfa sekmeleri ----------
+let activeTab = 'library';
+
+function renderTab(tab) {
+  if (tab === 'library') return library.render();
+  if (tab === 'notebook') return notebook.render();
+  if (tab === 'vocab') return vocab.render();
+  return statsView.render();
+}
+
+async function renderHome(tab = activeTab, { push = false } = {}) {
+  activeTab = TABS.includes(tab) ? tab : 'library';
+  state.chapter = null;
+  show('home');
+  for (const btn of $$('.home-tabs [data-tab]')) btn.setAttribute('aria-selected', String(btn.dataset.tab === activeTab));
+  for (const t of TABS) $(`#tab-${t}`).hidden = t !== activeTab;
+  document.title = `${$(`.home-tabs [data-tab="${activeTab}"]`).textContent} · Novel Çeviri`;
+  const target = activeTab === 'library' ? location.pathname : `${location.pathname}?tab=${activeTab}`;
+  if (push) history.pushState({ inApp: true }, '', target);
+  else history.replaceState(history.state, '', target);
+  await renderTab(activeTab);
+}
+
+const goHome = () => renderHome('library', { push: true });
+
+// ---------- Okuyucu ----------
+// Paragraf metnini sözlük uygulanmış parçalar halinde DOM'a yazar (innerHTML kullanılmaz); parçaları döndürür
+function renderText(target, text, matcher) {
+  const parts = applyGlossary(text, [], matcher);
+  target.replaceChildren(...parts.map((p) => {
+    if (!p.entryId) return document.createTextNode(p.text);
+    const span = document.createElement('span');
+    span.className = 'term';
+    span.dataset.entryId = p.entryId;
+    span.title = `Çeviride: “${p.original}” — düzenlemek için tıkla`;
+    span.textContent = p.text;
+    return span;
+  }));
+  return parts;
+}
+
+function originalNode(text, bi) {
+  const en = document.createElement('p');
+  en.className = 'para-en';
+  en.lang = 'en';
+  en.dataset.of = String(bi);
+  en.textContent = text;
+  return en;
+}
+
+// O8: Paragrafa dokununca sadece o paragrafın İngilizce aslını aç/kapat
+function toggleOriginal(para) {
+  const bi = Number(para.dataset.bi);
+  const block = state.chapter?.blocks[bi];
+  if (!block || state.prefs.showEn) return;
+  const existing = para.nextElementSibling?.matches(`.para-en[data-of="${bi}"]`) ? para.nextElementSibling : null;
+  const apply = () => {
+    if (existing) {
+      existing.remove();
+      state.openOriginals.delete(bi);
+    } else {
+      para.after(originalNode(block.en, bi));
+      state.openOriginals.add(bi);
+    }
+  };
+  if (pager.isEnabled()) {
+    keepPosition(apply);
+  } else {
+    apply();
+    progress.refresh();
+  }
+}
+
+// Bölüm açıkken (sözlük, vurgu ya da EN değişince) okunan yeri koruyarak yeniden çiz
+function rerenderChapter() {
+  if (state.chapter && isReading()) keepPosition(renderChapter);
+  else renderChapter();
+}
+
+function renderChapter() {
+  const ch = state.chapter;
+  if (!ch) return;
+  const matcher = buildMatcher(glossaryFor(ch.novel?.url), lang());
+  // Heceleme ve yazı yönü: okuyucu çeviri dilinde; sağdan sola dillerde her paragraf kendi yönünü bulur
+  $('#reader').lang = htmlLang(lang());
+  const nodes = [];
+
+  if (ch.novel?.title) {
+    const crumb = document.createElement('button');
+    crumb.type = 'button';
+    crumb.className = 'novel-crumb';
+    crumb.textContent = ch.novel.title;
+    crumb.title = 'Bölüm listesi';
+    crumb.addEventListener('click', () => toc.open(ch.novel.url));
+    nodes.push(crumb);
+  }
+
+  const h1 = document.createElement('h1');
+  h1.className = 'chapter-title';
+  h1.dir = 'auto';
+  renderText(h1, ch.titleTr || ch.title, matcher);
+  const orig = document.createElement('p');
+  orig.className = 'chapter-orig';
+  orig.textContent = ch.title;
+  nodes.push(h1, orig);
+
+  ch.blocks.forEach((b, bi) => {
+    if (b.type === 'hr') {
+      const hr = document.createElement('hr');
+      hr.className = 'scene-break';
+      hr.dataset.bi = String(bi);
+      nodes.push(hr);
+    } else if (b.type === 'img') {
+      const img = document.createElement('img');
+      img.src = b.src;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.dataset.bi = String(bi);
+      nodes.push(img);
+    } else {
+      const p = document.createElement('p');
+      p.className = 'para';
+      p.dir = 'auto';
+      p.dataset.bi = String(bi);
+      p.dataset.words = String(countWordsFor(b.tr || b.en, lang()));
+      const parts = renderText(p, b.tr || b.en, matcher);
+      highlights.decorate(p, bi, b, parts);
+      nodes.push(p);
+      if (state.prefs.showEn || state.openOriginals.has(bi)) nodes.push(originalNode(b.en, bi));
+    }
+  });
+  $('#reader').replaceChildren(...nodes);
+  if (pager.isEnabled()) pager.layout();
+
+  for (const btn of $$('[data-nav="prev"]')) btn.disabled = !ch.prev;
+  for (const btn of $$('[data-nav="next"]')) btn.disabled = !ch.next;
+  $('[data-nav="source"]').href = ch.url;
+  document.title = `${ch.titleTr || ch.title} · Novel Çeviri`;
+}
+
+let loadToken = 0;
+// at: belirli bir paragrafa git (Defter / Kelimeler'den "Git")
+// keep: dil değişince okunan yerde kal ({ bi, ratio })
+async function openChapter(url, { refresh = false, push = true, at = null, keep = null } = {}) {
+  const token = ++loadToken;
+  highlights.hideBar();
+  setStatus(refresh ? 'Yeniden çekiliyor ve çevriliyor…' : `Bölüm çekiliyor ve ${languagePicker.name(lang())} diline çevriliyor… (ilk seferde birkaç saniye sürebilir)`);
+  try {
+    const chapter = await backend.openChapter(url, { refresh, record: !at });
+    if (token !== loadToken) return;
+    // Başka bölüme geçince açılmış paragraf asılları sıfırlanır
+    if (state.chapter?.url !== chapter.url || refresh) state.openOriginals = new Set();
+    state.chapter = chapter;
+    savePrefs({ lastUrl: chapter.url });
+    const target = `${location.pathname}?u=${encodeURIComponent(chapter.url)}`;
+    if (push) history.pushState({ inApp: true }, '', target);
+    else history.replaceState(history.state, '', target);
+    const saved = keep
+      ? { bi: keep.bi, ratio: keep.ratio, pct: 0.5 }
+      : at
+        ? { bi: at.bi, ratio: 0, pct: 0.5 }
+        : refresh
+          ? null
+          : await backend.getPosition(chapter.url).catch(() => null);
+    if (token !== loadToken) return;
+    renderChapter();
+    show('reader');
+    applyReadingMode();
+    if (progress.attach(chapter.url, $('#reader'), saved) && !at && !keep) toast('Kaldığın yerden devam ediliyor');
+    setKeepAwake(state.prefs.keepAwake);
+  } catch (err) {
+    if (token !== loadToken) return;
+    setStatus(err.message, true);
+  }
+}
+
+const openChapterAt = (url, bi) => openChapter(url, { at: { bi } });
+
+// Novel ana sayfası (/translations/<novel>/) mı, bölüm mü?
+function isNovelIndexUrl(raw) {
+  try {
+    const parts = new URL(raw.trim()).pathname.split('/').filter(Boolean);
+    return parts.length === 2 && parts[0] === 'translations';
+  } catch {
+    return false;
+  }
+}
+
+function openLink(raw) {
+  if (isNovelIndexUrl(raw)) return toc.open(raw.trim().replace(/[?#].*$/, '').replace(/\/?$/, '/'));
+  return openChapter(raw);
+}
+
+// ---------- Modüller ----------
+const toc = createToc({
+  show,
+  setStatus,
+  toast,
+  openChapter: (url) => openChapter(url),
+  glossed,
+  spineColor,
+  goHome,
+  getLibraryEntry: async (url) => (await backend.getLibrary()).find((n) => n.url === url) || null,
+});
+
+const library = createLibrary({ openChapter: (url) => openChapter(url), openToc: (url) => toc.open(url), toast, glossed });
+
+const glossaryUi = createGlossaryUi({
+  state,
+  toast,
+  rerenderChapter,
+  stopAutoScroll: () => autoScroll?.stop(),
+  currentNovel,
+  onVocabChanged: () => activeTab === 'vocab' && !$('#home').hidden && vocab.render(),
+});
+
+const highlights = createHighlights({
+  state,
+  toast,
+  glossed,
+  rerenderChapter,
+  openGlossary: (opts) => glossaryUi.open(opts),
+  stopAutoScroll: () => autoScroll?.stop(),
+  onVocabChanged: () => {},
+  onHighlightsChanged: () => activeTab === 'notebook' && !$('#home').hidden && notebook.render(),
+});
+
+const notebook = createNotebook($('#tab-notebook'), {
+  glossed,
+  openChapterAt,
+  openHighlight: (hl) => highlights.openDialog({ hl }),
+  toast,
+});
+const vocab = createVocab($('#tab-vocab'), { openChapterAt, toast });
+const statsView = createStatsView($('#tab-stats'), { stats, toast });
+
+// Çeviri dili değişince: okurken aynı paragrafta yeni dile geç (gerekirse çevir); değilse ekranı yenile
+async function changeLanguage(code, recentLangs) {
+  autoScroll?.stop();
+  highlights.hideBar();
+  const keep = state.chapter && isReading() ? progress.capture() : null;
+  savePrefs({ targetLang: code, recentLangs });
+  setTargetLang(code);
+  languagePicker.refresh();
+  toast(`Çeviri dili: ${languagePicker.name(code)}`);
+  if (keep && state.chapter) return openChapter(state.chapter.url, { push: false, keep });
+  if (!$('#tocView').hidden) return route();
+  if (!$('#home').hidden) return renderHome(activeTab);
+}
+
+const languagePicker = createLanguagePicker({
+  getPrefs: () => state.prefs,
+  onChange: changeLanguage,
+  stopAutoScroll: () => autoScroll?.stop(),
+});
+
+let onboardingDone = false;
+try {
+  onboardingDone = localStorage.getItem(ONBOARDED_KEY) === '1';
+} catch { /* yoksay */ }
+const onboarding = createOnboarding({
+  onDone: (tryExample) => {
+    try {
+      localStorage.setItem(ONBOARDED_KEY, '1');
+    } catch { /* yoksay */ }
+    if (tryExample) toc.open(EXAMPLE_NOVEL);
+  },
+});
+
+// Kitaplık yüklenmeden okuma ekranında kalan indirme için ekranı açık tut
+novels.onDownloadChange((job) => setKeepAwake(Boolean(job && !job.finished), 'download'));
+
+// ---------- Olaylar ----------
+// Okuyucuda dokunma önceliği: otomatik kaydırmayı durdurma > metin seçimi > vurgu > sözlük terimi > sayfa kenarı > paragraf aslı
+function onReaderClick(e) {
+  if (autoScroll?.consumeClick()) return;
+  if (String(document.getSelection()).trim()) return;
+  if (highlights.handleTap(e.target)) return;
+  const term = e.target.closest('.term');
+  if (term) {
+    const entry = state.glossary.find((g) => g.id === term.dataset.entryId);
+    if (entry) glossaryUi.open({ entry });
+    return;
+  }
+  if (pager.handleTap(e)) return;
+  const original = e.target.closest('.para-en[data-of]');
+  const para = original ? $(`#reader .para[data-bi="${original.dataset.of}"]`) : e.target.closest('.para[data-bi]');
+  if (para) toggleOriginal(para);
+}
+
+function bindEvents() {
+  $('#urlForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    openLink($('#urlInput').value);
+  });
+  $('#homeBtn').addEventListener('click', goHome);
+  for (const btn of $$('.home-tabs [data-tab]')) btn.addEventListener('click', () => renderHome(btn.dataset.tab, { push: true }));
+  $('#enToggle').addEventListener('click', () => {
+    savePrefs({ showEn: !state.prefs.showEn });
+    rerenderChapter();
+  });
+  const settings = bindSettingsPanel({ getPrefs: () => state.prefs, update: savePrefs });
+  $('#settingsBtn').addEventListener('click', () => autoScroll?.stop());
+  $('#showOnboarding').addEventListener('click', () => {
+    settings.close();
+    onboarding.open();
+  });
+  autoScroll = createAutoScroll({
+    getPrefs: () => state.prefs,
+    update: savePrefs,
+    toast,
+    isReading,
+    canRun: () => state.prefs.readingMode === 'scroll',
+  });
+
+  // Ekran boyutu/yön değişince sayfaları yeniden diz
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (pager.isEnabled()) keepPosition(() => pager.layout());
+    }, 150);
+  });
+  $('#backupExport').addEventListener('click', exportBackup);
+  $('#backupImport').addEventListener('click', () => $('#backupFile').click());
+  $('#backupFile').addEventListener('change', (e) => importBackup(e.target));
+
+  // Bölümden bölüme geçiş geçmişe eklenmez: geri tuşu okumaya nereden geldiysen (kitaplık, bölüm listesi) oraya döner
+  for (const btn of $$('[data-nav="prev"]')) btn.addEventListener('click', () => state.chapter?.prev && openChapter(state.chapter.prev, { push: false }));
+  for (const btn of $$('[data-nav="next"]')) btn.addEventListener('click', () => state.chapter?.next && openChapter(state.chapter.next, { push: false }));
+  $('#retranslateBtn').addEventListener('click', () => state.chapter && openChapter(state.chapter.url, { refresh: true, push: false }));
+  $('#reader').addEventListener('click', onReaderClick);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea, dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') {
+      glossaryUi.togglePanel(false);
+      settings.close();
+    }
+    if (!state.chapter || !isReading()) return;
+    if (pager.isEnabled()) {
+      if (e.key === 'ArrowLeft') pager.prev();
+      if (e.key === 'ArrowRight' || e.key === ' ') pager.next();
+      return;
+    }
+    if (e.key === 'ArrowLeft' && state.chapter.prev) openChapter(state.chapter.prev, { push: false });
+    if (e.key === 'ArrowRight' && state.chapter.next) openChapter(state.chapter.next, { push: false });
+  });
+
+  window.addEventListener('popstate', route);
+
+  // Android geri tuşu
+  setupBackButton({
+    closeOverlays: () => {
+      const dialog = document.querySelector('dialog[open]');
+      if (dialog) {
+        dialog.close();
+        return true;
+      }
+      if (settings.isOpen()) {
+        settings.close();
+        return true;
+      }
+      if (!$('#glossaryPanel').hidden) {
+        glossaryUi.togglePanel(false);
+        return true;
+      }
+      if (String(document.getSelection()).trim() || !$('#selectionBar').hidden) {
+        document.getSelection()?.removeAllRanges();
+        highlights.hideBar();
+        return true;
+      }
+      return false;
+    },
+    currentView: () => ['home', 'tocView', 'readerView', 'status'].find((id) => !$(`#${id}`).hidden)?.replace('View', '') || 'home',
+    activeTab: () => activeTab,
+    showLibraryTab: () => renderHome('library'),
+    goHome: () => renderHome('library'),
+    toast,
+  });
+}
+
+function route() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('u')) openChapter(params.get('u'), { push: false });
+  else if (params.get('toc')) toc.open(params.get('toc'), { push: false });
+  else renderHome(params.get('tab') || 'library');
+}
+
+// ---------- Yedekleme ----------
+async function exportBackup() {
+  const btn = $('#backupExport');
+  btn.disabled = true;
+  try {
+    await stats.flush();
+    const data = await backend.exportData({ includeChapters: state.prefs.backupChapters, prefs: state.prefs });
+    await saveBackupFile(JSON.stringify(data), backupFileName());
+    const extra = data.chapters.length ? `, ${data.chapters.length} bölüm` : '';
+    toast(`Yedek hazır: ${data.library.length} novel, ${data.glossary.length} sözlük, ${data.highlights.length} vurgu, ${data.vocab.length} kelime${extra}`);
+  } catch (err) {
+    // Paylaşım menüsünü kapatmak hata sayılmaz
+    if (!/cancel/i.test(err.message)) toast(`Yedek alınamadı: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function importBackup(input) {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const result = await backend.importData(await readBackupFile(file));
+    if (result.stats) await stats.importStats(result.stats);
+    if (result.prefs) savePrefs({ ...result.prefs, lastUrl: state.prefs.lastUrl });
+    state.highlights = await ann.getHighlights();
+    await glossaryUi.refresh();
+    if (!$('#home').hidden) renderHome(activeTab);
+    const extra = result.chapters ? `, ${result.chapters} yeni bölüm` : '';
+    toast(`Geri yüklendi: ${result.library} novel, ${result.glossary} sözlük, ${result.highlights} vurgu, ${result.vocab} kelime${extra}`);
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+async function init() {
+  setTargetLang(state.prefs.targetLang);
+  applyPrefs(state.prefs);
+  $('#enToggle').setAttribute('aria-pressed', String(state.prefs.showEn));
+  bindEvents();
+  try {
+    [state.highlights] = await Promise.all([ann.getHighlights(), stats.load()]);
+    await glossaryUi.refresh();
+  } catch (err) {
+    toast(`Veriler yüklenemedi: ${err.message}`);
+  }
+  if (state.prefs.lastUrl) $('#urlInput').value = state.prefs.lastUrl;
+  const deepLink = /[?&](u|toc)=/.test(location.search);
+  await route();
+  // Karşılama: sadece ilk açılışta, kitaplık boşken ve bir bağlantıyla açılmadıysa
+  if (!onboardingDone && !deepLink && (await backend.getLibrary().catch(() => [])).length === 0) onboarding.open();
+}
+
+init();

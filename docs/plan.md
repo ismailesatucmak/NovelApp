@@ -1,0 +1,117 @@
+# Uygulama Planı: Ayarlar, DeepL, ML Kit ve Kurulum Sihirbazı
+
+Kaynak: `a.txt` içindeki kararlar (2026-10-13). Kural: uygulama telefonda sunucusuz çalışmaya devam eder.
+
+Çeviri motoru sırası: **DeepL (seçiliyse) → Google → ML Kit (çevrimdışı yedek)**
+
+## Kesinleşen kararlar (2026-10-13)
+
+1. Ayarlar **tam sayfa** bir ekran olacak.
+2. Ön yükleme/toplu indirme motoru her seferinde değil, **sihirbazda bir kez** sorulur; Ayarlar'dan değişir.
+3. Kurulum sihirbazı **ilk kullanımda bir kez** açılır (kullanıcı uygulamayı silip kurarak deneyecek).
+4. DeepL hesabı **Developer planı**: toplam **1.000.000 karakter, tek seferlik, yenilenmiyor** (DeepL `/v2/usage`: `character_limit: 1000000` ile doğrulandı). ≈ 50–65 bölüm.
+   Anahtar sadece testte kullanılır; hiçbir dosyaya ve git'e yazılmaz.
+
+---
+
+## Faz 0 — Hazırlık ve güvence
+
+- [ ] Projede **git** başlat; mevcut hâli ilk commit olarak kaydet (`.gitignore`: node_modules, android derleme çıktıları, APK, data/).
+- [ ] Yarım kalan **çeviri dili** özelliğinin emülatör doğrulamasını bitir (dil seçici, dil değişimi, bölüm listesi). Commit.
+- [ ] Her fazın sonunda: testler + emülatör kontrolü + APK + commit.
+
+**Neden önce:** Sonraki fazlar depolama biçimini değiştiriyor; bir şey ters giderse geri dönebilmek için.
+
+---
+
+## Faz 1 — Ayarlar ekranı (a.txt 1, 4)
+
+- [ ] Üst çubuktaki **Aa** yerine **Ayarlar** (⚙) düğmesi.
+- [ ] Ayarlar **tam sayfa** bir ekran olur (kendi geçmiş kaydı var → Android geri tuşu ayarları kapatır).
+- [ ] Bölümler:
+  - **Okuma görünümü:** tema, yazı tipi, boyut, satır aralığı, kenar boşluğu, iki yana yaslama, okuma şekli
+  - **Çeviri:** çeviri dili, çeviri motoru, DeepL anahtarı ve kotası (Faz 3), çevrimdışı yedek diller (Faz 4), ön yükleme motoru
+  - **Okuma yardımcıları:** ekranı açık tut, odak modu, otomatik kaydırma hızı
+  - **Verilerim:** yedek al / geri yükle
+  - **Yardım:** Nasıl kullanılır?
+- [ ] **Kaydırma taşması hatası (a.txt 4):** ayarlar en alta kaydırılınca arkadaki kitap sayfasının kayması engellenir (tam sayfa olunca okuyucu arkada kaymaz; ayrıca `overscroll-behavior: contain`).
+- [ ] Okurken yazı boyutu gibi hızlı değişiklikler için: ayarlardan dönünce okunan paragraf korunur (mevcut çapa sistemi).
+
+---
+
+## Faz 2 — Çeviri motoru altyapısı (tüm motorlar için ortak)
+
+- [ ] Çeviriler **dil + motor** bazında saklanır (`translations["deepl:tr"]`, `["google:tr"]`, `["mlkit:tr"]`). Mevcut çeviriler otomatik olarak "google" sayılır (geçiş + test).
+- [ ] Bir bölümün hangi çevirisinin gösterileceği: novel/bölüm tercihi → varsa o motor; yoksa en kalitelisi (DeepL > Google > ML Kit).
+- [ ] Bölüm başında küçük **motor etiketi** ("DeepL", "Google", "Çevrimdışı").
+- [ ] **Yedek zinciri** tek bir saf fonksiyonda: motor başarısız olursa (kota bitti, dil desteklenmiyor, internet yok, istek sınırı) sıradakine geç; nedenini döndür. Testlerle.
+- [ ] Sözlük olduğu gibi kalır (a.txt 17): her motorun çıktısına aynı sözlük uygulanır.
+
+---
+
+## Faz 3 — DeepL (a.txt 12–16, 18)
+
+**Anahtar ve kota**
+- [ ] Ayarlar → Çeviri → **DeepL anahtarı** alanı + **"API anahtarı al"** düğmesi (DeepL'in anahtar sayfasını telefonun varsayılan tarayıcısında açar).
+- [ ] Anahtar girilince hemen denenir; **toplam kalan** gösterilir: "1.000.000 karakterden 986.000 kaldı (≈ 48 bölüm)". Yenilenme tarihi iddia edilmez (DeepL bildirmiyor). Ücretsiz (`:fx`) / ücretli anahtar otomatik ayırt edilir.
+- [ ] Anahtar sadece telefonda saklanır; **yedek dosyasına girmez**.
+
+**Kullanım (B + C birlikte)**
+- [ ] Bölüm listesinde **"Bu novel'ı DeepL ile oku"** anahtarı (novel bazında).
+- [ ] Okurken **"DeepL ile yeniden çevir"** düğmesi (bölüm bazında); Google çevirisi de saklı kalır, karşılaştırılabilir.
+- [ ] **Ön yükleme ve toplu indirme motoru** bir ayar olur: DeepL mi Google mı (sihirbazda bir kez sorulur, Ayarlar'dan değişir). **Varsayılan Google**; DeepL seçilirse "tek seferlik kotayı hızlı tüketir" uyarısı.
+- [ ] "Bu novel'ı DeepL ile oku" açılırken kalan kotanın yaklaşık kaç bölüme yettiği gösterilir.
+- [ ] **Kota bitince otomatik Google'a geç** ve bir kez bildir ("DeepL kotası bitti, bu ay Google ile devam ediliyor").
+- [ ] DeepL'in desteklemediği dil seçiliyse otomatik Google; dil seçicide DeepL destekli diller işaretlenir.
+
+**Teknik**
+- [ ] Telefonda istekler yerel HTTP ile (CORS engeli yok). Bilgisayar sürümü için yerel sunucuya isteğe bağlı aracı.
+- [ ] Paragraflar liste olarak gönderilir (satır kayması riski yok); istek başına metin/boyut sınırına göre parçalama.
+- [ ] Google ↔ DeepL dil kodu eşlemesi (ör. `zh-CN` ↔ `ZH-HANS`, `pt` → `PT-BR`).
+- [ ] Testler: sahte DeepL yanıtlarıyla (kota bitti, geçersiz anahtar, desteklenmeyen dil).
+
+---
+
+## Faz 4 — ML Kit çevrimdışı yedek (a.txt 5, 7–11)
+
+- [ ] `@capacitor-mlkit/translation` 8.2.1 (sadece Android).
+- [ ] **Varsayılan: İngilizce + Türkçe** modelleri (~60 MB), **sadece Wi-Fi** ile.
+- [ ] Ayarlar → **Çevrimdışı yedek diller** menüsü: yedek dilleri seç → gerekli modeller iner; indirili modeller, boyutları, **Sil**.
+- [ ] İndirme durumu: **"Wi-Fi bekleniyor…"**, "İniyor…", "Hazır"; Wi-Fi gelince kendiliğinden devam eder, bitince bildirir.
+- [ ] Yedek çeviri **sadece model gerçekten indirilmişse** kullanılır (aksi halde işlem takılır).
+- [ ] **Doğrulama (önce):** ML Kit birleştirilmiş paragraflarda satır sonlarını koruyor mu? Korumuyorsa paragraf paragraf, tek çevirici açık tutularak.
+- [ ] **İnternet geri gelince (a.txt 8):** çevrimdışı çevrilmiş bölüm açıkken "İnternet geldi. Bu bölümü daha kaliteli çevirmek ister misin?" sorulur (Google/DeepL ile yeniden çevir).
+
+---
+
+## Faz 5 — İlk açılış kurulum sihirbazı + "Nasıl kullanılır?" (a.txt 3, 6, 11)
+
+Mevcut 4 sayfalık karşılama ekranının yerine geçer. Bir kez sorulur, tercihler kaydedilir; hepsi sonra Ayarlar'dan değişir.
+
+1. **Hoş geldin** — uygulama 2 cümlede ne yapar.
+2. **Çeviri dili** — varsayılan Türkçe, istenirse değiştir.
+3. **Çeviri motoru** — Google (anahtarsız) ya da DeepL (anahtar gir / "API anahtarı al"; atlanabilir).
+4. **Ön yükleme motoru** — DeepL seçildiyse: ön yükleme DeepL mi Google mı?
+5. **Çevrimdışı yedek** — "Çevrimdışı yedek çeviri açılsın mı? (Wi-Fi'da yaklaşık 60 MB indirilir)".
+6. **Görünüm** — tema ve okuma şekli (kaydırarak / sayfa sayfa), canlı önizleme.
+7. **Hazır** — örnek bir bölümle dene / kendi bağlantını yapıştır.
+
+- [ ] **"Nasıl kullanılır?"** yeniden yazılır: kısa, günlük dille, adım adım; Ayarlar → Yardım'dan açılır.
+
+---
+
+## Faz 6 — Son kontrol ve teslim
+
+- [ ] Tüm testler, emülatörde uçtan uca: ilk kurulum, DeepL (gerçek anahtarla), kota bitişi, uçak modunda ML Kit, internet geri gelince soru, geri tuşu.
+- [ ] README ve `docs/ozellik-fikirleri.md` güncellenir; APK; commit.
+
+---
+
+## Riskler
+
+| Risk | Önlem |
+|---|---|
+| Depolama biçimi değişimi mevcut çevirileri bozar | Faz 0'da git; geçiş fonksiyonu testli; eski kayıtlar "google" sayılır |
+| ML Kit satır sonlarını korumaz | Faz 4 başında doğrulama; gerekirse paragraf paragraf |
+| DeepL kotası tek seferlik (1M) ve testler de kotadan yer | Testlerin çoğu sahte yanıtlarla; gerçek anahtarla sadece kısa metinler denenir |
+| DeepL çıktısında eski sözlük girdileri eşleşmez | Bilinen ve kabul edilmiş durum (a.txt 17) |

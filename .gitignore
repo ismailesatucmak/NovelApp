@@ -1,0 +1,8 @@
+node_modules/
+data/
+.playwright-mcp/
+NovelCeviri.apk
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties

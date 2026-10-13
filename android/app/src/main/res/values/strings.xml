@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Novel Çeviri</string>
+    <string name="title_activity_main">Novel Çeviri</string>
+    <string name="package_name">com.ismai.novelceviri</string>
+    <string name="custom_url_scheme">com.ismai.novelceviri</string>
+</resources>

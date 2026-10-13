@@ -1,0 +1,9 @@
+{
+  "appId": "com.ismai.novelceviri",
+  "appName": "Novel Çeviri",
+  "webDir": "public",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  },
+  "loggingBehavior": "none"
+}

@@ -1,0 +1,18 @@
+aa butonu yerine bir bir ayarlar butornu ekleyelım uygulamanın tüm ayar vb yapısı oraya taşıyalım 
+git ile versiyon kontrolü uygula projede
+nasıl kullanılır güncellenecek ve daha anlaşılır dille yazılacak 
+aa sayfasını ayarlar olarak değişitirecz ama aa açıkken en alta kada kaydırdıktan sonra kaydırmaya çalıştığımızda arka planda kalan kitap sayfaları kaymaya başlıyor bunu engelleyelim ayarları aynı şekilde yapacaksak 
+ml kit  yedek olarak kuralım default olarak ingilizce ve türkçe yüklü gelsin bir menüden yedek dili seçebilsin kullanıcı ve sonra gerekli indirmeleri yapsın 
+ uygulama ilk kez açılırken özelleştirme çeviri tercihleri gibi ayarları kullanıcıya birkez sorarak onun tercihlerini en baştan alıp kaydedelim çevrimdışı çeviri vb şeyleri burda sorsun
+ Sadece Wi-Fi ile indirilsin; Wi-Fi yoksa bekleyip bağlanınca kendiliğinden devam etsin.
+ internet geldi yedeğe ihtiyaç kalmadı kullanıcıya sorulsun çeviri yöntemini değiştirmek ister misniz diye 
+İndirme durumu gösterilmeli. Eklenti mobil veride hata vermiyor, Wi-Fi gelene kadar sessizce bekliyor. Bu yüzden ayarlarda ve kurulum sihirbazında "Wi-Fi bekleniyor…" durumu gösterilmeli; Wi-Fi gelince indirme kendiliğinden devam etmeli ve bitince haber vermeli.
+Sadece indirilmiş modelle çevrilmeli. Model yokken ML Kit ile çeviri denenirse işlem Wi-Fi gelene kadar takılı kalır. Bu yüzden yedek çeviri sadece model telefonda gerçekten indirilmişse kullanılmalı; bu kolayca kontrol edilebiliyor.
+Kurulum sihirbazı: Mobil veri sorusu tamamen kalkıyor. Sihirbaz sadece "Çevrimdışı yedek çeviri açılsın mı? (Wi-Fi'da yaklaşık 60 MB indirilir)" diye soracak.
+ DeepL (seçiliyse) → Google → ML Kit (çevrimdışı yedek)
+ Kullanıcı DeepL sitesinden ücretsiz bir API Free hesabı açıp kendi API anahtarını alır. aoı key yapıştırma ekranında api key al diye bir buton olsun kullanıcı buna bastığında apı keyi alabileceği yere yönlendirilsin varsayılan tarayıcısı üzerinden
+ Anahtarı Ayarlar'daki "DeepL anahtarı" alanına yapıştırır. Uygulama anahtarı hemen bir kez dener ve kalan aylık kotayı gösterir ("Bu ay 412.000 / 500.000 karakter kaldı").
+ B. Novel bazında	Bölüm listesinde "Bu novel'ı DeepL ile oku"	Kotayı en sevdiğin seriye ayırırsın
+C. Bölüm bazında	Okurken "DeepL ile yeniden çevir" düğmesi	En tasarruflu; karşılaştırma için ideal kısacası bu iki seçeneği birlikte kullancağız
+Sözlük olduğu gibi kalır. DeepL çıktısında eşleşenler değişir; gerekirse yeni girdi eklenir. En basiti.
+ön yükleme de sorulsun deepl mi google çeviri mi diye kota bitince otomatik google geçilsin

@@ -1,0 +1,184 @@
+// Bölüm listesi (içindekiler) ekranı: kapak, özet, okunma durumları, güncelleme ve toplu indirme.
+import * as novels from '../lib/novels.js';
+import { addToLibrary } from '../lib/backend.js';
+
+const $ = (sel) => document.querySelector(sel);
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+
+const STATE_LABEL = { finished: 'Okundu', saved: 'İndirildi' };
+
+// deps: { show, toast, openChapter, glossed, getLibraryEntry, goHome }
+export function createToc(deps) {
+  let novelUrl = null;
+  let loadToken = 0;
+
+  function coverInto(target, info, fallbackTitle) {
+    const title = info?.title || fallbackTitle || '?';
+    target.style.backgroundImage = '';
+    target.classList.remove('has-cover');
+    target.textContent = Array.from(title.trim())[0]?.toLocaleUpperCase('tr') || '?';
+    target.style.backgroundColor = deps.spineColor(title);
+    if (!info?.cover) return;
+    // Görsel yüklenemezse (internet yok vb.) renkli sırt kalır
+    const probe = new Image();
+    probe.referrerPolicy = 'no-referrer';
+    probe.onload = () => {
+      target.style.backgroundImage = `url("${info.cover.replace(/"/g, '%22')}")`;
+      target.classList.add('has-cover');
+      target.textContent = '';
+    };
+    probe.src = info.cover;
+  }
+
+  function renderDownload(job) {
+    const box = $('#downloadStatus');
+    const mine = job && job.novelUrl === novelUrl;
+    box.hidden = !mine;
+    $('#tocDownload').disabled = Boolean(job && !job.finished);
+    if (!mine) return;
+    $('#downloadFill').style.transform = `scaleX(${job.total ? job.done / job.total : 1})`;
+    $('#downloadCancel').hidden = job.finished;
+    if (!job.finished) $('#downloadText').textContent = `${job.done}/${job.total} bölüm hazır…`;
+    else if (job.error) $('#downloadText').textContent = `${job.done}/${job.total} hazırlandı, durdu: ${job.error}`;
+    else if (job.cancelled) $('#downloadText').textContent = `İptal edildi · ${job.done}/${job.total} hazır`;
+    else $('#downloadText').textContent = `Tamamlandı · ${job.done} bölüm çevrimdışı okunabilir`;
+  }
+
+  function row(chapter, st, isNew, isCurrent) {
+    const btn = el('button', { type: 'button', className: 'toc-row' });
+    btn.dataset.state = st?.state || 'none';
+    btn.style.setProperty('--pct', `${Math.round((st?.pct || 0) * 360)}deg`);
+    if (isCurrent) btn.classList.add('is-current');
+    const title = el('span', { className: 't-title', textContent: deps.glossed(chapter.titleTr || chapter.title, novelUrl) });
+    title.append(el('span', { className: 't-orig', textContent: chapter.title }));
+    const pct = Math.round((st?.pct || 0) * 100);
+    const openedLabel = pct > 0 ? `%${pct}` : 'Başlandı';
+    const badgeText = isNew ? 'Yeni' : st?.state === 'opened' ? openedLabel : STATE_LABEL[st?.state] || '';
+    const badge = el('span', { className: `t-badge${isNew ? ' new' : ''}`, textContent: badgeText });
+    btn.append(el('span', { className: 't-dot' }), title, badge);
+    btn.addEventListener('click', () => deps.openChapter(chapter.url));
+    return btn;
+  }
+
+  async function render(info) {
+    const entry = await deps.getLibraryEntry(novelUrl);
+    const states = await novels.getChapterStates(novelUrl);
+    const flat = novels.flattenToc(info);
+    const newSet = new Set(info?.newUrls || []);
+    const current = entry?.lastChapterUrl;
+
+    $('#tocTitle').textContent = info?.title || entry?.title || '';
+    coverInto($('#tocCover'), info, entry?.title);
+    const finished = flat.filter((c) => states.get(c.url)?.state === 'finished').length;
+    const saved = flat.filter((c) => states.has(c.url)).length;
+    $('#tocMeta').textContent = flat.length
+      ? `${flat.length} bölüm · ${finished} okundu · ${saved} cihazda`
+      : 'Bölüm listesi bulunamadı';
+    const summary = info?.summaryTr || info?.summary;
+    $('#tocSummary').hidden = !summary;
+    $('#tocSummaryText').replaceChildren(...(summary || '').split('\n').map((t) => el('p', { textContent: deps.glossed(t, novelUrl) })));
+    $('#tocAddRow').hidden = Boolean(entry);
+    $('#tocContinue').disabled = !current && flat.length === 0;
+    $('#tocContinue').textContent = current ? 'Okumaya devam et' : 'Baştan başla';
+
+    const nodes = [];
+    for (const g of info?.groups || []) {
+      if (g.title && (info.groups.length > 1 || !/table of content/i.test(g.title))) {
+        nodes.push(el('h2', { className: 'toc-group', textContent: deps.glossed(g.titleTr || g.title, novelUrl) }));
+      }
+      for (const c of g.chapters) nodes.push(row(c, states.get(c.url), newSet.has(c.url), c.url === current));
+    }
+    $('#tocList').replaceChildren(...nodes);
+    renderDownload(novels.currentDownload());
+  }
+
+  // İndirme sırası: son okunan bölümden sonrakiler, cihazda olmayanlar
+  async function chaptersToDownload(countValue) {
+    const info = await novels.getNovelInfo(novelUrl);
+    const flat = novels.flattenToc(info);
+    const entry = await deps.getLibraryEntry(novelUrl);
+    const start = Math.max(0, flat.findIndex((c) => c.url === entry?.lastChapterUrl) + 1);
+    const states = await novels.getChapterStates(novelUrl);
+    const pending = flat.slice(start).filter((c) => !states.has(c.url)).map((c) => c.url);
+    return countValue === 'all' ? pending : pending.slice(0, Number(countValue));
+  }
+
+  async function startDownload() {
+    const urls = await chaptersToDownload($('#tocDownloadCount').value);
+    if (urls.length === 0) return deps.toast('İndirilecek yeni bölüm yok; hepsi zaten cihazda.');
+    deps.toast(`${urls.length} bölüm sırayla hazırlanıyor. Uygulama açık kalmalı.`);
+    const job = await novels.downloadChapters(novelUrl, urls).catch((err) => deps.toast(err.message));
+    if (job?.finished && !job.error && !job.cancelled) deps.toast(`${job.done} bölüm çevrimdışı okunabilir`);
+  }
+
+  novels.onDownloadChange((job) => {
+    renderDownload(job);
+    // İndirme bitince ya da her bölümde listeyi tazele (durum noktaları güncellensin)
+    if (job && job.novelUrl === novelUrl && !$('#tocView').hidden && (job.finished || job.done)) {
+      novels.getNovelInfo(novelUrl).then(render).catch(() => {});
+    }
+  });
+
+  $('#tocBack').addEventListener('click', deps.goHome);
+  $('#tocContinue').addEventListener('click', async () => {
+    const entry = await deps.getLibraryEntry(novelUrl);
+    const first = novels.flattenToc(await novels.getNovelInfo(novelUrl))[0]?.url;
+    const target = entry?.lastChapterUrl || first;
+    if (target) deps.openChapter(target);
+  });
+  $('#tocRefresh').addEventListener('click', async () => {
+    const btn = $('#tocRefresh');
+    btn.disabled = true;
+    try {
+      const before = (await novels.getNovelInfo(novelUrl))?.newUrls?.length || 0;
+      const info = await novels.refreshNovelInfo(novelUrl);
+      const added = (info.newUrls?.length || 0) - before;
+      deps.toast(added > 0 ? `${added} yeni bölüm bulundu` : 'Yeni bölüm yok');
+      await render(info);
+    } catch (err) {
+      deps.toast(`Güncellenemedi: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#tocAddLibrary').addEventListener('click', async () => {
+    const info = await novels.getNovelInfo(novelUrl);
+    await addToLibrary({ url: novelUrl, title: info?.title }, 'plan');
+    deps.toast('Kitaplığa eklendi: Okuyacağım');
+    await render(info);
+  });
+  $('#tocDownload').addEventListener('click', startDownload);
+  $('#downloadCancel').addEventListener('click', novels.cancelDownload);
+
+  return {
+    async open(url, { push = true } = {}) {
+      const token = ++loadToken;
+      novelUrl = url;
+      const target = `${location.pathname}?toc=${encodeURIComponent(url)}`;
+      if (push) history.pushState({ inApp: true }, '', target);
+      else history.replaceState(history.state, '', target);
+      let info;
+      try {
+        // Kayıtlı değilse ya da seçili dilde eksik başlık varsa çevrilir (bu sırada bekleme ekranı gösterilir)
+        const pending = novels.loadNovelInfo(url);
+        const quick = await Promise.race([pending, new Promise((r) => setTimeout(() => r(null), 150))]);
+        if (!quick) deps.setStatus('Bölüm listesi hazırlanıyor ve çevriliyor…');
+        info = quick || (await pending);
+      } catch (err) {
+        if (token === loadToken) deps.setStatus(`Bölüm listesi alınamadı: ${err.message}`, true);
+        return;
+      }
+      if (token !== loadToken) return;
+      deps.show('toc');
+      document.title = `${info.title} · Novel Çeviri`;
+      window.scrollTo({ top: 0 });
+      await render(info);
+      // Son okunan bölüm ekranın altında kalıyorsa ona kaydır; üstteyse başlık görünür kalsın
+      const currentRow = $('#tocList .is-current');
+      if (currentRow && currentRow.getBoundingClientRect().top > window.innerHeight * 0.75) {
+        currentRow.scrollIntoView({ block: 'center' });
+      }
+      await novels.markNewSeen(url);
+    },
+  };
+}

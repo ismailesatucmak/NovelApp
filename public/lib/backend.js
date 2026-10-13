@@ -1,0 +1,301 @@
+// Uygulamanın tüm işi burada, cihazın içinde yapılır: bölümü çek, çevir, kaydet;
+// kitaplığı ve sözlüğü yönet. Sunucu gerekmez.
+import { normalizeChapterUrl, parseChapter, novelFromIndexUrl } from './parser.js';
+import { translateTexts } from './translator.js';
+import { fetchPage } from './http.js';
+import * as db from './db.js';
+import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
+import { getHighlights, getVocab, importAnnotations } from './annotations.js';
+import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs } from './chapters.js';
+import { getTargetLang, safeLocale } from './i18n.js';
+
+const MAX_TERM_LENGTH = 200;
+const LIBRARY_KEY = 'library';
+const GLOSSARY_KEY = 'glossary';
+
+// crypto.randomUUID sadece güvenli bağlamda (https/localhost) var; LAN üzerinden http'de yedek kullan
+const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+const userError = (message) => Object.assign(new Error(message), { isUserError: true });
+
+// Aynı listeye aynı anda gelen iki yazma birbirini ezmesin diye işlemler sıraya alınır
+function createLock() {
+  let queue = Promise.resolve();
+  return (fn) => {
+    const job = queue.then(fn, fn);
+    queue = job.catch(() => {});
+    return job;
+  };
+}
+const withLibraryLock = createLock();
+const withGlossaryLock = createLock();
+
+// ---------- Bölümler ----------
+// Aynı bölümün aynı dildeki istekleri tek bir işi paylaşır (anahtar: adres|dil)
+const inFlight = new Map();
+// Aynı bölüm kaydına yazmalar sıraya alınır: iki dilin çevirisi aynı anda biterse biri diğerini silmesin
+const recordLocks = new Map();
+function withRecordLock(url, fn) {
+  const prev = recordLocks.get(url) || Promise.resolve();
+  const job = prev.then(fn, fn);
+  const tail = job.catch(() => {});
+  recordLocks.set(url, tail);
+  tail.then(() => recordLocks.get(url) === tail && recordLocks.delete(url));
+  return job;
+}
+
+const readRecord = async (url) => normalizeChapterRecord(await db.getChapter(url));
+
+// Hangi bölümün hangi dillerde okunabildiği (bölüm listesindeki "İndirildi" için hafif bir kayıt)
+const LANGS_PREFIX = 'tl:';
+export const getChapterLangs = (novelUrl) => db.getEntriesByPrefix(LANGS_PREFIX + (novelUrl || ''));
+
+// Kaynağı (İngilizce) kaydeder; aynı kaynağın mevcut çevirileri korunur
+async function saveSource(parsed) {
+  return withRecordLock(parsed.url, async () => {
+    const existing = await readRecord(parsed.url);
+    const record = { ...parsed, translations: existing?.translations || {}, savedAt: new Date().toISOString() };
+    await db.saveChapter(record);
+    await db.setValue(LANGS_PREFIX + parsed.url, validLangs(record));
+    return record;
+  });
+}
+
+// Çeviriyi en güncel kayda ekler (başka dilin aynı anda eklenen çevirisini silmeden)
+async function saveTranslation(url, lang, title, texts) {
+  return withRecordLock(url, async () => {
+    const latest = await readRecord(url);
+    const record = withTranslation(latest, lang, title, texts);
+    await db.saveChapter(record);
+    await db.setValue(LANGS_PREFIX + url, validLangs(record));
+    return record;
+  });
+}
+
+async function translateRecord(record, lang) {
+  const [title, ...texts] = await translateTexts([record.title, ...paragraphTexts(record)], { target: lang });
+  return viewFor(await saveTranslation(record.url, lang, title, texts), lang);
+}
+
+// Bölümü istenen dilde verir: varsa kayıttan; kaynak var ama o dilde çeviri yoksa sadece çevirir (siteye gitmez);
+// hiç yoksa ya da yeniden çevir denirse siteden çeker.
+function getOrBuild(url, refresh, lang = getTargetLang()) {
+  const key = `${url}|${lang}`;
+  if (inFlight.has(key)) return inFlight.get(key);
+  const job = (async () => {
+    if (!refresh) {
+      const record = await readRecord(url);
+      if (record) return viewFor(record, lang) || translateRecord(record, lang);
+    }
+    const source = await saveSource(parseChapter(await fetchPage(url), url));
+    return translateRecord(source, lang);
+  })().finally(() => inFlight.delete(key));
+  inFlight.set(key, job);
+  return job;
+}
+
+// Okurken bekleme olmasın diye sonraki bölümü arka planda hazırla
+function prefetch(url, lang) {
+  if (!url) return;
+  getOrBuild(url, false, lang).catch((err) => console.warn(`[önden yükleme] ${url}: ${err.message}`));
+}
+
+// record: false → Defter/Kelimeler'den "Git" ile açıldı; kitaplıkta "son okunan" değişmez
+export async function openChapter(rawUrl, { refresh = false, record = true, lang = getTargetLang() } = {}) {
+  const url = normalizeChapterUrl(rawUrl);
+  const loaded = await getOrBuild(url, refresh, lang);
+  const withNovel = loaded.novel ? loaded : { ...loaded, novel: novelFromIndexUrl(loaded.index) };
+  // Önbellekteki son bölümün "sonraki" bağlantısı, o zaman henüz yeni bölüm yoksa boştur; içindekilerden tamamla
+  const next = withNovel.next || (await nextFromToc(withNovel.novel?.url, url));
+  const chapter = next === withNovel.next ? withNovel : { ...withNovel, next };
+  if (record) await recordReading(chapter, lang);
+  prefetch(chapter.next, lang);
+  return chapter;
+}
+
+// Okunmadan önce indirip çevirir (toplu indirme); kitaplığa "okundu" olarak işlenmez
+export const prepareChapter = (rawUrl, lang = getTargetLang()) => getOrBuild(normalizeChapterUrl(rawUrl), false, lang);
+// "Cihazda" = seçilen dilde internetsiz okunabilir
+export async function isChapterSaved(url, lang = getTargetLang()) {
+  const record = await readRecord(url);
+  return Boolean(record && viewFor(record, lang));
+}
+
+async function nextFromToc(novelUrl, url) {
+  if (!novelUrl) return null;
+  const info = await db.getValue(`novel:${novelUrl}`, null);
+  const flat = info?.groups?.flatMap((g) => g.chapters) || [];
+  const i = flat.findIndex((c) => c.url === url);
+  return i >= 0 && i + 1 < flat.length ? flat[i + 1].url : null;
+}
+
+// ---------- Kitaplık ----------
+// Raflar: okumaya başlayınca "Okuyacağım" ve "Beklemede" rafındaki novel "Okuyorum"a geçer; "Bitti" yerinde kalır
+export const SHELVES = ['reading', 'plan', 'paused', 'finished'];
+const shelfAfterReading = (shelf) => (shelf === 'finished' ? 'finished' : 'reading');
+
+function recordReading(chapter, lang = getTargetLang()) {
+  const { novel } = chapter;
+  if (!novel?.url) return Promise.resolve(null);
+  return withLibraryLock(async () => {
+    const novels = await db.getValue(LIBRARY_KEY, []);
+    const existing = novels.find((n) => n.url === novel.url);
+    const now = new Date().toISOString();
+    const entry = {
+      ...existing,
+      url: novel.url,
+      title: novel.title || existing?.title || novel.url,
+      lastChapterUrl: chapter.url,
+      lastChapterTitle: chapter.title,
+      lastChapterTitleTr: lang === 'tr' ? chapter.titleTr || null : existing?.lastChapterTitleTr || null,
+      // Son bölümün adı her dilde ayrı tutulur (kitaplık kartı seçili dildeki adı gösterir)
+      lastChapterTitles: { ...(existing?.lastChapterTitleUrl === chapter.url ? existing?.lastChapterTitles : {}), [lang]: chapter.titleTr || null },
+      lastChapterTitleUrl: chapter.url,
+      shelf: shelfAfterReading(existing?.shelf),
+      addedAt: existing?.addedAt || now,
+      readAt: now,
+    };
+    await db.setValue(LIBRARY_KEY, [entry, ...novels.filter((n) => n.url !== novel.url)]);
+    return entry;
+  });
+}
+
+// Bölüm okumadan kitaplığa ekle (ör. bölüm listesinden "Okuyacağım" rafına)
+export function addToLibrary(novel, shelf = 'plan') {
+  if (!novel?.url) return Promise.resolve(null);
+  return withLibraryLock(async () => {
+    const novels = await db.getValue(LIBRARY_KEY, []);
+    const existing = novels.find((n) => n.url === novel.url);
+    if (existing) return existing;
+    const now = new Date().toISOString();
+    const entry = { url: novel.url, title: novel.title || novel.url, lastChapterUrl: null, shelf, addedAt: now, readAt: now };
+    await db.setValue(LIBRARY_KEY, [...novels, entry]);
+    return entry;
+  });
+}
+
+export function setShelf(url, shelf) {
+  if (!SHELVES.includes(shelf)) return Promise.reject(userError('Geçersiz raf.'));
+  return withLibraryLock(async () => {
+    const novels = await db.getValue(LIBRARY_KEY, []);
+    await db.setValue(LIBRARY_KEY, novels.map((n) => (n.url === url ? { ...n, shelf } : n)));
+  });
+}
+
+export async function getLibrary() {
+  const novels = await db.getValue(LIBRARY_KEY, []);
+  const [counts, positions] = await Promise.all([
+    Promise.all(novels.map((n) => db.countChaptersByNovel(n.url))),
+    Promise.all(novels.map((n) => getPosition(n.lastChapterUrl))),
+  ]);
+  return novels.map((n, i) => ({ ...n, savedChapters: counts[i], lastChapterPct: positions[i]?.pct ?? 0 }));
+}
+
+// ---------- Okuma konumu (bölüm içinde kaldığın yer) ----------
+const POSITION_PREFIX = 'pos:';
+export const getPosition = (url) => (url ? db.getValue(POSITION_PREFIX + url, null) : Promise.resolve(null));
+// maxPct: bölümde ulaşılan en ileri yer. Bitmiş bir bölüme geri dönmek onu "okunmamış" yapmaz.
+export async function savePosition(url, pos) {
+  const prev = await db.getValue(POSITION_PREFIX + url, null);
+  const maxPct = Math.max(prev?.maxPct ?? prev?.pct ?? 0, pos.pct || 0);
+  await db.setValue(POSITION_PREFIX + url, { ...pos, maxPct, at: new Date().toISOString() });
+}
+
+export function removeFromLibrary(url) {
+  return withLibraryLock(async () => {
+    const novels = await db.getValue(LIBRARY_KEY, []);
+    await db.setValue(LIBRARY_KEY, novels.filter((n) => n.url !== url));
+  });
+}
+
+// ---------- Sözlük ----------
+export const getGlossary = () => db.getValue(GLOSSARY_KEY, []);
+
+function validateEntry(input) {
+  const from = typeof input?.from === 'string' ? input.from.trim() : '';
+  const to = typeof input?.to === 'string' ? input.to.trim() : '';
+  if (!from || !to) throw userError('"Değiştirilecek" ve "Yeni" alanları boş olamaz.');
+  if (from.length > MAX_TERM_LENGTH || to.length > MAX_TERM_LENGTH) {
+    throw userError(`İfadeler en fazla ${MAX_TERM_LENGTH} karakter olabilir.`);
+  }
+  const novelUrl = typeof input.novelUrl === 'string' && input.novelUrl ? input.novelUrl : null;
+  const novelTitle = novelUrl && typeof input.novelTitle === 'string' ? input.novelTitle.slice(0, 200) : null;
+  const lang = typeof input.lang === 'string' && input.lang ? input.lang.slice(0, 20) : getTargetLang();
+  return { id: input.id || null, from, to, matchSuffix: input.matchSuffix === true, novelUrl, novelTitle, lang };
+}
+
+// Aynı ifade aynı dilde ve aynı kapsamda (genel ya da aynı novel) iki kez olamaz
+const scopeKey = (e) => `${e.lang || 'tr'}|${e.novelUrl || ''}|${e.from.toLocaleLowerCase(safeLocale(e.lang || 'tr'))}`;
+
+export function saveGlossaryEntry(input) {
+  const valid = validateEntry(input);
+  return withGlossaryLock(async () => {
+    const entries = await getGlossary();
+    if (entries.some((e) => e.id !== valid.id && scopeKey(e) === scopeKey(valid))) {
+      const where = valid.novelUrl ? 'bu novel için' : 'genel sözlükte';
+      throw userError(`"${valid.from}" ${where} zaten var.`);
+    }
+    const now = new Date().toISOString();
+    const existing = valid.id ? entries.find((e) => e.id === valid.id) : null;
+    const entry = existing
+      ? { ...existing, ...valid, updatedAt: now }
+      : { ...valid, id: newId(), createdAt: now, updatedAt: now };
+    await db.setValue(GLOSSARY_KEY, existing ? entries.map((e) => (e.id === entry.id ? entry : e)) : [...entries, entry]);
+    return entry;
+  });
+}
+
+export function deleteGlossaryEntry(id) {
+  return withGlossaryLock(async () => {
+    const entries = await getGlossary();
+    await db.setValue(GLOSSARY_KEY, entries.filter((e) => e.id !== id));
+  });
+}
+
+// ---------- Yedekleme ----------
+export async function exportData({ includeChapters = false, prefs = null } = {}) {
+  const [glossary, library, positions, chapters, highlights, vocab, stats] = await Promise.all([
+    getGlossary(),
+    db.getValue(LIBRARY_KEY, []),
+    db.getEntriesByPrefix(POSITION_PREFIX),
+    includeChapters ? db.getAllChapters() : Promise.resolve([]),
+    getHighlights(),
+    getVocab(),
+    db.getValue('stats', null),
+  ]);
+  return {
+    app: BACKUP_APP,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    glossary,
+    library,
+    positions,
+    chapters,
+    prefs,
+    highlights,
+    vocab,
+    stats,
+  };
+}
+
+// Mevcut verilerle birleştirir; hiçbir şeyi silmez. Kaç kayıt geldiğini döndürür.
+export async function importData(raw) {
+  const data = validateBackup(raw);
+  await withGlossaryLock(async () => db.setValue(GLOSSARY_KEY, mergeGlossary(await getGlossary(), data.glossary)));
+  await withLibraryLock(async () => db.setValue(LIBRARY_KEY, mergeLibrary(await db.getValue(LIBRARY_KEY, []), data.library)));
+  await db.putMany('kv', mergePositions(await db.getEntriesByPrefix(POSITION_PREFIX), data.positions));
+  // Zaten olan bölümlerin üzerine yazılmaz (yeniden çevrilmiş olabilirler)
+  const missing = [];
+  for (const c of data.chapters) if (!(await db.getChapter(c.url))) missing.push({ ...c, novelUrl: c.novel?.url || null });
+  await db.putMany('chapters', missing);
+  await importAnnotations({ highlights: data.highlights, vocab: data.vocab });
+  return {
+    highlights: data.highlights.length,
+    vocab: data.vocab.length,
+    stats: data.stats, // istatistikler bellekteki sayaçla birleştirilsin diye uygulamaya bırakılır
+    glossary: data.glossary.length,
+    library: data.library.length,
+    chapters: missing.length,
+    prefs: data.prefs,
+  };
+}

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4ede1" />
+  <title>Novel Çeviri</title>
+  <link rel="icon" href="icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="stylesheet" href="fonts.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="homeBtn" type="button" aria-label="Kitaplığa dön">
+      <img class="brand-mark" src="icon-mark.png" alt="" width="30" height="30" /><span class="brand-name">Kitaplık</span>
+    </button>
+    <nav class="tools" aria-label="Okuma ayarları">
+      <button class="tool" id="enToggle" type="button" aria-pressed="false" title="İngilizce aslını göster">EN</button>
+      <button class="tool tool-aa" id="settingsBtn" type="button" aria-label="Görünüm ve ayarlar">Aa</button>
+      <button class="tool tool-accent" id="glossaryBtn" type="button">Sözlük <span class="badge" id="glossaryCount">0</span></button>
+    </nav>
+  </header>
+
+  <div id="progress" class="progress" hidden aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+  <main id="main">
+    <section id="home" class="home">
+      <nav class="home-tabs" role="tablist" aria-label="Bölümler">
+        <button type="button" role="tab" data-tab="library">Kitaplık</button>
+        <button type="button" role="tab" data-tab="notebook">Defter</button>
+        <button type="button" role="tab" data-tab="vocab">Kelimeler</button>
+        <button type="button" role="tab" data-tab="stats">İstatistik</button>
+      </nav>
+
+      <div class="tab-panel" id="tab-library" role="tabpanel">
+        <div class="library-head">
+          <h1 class="home-title">Kitaplık</h1>
+          <p class="home-sub" id="librarySub"></p>
+        </div>
+        <div class="shelf-chips" id="shelfChips" role="radiogroup" aria-label="Raf"></div>
+        <ul id="libraryList" class="library"></ul>
+        <p class="library-empty" id="shelfEmpty" hidden></p>
+        <h2 class="section-label">Yeni novel ya da bölüm aç</h2>
+        <form id="urlForm" class="url-form">
+          <input id="urlInput" type="url" inputmode="url" required placeholder="https://re-library.com/translations/…" autocomplete="off" aria-label="Novel ya da bölüm bağlantısı" />
+          <button type="submit" class="btn btn-primary">Aç</button>
+        </form>
+        <p class="form-note">Bir bölümün bağlantısını yapıştırırsan çevrilip açılır. Novel'ın ana sayfasının bağlantısını yapıştırırsan bölüm listesi açılır.</p>
+      </div>
+
+      <div class="tab-panel" id="tab-notebook" role="tabpanel" hidden></div>
+      <div class="tab-panel" id="tab-vocab" role="tabpanel" hidden></div>
+      <div class="tab-panel" id="tab-stats" role="tabpanel" hidden></div>
+    </section>
+
+    <section id="tocView" class="toc" hidden>
+      <div class="toc-head">
+        <div class="toc-cover" id="tocCover" aria-hidden="true"></div>
+        <div class="toc-headtext">
+          <button class="novel-crumb" id="tocBack" type="button">← Kitaplık</button>
+          <h1 class="toc-title" id="tocTitle"></h1>
+          <p class="toc-meta" id="tocMeta"></p>
+        </div>
+      </div>
+      <details class="toc-summary" id="tocSummary" hidden>
+        <summary>Özet</summary>
+        <div id="tocSummaryText"></div>
+      </details>
+      <div class="toc-actions">
+        <button class="btn btn-primary" id="tocContinue" type="button">Okumaya devam et</button>
+        <button class="btn btn-ghost" id="tocRefresh" type="button" title="Yeni bölümleri kontrol et">↻ Güncelle</button>
+      </div>
+      <div class="toc-actions" id="tocAddRow" hidden>
+        <button class="btn btn-ghost" id="tocAddLibrary" type="button">+ Kitaplığa ekle (Okuyacağım)</button>
+      </div>
+      <div class="toc-download">
+        <label for="tocDownloadCount">Çevrimdışı okumak için</label>
+        <div class="toc-download-row">
+          <select id="tocDownloadCount">
+            <option value="5">sonraki 5 bölümü</option>
+            <option value="10" selected>sonraki 10 bölümü</option>
+            <option value="25">sonraki 25 bölümü</option>
+            <option value="all">tüm okunmamış bölümleri</option>
+          </select>
+          <button class="btn btn-ghost" id="tocDownload" type="button">İndir ve çevir</button>
+        </div>
+        <div class="download-status" id="downloadStatus" hidden>
+          <div class="download-bar"><div class="download-fill" id="downloadFill"></div></div>
+          <span id="downloadText"></span>
+          <button class="tool" id="downloadCancel" type="button">İptal</button>
+        </div>
+      </div>
+      <div id="tocList" class="toc-list"></div>
+    </section>
+
+    <section id="readerView" hidden>
+      <div class="chapter-nav" data-pos="top">
+        <button class="btn btn-ghost" data-nav="prev" type="button">← Önceki</button>
+        <a class="btn btn-ghost" data-nav="source" target="_blank" rel="noopener noreferrer">Kaynak ↗</a>
+        <button class="btn btn-ghost" data-nav="next" type="button">Sonraki →</button>
+      </div>
+      <article id="reader" class="reader" aria-live="polite"></article>
+      <div class="chapter-nav" data-pos="bottom">
+        <button class="btn btn-ghost" data-nav="prev" type="button">← Önceki</button>
+        <button class="btn btn-ghost" id="retranslateBtn" type="button" title="Bölümü siteden yeniden çek ve çevir">Yeniden çevir</button>
+        <button class="btn btn-primary" data-nav="next" type="button">Sonraki →</button>
+      </div>
+    </section>
+
+    <section id="status" class="status" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="statusText">Çevriliyor…</p>
+    </section>
+  </main>
+
+  <div id="selectionBar" class="selection-bar" hidden>
+    <span class="selection-text" id="selectionText"></span>
+    <div class="sel-actions">
+      <button type="button" data-act="highlight"><span class="sel-ico sel-hl" aria-hidden="true"></span>Vurgula</button>
+      <button type="button" data-act="note"><span class="sel-ico" aria-hidden="true">✎</span>Not</button>
+      <button type="button" data-act="vocab"><span class="sel-ico" aria-hidden="true">★</span>Kelime</button>
+      <button type="button" data-act="glossary"><span class="sel-ico" aria-hidden="true">⇄</span>Değiştir</button>
+    </div>
+  </div>
+
+  <dialog id="langDialog" class="dialog lang-dialog">
+    <div class="dialog-body">
+      <h2 class="dialog-title">İstediğin dile çevir</h2>
+      <input id="langSearch" type="search" placeholder="Dil ara (ör. Deutsch, Japanese, ja)…" autocomplete="off" />
+      <p class="hint" id="langHint"></p>
+      <ul class="lang-list" id="langList"></ul>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" id="langClose">Kapat</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="hlDialog" class="dialog">
+    <form method="dialog" id="hlForm" class="dialog-body">
+      <h2 class="dialog-title" id="hlTitle">Vurgu</h2>
+      <blockquote class="hl-quote" id="hlQuote"></blockquote>
+      <div class="hl-colors" role="radiogroup" aria-label="Renk" id="hlColors">
+        <button type="button" role="radio" data-color="yellow" aria-label="Sarı"></button>
+        <button type="button" role="radio" data-color="green" aria-label="Yeşil"></button>
+        <button type="button" role="radio" data-color="blue" aria-label="Mavi"></button>
+        <button type="button" role="radio" data-color="pink" aria-label="Pembe"></button>
+      </div>
+      <label class="field">
+        <span>Not</span>
+        <textarea id="hlNote" rows="4" maxlength="2000" placeholder="Bu kısım hakkında bir not…"></textarea>
+      </label>
+      <p class="hint" id="hlMeta"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-danger" id="hlDelete">Sil</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" id="hlCancel">Vazgeç</button>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="timeLeft" class="time-left" hidden></div>
+  <div id="autoScroll" class="autoscroll" hidden>
+    <button class="as-btn" id="autoScrollToggle" type="button" aria-label="Otomatik kaydırmayı başlat">▶</button>
+    <div class="as-speed">
+      <button class="as-step" id="autoScrollSlower" type="button" aria-label="Yavaşlat">−</button>
+      <output id="autoScrollSpeed"></output>
+      <button class="as-step" id="autoScrollFaster" type="button" aria-label="Hızlandır">+</button>
+    </div>
+  </div>
+
+  <dialog id="termDialog" class="dialog">
+    <form method="dialog" id="termForm" class="dialog-body">
+      <h2 class="dialog-title" id="termDialogTitle">Çeviriyi değiştir</h2>
+      <label class="field">
+        <span>Çeviride geçen ifade</span>
+        <input id="termFrom" required maxlength="200" autocomplete="off" />
+      </label>
+      <label class="field">
+        <span>Bunun yerine kullan</span>
+        <input id="termTo" required maxlength="200" autocomplete="off" />
+      </label>
+      <label class="check">
+        <input type="checkbox" id="termSuffix" />
+        <span>Ekli halleri de değiştir <small>(ör. “kılıç” → “kılıçlar”, “kılıçla”)</small></span>
+      </label>
+      <label class="check" id="termScopeRow">
+        <input type="checkbox" id="termScope" />
+        <span>Sadece bu novel'da geçerli <small id="termScopeName"></small></span>
+      </label>
+      <p class="hint" id="termHint"></p>
+      <p class="error" id="termError" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-danger" id="termDelete" hidden>Sil</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" id="termCancel">Vazgeç</button>
+        <button type="submit" class="btn btn-primary" id="termSave">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <aside id="glossaryPanel" class="panel" hidden aria-label="Sözlük">
+    <div class="panel-head">
+      <h2>Sözlüğüm</h2>
+      <button class="tool" id="glossaryClose" type="button" aria-label="Kapat">✕</button>
+    </div>
+    <p class="panel-sub">Buradaki değişiklikler okuduğun ve okuyacağın tüm bölümlere uygulanır.</p>
+    <div class="panel-actions">
+      <input id="glossarySearch" type="search" placeholder="Ara…" />
+      <button class="btn btn-primary" id="glossaryAdd" type="button">+ Ekle</button>
+    </div>
+    <ul id="glossaryList" class="glossary-list"></ul>
+  </aside>
+
+  <aside id="settingsPanel" class="panel sheet" hidden aria-label="Ayarlar">
+    <div class="panel-head">
+      <h2>Görünüm</h2>
+      <button class="tool" id="settingsClose" type="button" aria-label="Kapat">✕</button>
+    </div>
+
+    <div class="setting">
+      <span class="setting-label">Çeviri dili</span>
+      <button type="button" class="lang-current" id="langBtn">
+        <span id="langName">Türkçe</span><span class="lang-code" id="langCode">tr</span><span aria-hidden="true">›</span>
+      </button>
+    </div>
+
+    <div class="setting">
+      <span class="setting-label">Tema</span>
+      <div class="segmented swatches" role="radiogroup" aria-label="Tema" data-pref="theme">
+        <button type="button" role="radio" data-value="system" title="Telefonun ayarına uy"><span class="sw sw-system"></span>Otomatik</button>
+        <button type="button" role="radio" data-value="light"><span class="sw sw-light"></span>Açık</button>
+        <button type="button" role="radio" data-value="sepia"><span class="sw sw-sepia"></span>Sepya</button>
+        <button type="button" role="radio" data-value="dark"><span class="sw sw-dark"></span>Koyu</button>
+        <button type="button" role="radio" data-value="black"><span class="sw sw-black"></span>Siyah</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <span class="setting-label">Okuma şekli</span>
+      <div class="segmented" role="radiogroup" aria-label="Okuma şekli" data-pref="readingMode">
+        <button type="button" role="radio" data-value="scroll">↕ Kaydırarak</button>
+        <button type="button" role="radio" data-value="paged">↔ Sayfa sayfa</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <span class="setting-label">Yazı tipi</span>
+      <div class="segmented fonts" role="radiogroup" aria-label="Yazı tipi" data-pref="font">
+        <button type="button" role="radio" data-value="literata" class="f-literata">Literata</button>
+        <button type="button" role="radio" data-value="serif" class="f-serif">Klasik</button>
+        <button type="button" role="radio" data-value="manrope" class="f-manrope">Manrope</button>
+        <button type="button" role="radio" data-value="sans" class="f-sans">Sade</button>
+      </div>
+    </div>
+
+    <label class="setting slider">
+      <span class="setting-label">Yazı boyutu <output id="fontSizeOut"></output></span>
+      <input type="range" id="fontSize" min="14" max="28" step="1" />
+    </label>
+    <label class="setting slider">
+      <span class="setting-label">Satır aralığı <output id="lineHeightOut"></output></span>
+      <input type="range" id="lineHeight" min="1.4" max="2.2" step="0.05" />
+    </label>
+    <label class="setting slider">
+      <span class="setting-label">Kenar boşluğu <output id="marginOut"></output></span>
+      <input type="range" id="margin" min="8" max="48" step="2" />
+    </label>
+
+    <div class="setting toggles">
+      <label class="switch"><input type="checkbox" id="justify" /><span>İki yana yasla</span></label>
+      <label class="switch"><input type="checkbox" id="keepAwake" /><span>Okurken ekranı açık tut</span></label>
+      <label class="switch"><input type="checkbox" id="focusMode" /><span>Odak modu <small>(kaydırınca üst çubuğu gizle)</small></span></label>
+    </div>
+
+    <div class="setting">
+      <button type="button" class="btn btn-ghost" id="showOnboarding">Nasıl kullanılır?</button>
+    </div>
+
+    <div class="setting">
+      <span class="setting-label">Verilerim</span>
+      <p class="panel-sub">Sözlük, kitaplık ve kaldığın yerler tek bir dosyaya yedeklenir. Telefon değiştirirken ya da uygulamayı yeniden kurarken geri yükle.</p>
+      <label class="switch"><input type="checkbox" id="backupChapters" /><span>Çevrilmiş bölümleri de dahil et <small>(dosya büyür, internetsiz okumayı korur)</small></span></label>
+      <div class="backup-actions">
+        <button type="button" class="btn btn-primary" id="backupExport">Yedek al</button>
+        <button type="button" class="btn btn-ghost" id="backupImport">Yedeği geri yükle</button>
+        <input type="file" id="backupFile" hidden />
+      </div>
+    </div>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+// Kitaplık sekmesi: novel kartları, raflar (Okuyorum / Okuyacağım / Beklemede / Bitti) ve yeni bölüm kontrolü.
+import * as backend from '../lib/backend.js';
+import * as novels from '../lib/novels.js';
+import { getTargetLang } from '../lib/i18n.js';
+
+const $ = (sel) => document.querySelector(sel);
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+
+export const SHELF_LABELS = { reading: 'Okuyorum', plan: 'Okuyacağım', paused: 'Beklemede', finished: 'Bitti' };
+const FILTERS = ['all', ...backend.SHELVES];
+const FILTER_KEY = 'novel-ceviri-shelf';
+
+// Novel adından sabit bir kapak rengi üretir
+export function spineColor(title) {
+  const hash = Array.from(title || '?').reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7);
+  return `hsl(${hash % 360} 42% 38%)`;
+}
+
+// Kapak varsa resmi, yoksa (ya da internet yoksa) renkli sırtı gösterir
+export function paintSpine(target, title, cover) {
+  target.style.background = spineColor(title);
+  target.textContent = Array.from((title || '?').trim())[0]?.toLocaleUpperCase('tr') || '?';
+  if (!cover) return;
+  const probe = new Image();
+  probe.referrerPolicy = 'no-referrer';
+  probe.onload = () => {
+    target.style.background = `center / cover no-repeat url("${cover.replace(/"/g, '%22')}")`;
+    target.classList.add('has-cover');
+    target.textContent = '';
+  };
+  probe.src = cover;
+}
+
+function relativeDate(iso) {
+  if (!iso) return '';
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (days <= 0) return 'bugün';
+  if (days === 1) return 'dün';
+  if (days < 30) return `${days} gün önce`;
+  return new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+const readFilter = () => {
+  try {
+    const v = localStorage.getItem(FILTER_KEY);
+    return FILTERS.includes(v) ? v : 'all';
+  } catch {
+    return 'all';
+  }
+};
+
+// deps: { openChapter, openToc, toast, glossed }
+export function createLibrary(deps) {
+  let filter = readFilter();
+  let list = [];
+  let updateCheckRunning = false;
+
+  function confirmButton(label, onConfirm) {
+    const btn = el('button', { type: 'button', className: 'novel-remove', textContent: label });
+    btn.addEventListener('click', () => {
+      if (!btn.classList.contains('confirm')) {
+        btn.classList.add('confirm');
+        btn.textContent = 'Emin misin?';
+        setTimeout(() => {
+          btn.classList.remove('confirm');
+          btn.textContent = label;
+        }, 3000);
+        return;
+      }
+      onConfirm();
+    });
+    return btn;
+  }
+
+  function card(novel) {
+    const shelf = novel.shelf || 'reading';
+    const li = el('li', { className: 'novel-card' });
+    li.dataset.url = novel.url;
+    li.dataset.shelf = shelf;
+
+    const spine = el('div', { className: 'novel-spine' });
+    spine.setAttribute('aria-hidden', 'true');
+    paintSpine(spine, novel.title, novel.cover);
+
+    const h3 = el('h3', { className: 'novel-title' });
+    const open = el('button', { type: 'button', textContent: novel.title });
+    // Henüz okunmamış novel'da bölüm listesi açılır
+    open.addEventListener('click', () => (novel.lastChapterUrl ? deps.openChapter(novel.lastChapterUrl) : deps.openToc(novel.url)));
+    h3.append(open);
+
+    const last = el('div', { className: 'novel-last' });
+    if (novel.lastChapterUrl) {
+      const pct = Math.round((novel.lastChapterPct || 0) * 100);
+      const lang = getTargetLang();
+      const translated = novel.lastChapterTitles?.[lang] ?? (lang === 'tr' ? novel.lastChapterTitleTr : null);
+      const lastTitle = (translated && deps.glossed(translated, novel.url)) || novel.lastChapterTitle;
+      last.textContent = pct > 0 ? `Son okunan: ${lastTitle} · %${pct}` : `Son okunan: ${lastTitle}`;
+    } else {
+      last.textContent = 'Henüz başlanmadı';
+    }
+
+    const meta = el('div', { className: 'novel-meta' });
+    const cont = el('span', { className: 'continue', textContent: novel.lastChapterUrl ? 'Devam et →' : 'Bölümler →' });
+    const badge = el('span', { className: 'novel-new', textContent: `${novel.newCount || 0} yeni` });
+    badge.hidden = !novel.newCount;
+    const info = el('span', { textContent: `${novel.savedChapters} bölüm · ${relativeDate(novel.readAt)}` });
+
+    const select = el('select', { className: 'shelf-select', title: 'Raf' });
+    select.setAttribute('aria-label', `${novel.title} rafı`);
+    for (const id of backend.SHELVES) select.append(el('option', { value: id, textContent: SHELF_LABELS[id], selected: id === shelf }));
+    select.addEventListener('change', async () => {
+      try {
+        await backend.setShelf(novel.url, select.value);
+        deps.toast(`“${novel.title}” → ${SHELF_LABELS[select.value]}`);
+        render();
+      } catch (err) {
+        deps.toast(err.message);
+      }
+    });
+
+    const tocBtn = el('button', { type: 'button', className: 'novel-remove novel-toc-btn', textContent: 'Bölümler' });
+    tocBtn.addEventListener('click', () => deps.openToc(novel.url));
+    const remove = confirmButton('Kaldır', async () => {
+      try {
+        await backend.removeFromLibrary(novel.url);
+        deps.toast(`“${novel.title}” kitaplıktan kaldırıldı`);
+        render();
+      } catch (err) {
+        deps.toast(err.message);
+      }
+    });
+    remove.title = 'Kitaplıktan kaldır (çevrilmiş bölümler silinmez)';
+    meta.append(cont, badge, info, select, tocBtn, remove);
+
+    li.append(spine, h3, last, meta);
+    return li;
+  }
+
+  function renderChips() {
+    const counts = Object.fromEntries(backend.SHELVES.map((s) => [s, list.filter((n) => (n.shelf || 'reading') === s).length]));
+    const chips = FILTERS.map((id) => {
+      const btn = el('button', { type: 'button', textContent: id === 'all' ? 'Tümü' : SHELF_LABELS[id] });
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(id === filter));
+      btn.append(el('span', { className: 'count', textContent: String(id === 'all' ? list.length : counts[id]) }));
+      btn.addEventListener('click', () => {
+        filter = id;
+        try {
+          localStorage.setItem(FILTER_KEY, id);
+        } catch { /* yoksay */ }
+        renderList();
+      });
+      return btn;
+    });
+    $('#shelfChips').replaceChildren(...chips);
+    $('#shelfChips').hidden = list.length === 0;
+  }
+
+  function renderList() {
+    renderChips();
+    const shown = filter === 'all' ? list : list.filter((n) => (n.shelf || 'reading') === filter);
+    $('#libraryList').replaceChildren(...shown.map(card));
+    $('#shelfEmpty').hidden = shown.length > 0 || list.length === 0;
+    $('#shelfEmpty').textContent = `“${SHELF_LABELS[filter] || ''}” rafında novel yok. Bir kartın raf menüsünden taşıyabilirsin.`;
+    $('#librarySub').textContent = list.length
+      ? `${list.length} novel · birine dokunarak kaldığın bölümden devam et.`
+      : 'Henüz kitaplığın boş. Aşağıya bir bölümün ya da novel’ın bağlantısını yapıştırarak başla.';
+  }
+
+  function updateCardBadge(url, info) {
+    const cardEl = Array.from(document.querySelectorAll('.novel-card')).find((c) => c.dataset.url === url);
+    if (!cardEl || !info) return;
+    const badge = cardEl.querySelector('.novel-new');
+    const n = info.newUrls?.length || 0;
+    badge.hidden = n === 0;
+    badge.textContent = `${n} yeni`;
+    if (info.cover && !cardEl.querySelector('.novel-spine.has-cover')) paintSpine(cardEl.querySelector('.novel-spine'), info.title, info.cover);
+  }
+
+  // Yeni bölümleri arka planda kontrol et (her novel en fazla 6 saatte bir)
+  async function checkUpdates() {
+    if (updateCheckRunning || list.length === 0) return;
+    updateCheckRunning = true;
+    try {
+      await novels.checkForUpdates(list.map((n) => n.url), {
+        onUpdate: (url, info, err) => {
+          if (err) console.warn('[güncelleme]', url, err.message);
+          else updateCardBadge(url, info);
+        },
+      });
+    } finally {
+      updateCheckRunning = false;
+    }
+  }
+
+  async function render() {
+    try {
+      const raw = await backend.getLibrary();
+      const infos = await Promise.all(raw.map((n) => novels.getNovelInfo(n.url).catch(() => null)));
+      list = raw.map((n, i) => ({ ...n, cover: infos[i]?.cover || null, newCount: infos[i]?.newUrls?.length || 0 }));
+      renderList();
+      checkUpdates();
+    } catch (err) {
+      deps.toast(err.message);
+    }
+  }
+
+  return { render, isEmpty: () => list.length === 0 };
+}
