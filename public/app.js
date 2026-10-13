@@ -22,6 +22,8 @@ import { createLanguagePicker } from './ui/language.js';
 import { setupBackButton } from './ui/backbutton.js';
 import { ENGINE_LABELS, ENGINE_SHORT } from './lib/engines.js';
 import { createDeepLSettings } from './ui/deepl-settings.js';
+import { createOfflineSettings } from './ui/offline-settings.js';
+import { getNetwork, onNetworkChange } from './lib/network.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -348,6 +350,20 @@ function engineActions(ch) {
   return row;
 }
 
+// İnternet geri gelince: açık bölüm çevrimdışı çevrildiyse daha kaliteli çeviri önerilir (a.txt 8)
+function watchConnection() {
+  let online = true;
+  getNetwork().then((n) => { online = n.connected; });
+  onNetworkChange((n) => {
+    backend.mlkit.ensureModels().catch(() => {});
+    const cameBack = n.connected && !online;
+    online = n.connected;
+    if (!cameBack || state.chapter?.engine !== 'mlkit' || !isReading()) return;
+    if (!confirm('İnternet geldi. Bu bölüm çevrimdışı çevrilmişti; daha kaliteli bir çeviriyle yeniden çevrilsin mi?')) return;
+    openChapter(state.chapter.url, { push: false, keep: progress.capture() });
+  });
+}
+
 let loadToken = 0;
 // at: belirli bir paragrafa git (Defter / Kelimeler'den "Git")
 // keep: dil değişince okunan yerde kal ({ bi, ratio })
@@ -538,8 +554,20 @@ function bindEvents() {
     $('#settingsClose').setAttribute('aria-label', sub ? 'Ayarlara dön' : 'Kapat');
     $('#settingsPanel').scrollTop = 0;
     if (!sub) updateSettingsSummaries();
-    if (page === 'translate') deeplSettings.refresh().catch((err) => console.warn(`[DeepL] ${err.message}`));
+    if (page === 'translate') {
+      deeplSettings.refresh().catch((err) => console.warn(`[DeepL] ${err.message}`));
+      offlineSettings.refresh().catch((err) => console.warn(`[Çevrimdışı] ${err.message}`));
+    }
   };
+  const offlineSettings = createOfflineSettings({
+    mlkit: backend.mlkit,
+    name: (code) => languagePicker.name(code),
+    getTargetLang: () => state.prefs.targetLang,
+    toast,
+  });
+  // Yarım kalan model indirmeleri açılışta ve internet değişince kendiliğinden sürer
+  backend.mlkit.ensureModels().catch((err) => console.warn(`[Çevrimdışı] ${err.message}`));
+  watchConnection();
   const setDeepLReady = (ready) => {
     state.deeplReady = ready;
     $('#prefetchSetting').hidden = !ready;

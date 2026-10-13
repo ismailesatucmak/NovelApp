@@ -8,6 +8,8 @@ import { getHighlights, getVocab, importAnnotations } from './annotations.js';
 import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, pickView, DEFAULT_ENGINE } from './chapters.js';
 import { translateWithFallback, getEngines, withStored, registerEngine } from './engines.js';
 import { createDeepL } from './deepl.js';
+import { createMlkit } from './mlkit.js';
+import { isWifi } from './network.js';
 import { getTargetLang, safeLocale } from './i18n.js';
 
 const MAX_TERM_LENGTH = 200;
@@ -99,6 +101,15 @@ registerEngine('deepl', {
   isAvailable: (lang) => isNativeApp() && deepl.engine.isAvailable(lang),
   translate: deepl.engine.translate,
 });
+
+// ---------- Çevrimdışı yedek (ML Kit) ----------
+// Seçilen yedek diller kv 'mlkit' altında; modeller telefonda, sadece Wi-Fi'da iner
+export const mlkit = createMlkit({
+  plugin: isNativeApp() ? globalThis.Capacitor?.Plugins?.Translation || null : null,
+  store: { get: () => db.getValue('mlkit', {}), set: (state) => db.setValue('mlkit', state) },
+  isWifi,
+});
+registerEngine('mlkit', mlkit.engine);
 
 // Kayıtlı bölümlerin ortalama karakter sayısı (DeepL kotası "≈ kaç bölüm" hesabı için)
 const TYPICAL_CHAPTER_CHARS = 15000;

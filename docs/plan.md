@@ -72,15 +72,15 @@ Kaynak: `a.txt` içindeki kararlar (2026-10-13). Kural: uygulama telefonda sunuc
 
 ---
 
-## Faz 4 — ML Kit çevrimdışı yedek (a.txt 5, 7–11)
+## Faz 4 — ML Kit çevrimdışı yedek (a.txt 5, 7–11) ✅
 
-- [ ] `@capacitor-mlkit/translation` 8.2.1 (sadece Android).
-- [ ] **Varsayılan: İngilizce + Türkçe** modelleri (~60 MB), **sadece Wi-Fi** ile.
-- [ ] Ayarlar → **Çevrimdışı yedek diller** menüsü: yedek dilleri seç → gerekli modeller iner; indirili modeller, boyutları, **Sil**.
-- [ ] İndirme durumu: **"Wi-Fi bekleniyor…"**, "İniyor…", "Hazır"; Wi-Fi gelince kendiliğinden devam eder, bitince bildirir.
-- [ ] Yedek çeviri **sadece model gerçekten indirilmişse** kullanılır (aksi halde işlem takılır).
-- [ ] **Doğrulama (önce):** ML Kit birleştirilmiş paragraflarda satır sonlarını koruyor mu? Korumuyorsa paragraf paragraf, tek çevirici açık tutularak.
-- [ ] **İnternet geri gelince (a.txt 8):** çevrimdışı çevrilmiş bölüm açıkken "İnternet geldi. Bu bölümü daha kaliteli çevirmek ister misin?" sorulur (Google/DeepL ile yeniden çevir).
+- [x] `@capacitor-mlkit/translation` 8.2.1 (sadece Android).
+- [x] **Varsayılan: İngilizce + Türkçe** modelleri (~60 MB), **sadece Wi-Fi** ile. (Açma/kapama sihirbazda sorulacak — Faz 5; şimdilik Ayarlar → Çeviri → Çevrimdışı yedek'ten dil eklenir.)
+- [x] Ayarlar → **Çevrimdışı yedek diller** menüsü: yedek dilleri seç → gerekli modeller iner; indirili modeller, boyutları, **Sil**.
+- [x] İndirme durumu: **"Wi-Fi bekleniyor…"**, "İniyor…", "Hazır"; Wi-Fi gelince kendiliğinden başlar, bitince uygulama içi bildirim verir. İndirme sadece Wi-Fi varken başlatılır (eklentiye Wi-Fi'sız verilen indirme ~2 dk gecikiyordu).
+- [x] Yedek çeviri **sadece model gerçekten indirilmişse** kullanılır (aksi halde işlem takılır).
+- [x] **Doğrulama (önce):** ML Kit satır sonlarını **korumuyor** (8 paragraf tek paragrafa birleşti) → paragraf paragraf, aynı anda 4 istek (60 paragraf ≈ 9 sn).
+- [x] **İnternet geri gelince (a.txt 8):** çevrimdışı çevrilmiş bölüm açıkken "İnternet geldi. Bu bölümü daha kaliteli çevirmek ister misin?" sorulur (Google/DeepL ile yeniden çevir).
 
 ---
 

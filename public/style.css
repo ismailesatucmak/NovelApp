@@ -709,6 +709,28 @@ body.settings-open { overflow: hidden; }
 .deepl-status:empty { display: none; }
 .deepl-status[data-tone='error'] { color: var(--danger); }
 .deepl-status[data-tone='ok'] strong { color: var(--accent); }
+.offline-langs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.offline-langs:empty { display: none; }
+.offline-langs li {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 6px 6px 14px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--paper);
+}
+.offline-langs .ol-name { flex: 1; font: 600 15px var(--font-ui); color: var(--ink); }
+.offline-langs .ol-status { font: 600 12px var(--font-ui); color: var(--ink-soft); }
+.offline-langs .ol-status[data-status='ready'] { color: var(--accent); }
+.offline-langs .ol-status[data-status='failed'] { color: var(--danger); }
+.offline-langs .ol-status[data-status='downloading']::before,
+.offline-langs .ol-status[data-status='waiting-wifi']::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%;
+  background: currentColor; animation: ol-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ol-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .offline-langs .ol-status::before { animation: none; } }
+.offline-langs .chip-btn { min-height: 36px; }
+.offline-setting select {
+  flex: 1; min-width: 0; height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--rule);
+  background: var(--paper); color: var(--ink); font: 500 15px var(--font-ui);
+}
 .quota-bar { display: block; height: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; margin-top: 8px; }
 .quota-bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 

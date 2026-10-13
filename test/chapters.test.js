@@ -94,3 +94,12 @@ test("pickView: DeepL novel'ında sadece Google çevirisi varsa null (DeepL ile 
   assert.equal(pickView(rec, 'tr', 'google').engine, 'google');
   assert.equal(pickView(rec, 'de', 'google'), null);
 });
+
+test('pickView: sadece çevrimdışı çeviri varsa daha iyisi denenir (null)', () => {
+  const base = normalizeChapterRecord({ ...legacy, blocks: legacy.blocks.map(({ tr, ...b }) => b), titleTr: undefined });
+  const offline = withTranslation(base, 'tr', 'Bölüm 1', ['Selam.', 'Hoşça kal.'], 'mlkit');
+  assert.equal(pickView(offline, 'tr', 'google'), null);
+  assert.equal(pickView(offline, 'tr', 'mlkit', true).engine, 'mlkit');
+  const both = withTranslation(offline, 'tr', 'Bölüm 1', ['Merhaba.', 'Hoşça kal.'], 'google');
+  assert.equal(pickView(both, 'tr', 'google').engine, 'google');
+});

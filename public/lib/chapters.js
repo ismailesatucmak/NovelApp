@@ -78,11 +78,13 @@ export function viewFor(record, lang, { engine } = {}) {
 
 // Açılışta gösterilecek çeviri:
 //  - forceEngine: sadece o motorunki ("DeepL ile yeniden çevir", "Google çevirisini göster")
-//  - varsayılan motor (Google) tercihinde: kayıtlı en kaliteli çeviri (daha önce DeepL'le çevrildiyse o)
+//  - varsayılan motor (Google) tercihinde: kayıtlı en kaliteli çeviri (daha önce DeepL'le çevrildiyse o).
+//    Sadece çevrimdışı çeviri varsa null: internet varsa daha iyisiyle çevrilir, yoksa kayıtlı olan kullanılır.
 //  - başka motor tercihinde (DeepL novel'ı): sadece o motorunki; yoksa null → çevrilir
 export function pickView(record, lang, preferred = DEFAULT_ENGINE, forceEngine = false) {
-  if (!forceEngine && preferred === DEFAULT_ENGINE) return viewFor(record, lang);
-  return viewFor(record, lang, { engine: preferred });
+  if (forceEngine || preferred !== DEFAULT_ENGINE) return viewFor(record, lang, { engine: preferred });
+  const best = viewFor(record, lang);
+  return best && best.engine === 'mlkit' ? null : best;
 }
 
 // Kayıtlı geçerli çeviri: [başlık, ...paragraflar] (çevirmene gönderilen sırayla); yoksa null
