@@ -76,6 +76,13 @@ export function viewFor(record, lang, { engine } = {}) {
   };
 }
 
+// Kayıtlı geçerli çeviri: [başlık, ...paragraflar] (çevirmene gönderilen sırayla); yoksa null
+export function storedTexts(record, lang, engine) {
+  if (!hasTranslation(record, lang, engine)) return null;
+  const t = record.translations[translationKey(engine, lang)];
+  return [t.title, ...t.texts];
+}
+
 export const paragraphTexts = (record) => record.blocks.filter((b) => b.type === 'p').map((b) => b.en);
 
 export function withTranslation(record, lang, title, texts, engine = DEFAULT_ENGINE) {

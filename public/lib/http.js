@@ -33,3 +33,20 @@ export async function fetchPage(url) {
   }
   return res.text();
 }
+
+// API istekleri (DeepL) için genel yerel HTTP: yanıt durum koduyla döner, hata kodunda fırlatmaz.
+// Bilgisayar sürümünde yerel HTTP yok; DeepL orada kullanılamaz (çağıran isNativeApp ile kontrol eder).
+export async function nativeRequest(method, url, { headers = {}, body } = {}) {
+  const http = nativeHttp();
+  if (!http) throw new Error('Bu istek sadece telefon uygulamasında yapılabilir.');
+  const res = await http.request({
+    url,
+    method,
+    headers,
+    data: body,
+    responseType: 'json',
+    connectTimeout: TIMEOUT_MS,
+    readTimeout: TIMEOUT_MS * 3,
+  });
+  return { status: res.status, data: res.data };
+}

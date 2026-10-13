@@ -41,34 +41,34 @@ Kaynak: `a.txt` içindeki kararlar (2026-10-13). Kural: uygulama telefonda sunuc
 
 ## Faz 2 — Çeviri motoru altyapısı (tüm motorlar için ortak) ✅
 
-- [ ] Çeviriler **dil + motor** bazında saklanır (`translations["deepl:tr"]`, `["google:tr"]`, `["mlkit:tr"]`). Mevcut çeviriler otomatik olarak "google" sayılır (geçiş + test).
-- [ ] Bir bölümün hangi çevirisinin gösterileceği: novel/bölüm tercihi → varsa o motor; yoksa en kalitelisi (DeepL > Google > ML Kit).
-- [ ] Bölüm başında küçük **motor etiketi** ("DeepL", "Google", "Çevrimdışı").
-- [ ] **Yedek zinciri** tek bir saf fonksiyonda: motor başarısız olursa (kota bitti, dil desteklenmiyor, internet yok, istek sınırı) sıradakine geç; nedenini döndür. Testlerle.
-- [ ] Sözlük olduğu gibi kalır (a.txt 17): her motorun çıktısına aynı sözlük uygulanır.
+- [x] Çeviriler **dil + motor** bazında saklanır (`translations["deepl:tr"]`, `["google:tr"]`, `["mlkit:tr"]`). Mevcut çeviriler otomatik olarak "google" sayılır (geçiş + test).
+- [x] Bir bölümün hangi çevirisinin gösterileceği: novel/bölüm tercihi → varsa o motor; yoksa en kalitelisi (DeepL > Google > ML Kit).
+- [x] Bölüm başında küçük **motor etiketi** ("DeepL", "Google", "Çevrimdışı").
+- [x] **Yedek zinciri** tek bir saf fonksiyonda: motor başarısız olursa (kota bitti, dil desteklenmiyor, internet yok, istek sınırı) sıradakine geç; nedenini döndür. Testlerle.
+- [x] Sözlük olduğu gibi kalır (a.txt 17): her motorun çıktısına aynı sözlük uygulanır.
 
 ---
 
-## Faz 3 — DeepL (a.txt 12–16, 18)
+## Faz 3 — DeepL (a.txt 12–16, 18) ✅
 
 **Anahtar ve kota**
-- [ ] Ayarlar → Çeviri → **DeepL anahtarı** alanı + **"API anahtarı al"** düğmesi (DeepL'in anahtar sayfasını telefonun varsayılan tarayıcısında açar).
-- [ ] Anahtar girilince hemen denenir; **toplam kalan** gösterilir: "1.000.000 karakterden 986.000 kaldı (≈ 48 bölüm)". Yenilenme tarihi iddia edilmez (DeepL bildirmiyor). Ücretsiz (`:fx`) / ücretli anahtar otomatik ayırt edilir.
-- [ ] Anahtar sadece telefonda saklanır; **yedek dosyasına girmez**.
+- [x] Ayarlar → Çeviri → **DeepL anahtarı** alanı + **"API anahtarı al"** düğmesi (DeepL'in anahtar sayfasını telefonun varsayılan tarayıcısında açar).
+- [x] Anahtar girilince hemen denenir; **toplam kalan** gösterilir: "1.000.000 karakterden 986.000 kaldı (≈ 48 bölüm)". Yenilenme tarihi iddia edilmez (DeepL bildirmiyor). Ücretsiz (`:fx`) / ücretli anahtar otomatik ayırt edilir.
+- [x] Anahtar sadece telefonda saklanır; **yedek dosyasına girmez**.
 
 **Kullanım (B + C birlikte)**
-- [ ] Bölüm listesinde **"Bu novel'ı DeepL ile oku"** anahtarı (novel bazında).
-- [ ] Okurken **"DeepL ile yeniden çevir"** düğmesi (bölüm bazında); Google çevirisi de saklı kalır, karşılaştırılabilir.
-- [ ] **Ön yükleme ve toplu indirme motoru** bir ayar olur: DeepL mi Google mı (sihirbazda bir kez sorulur, Ayarlar'dan değişir). **Varsayılan Google**; DeepL seçilirse "tek seferlik kotayı hızlı tüketir" uyarısı.
-- [ ] "Bu novel'ı DeepL ile oku" açılırken kalan kotanın yaklaşık kaç bölüme yettiği gösterilir.
-- [ ] **Kota bitince otomatik Google'a geç** ve bir kez bildir ("DeepL kotası bitti, bu ay Google ile devam ediliyor").
-- [ ] DeepL'in desteklemediği dil seçiliyse otomatik Google; dil seçicide DeepL destekli diller işaretlenir.
+- [x] Bölüm listesinde **"Bu novel'ı DeepL ile oku"** anahtarı (novel bazında).
+- [x] Okurken **"DeepL ile yeniden çevir"** düğmesi (bölüm bazında); Google çevirisi de saklı kalır, karşılaştırılabilir.
+- [x] **Ön yükleme ve toplu indirme motoru** bir ayar olur: DeepL mi Google mı (sihirbazda bir kez sorulur, Ayarlar'dan değişir). **Varsayılan Google**; DeepL seçilirse "tek seferlik kotayı hızlı tüketir" uyarısı.
+- [x] "Bu novel'ı DeepL ile oku" açılırken kalan kotanın yaklaşık kaç bölüme yettiği gösterilir.
+- [x] **Kota bitince otomatik Google'a geç** ve bir kez bildir ("DeepL kotan bitti; çeviriler Google ile devam ediyor" (kota tek seferlik, "bu ay" denmez)).
+- [x] DeepL'in desteklemediği dil seçiliyse otomatik Google; dil seçicide DeepL destekli diller işaretlenir.
 
 **Teknik**
-- [ ] Telefonda istekler yerel HTTP ile (CORS engeli yok). Bilgisayar sürümü için yerel sunucuya isteğe bağlı aracı.
-- [ ] Paragraflar liste olarak gönderilir (satır kayması riski yok); istek başına metin/boyut sınırına göre parçalama.
-- [ ] Google ↔ DeepL dil kodu eşlemesi (ör. `zh-CN` ↔ `ZH-HANS`, `pt` → `PT-BR`).
-- [ ] Testler: sahte DeepL yanıtlarıyla (kota bitti, geçersiz anahtar, desteklenmeyen dil).
+- [x] Telefonda istekler yerel HTTP ile (CORS engeli yok). Bilgisayar sürümünde DeepL yok (karar: önemli olan APK).
+- [x] Paragraflar liste olarak gönderilir (satır kayması riski yok); istek başına metin/boyut sınırına göre parçalama.
+- [x] Google ↔ DeepL dil kodu eşlemesi (ör. `zh-CN` ↔ `ZH-HANS`, `pt` → `PT-BR`).
+- [x] Testler: sahte DeepL yanıtlarıyla (kota bitti, geçersiz anahtar, desteklenmeyen dil).
 
 ---
 

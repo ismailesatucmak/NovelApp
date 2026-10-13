@@ -4,6 +4,8 @@ import { ENGINES, DEFAULT_ENGINE } from './chapters.js';
 import { translateTexts } from './translator.js';
 
 export const ENGINE_LABELS = { deepl: 'DeepL', google: 'Google Çeviri', mlkit: 'Çevrimdışı çeviri' };
+// Cümle içinde kısa ad ("Google çevirisini göster")
+export const ENGINE_SHORT = { deepl: 'DeepL', google: 'Google', mlkit: 'Çevrimdışı' };
 
 // Motor hatası: fallback = true ise sıradaki motor denenir (kota, desteklenmeyen dil, internet, istek sınırı)
 export class EngineError extends Error {
@@ -14,9 +16,20 @@ export class EngineError extends Error {
   }
 }
 
-// Denenecek sıra: tercih edilen motor önce, sonra kalite sırasıyla diğerleri
+// Denenecek sıra: tercih edilen motor önce, sonra kalite sırasıyla diğerleri.
+// DeepL sadece seçildiyse denenir: tek seferlik kotası Google'ın yedeği olarak harcanmasın.
 export function engineOrder(preferred = DEFAULT_ENGINE) {
-  return [...new Set([preferred, ...ENGINES])].filter((e) => ENGINES.includes(e));
+  const first = ENGINES.includes(preferred) ? preferred : DEFAULT_ENGINE;
+  return [first, ...ENGINES.filter((e) => e !== first && e !== 'deepl')];
+}
+
+// Kayıtta geçerli çevirisi olan motorlar yeniden çevirmez, kayıttakini verir (stored: { [motor]: texts })
+export function withStored(engines, stored) {
+  const out = { ...engines };
+  for (const [name, texts] of Object.entries(stored)) {
+    out[name] = { isAvailable: () => true, translate: async () => texts, stored: true };
+  }
+  return out;
 }
 
 // engines: { [ad]: { isAvailable(lang) → bool|Promise<bool>, translate(texts, lang) → Promise<string[]> } }
@@ -40,7 +53,7 @@ export async function translateWithFallback(texts, lang, { preferred = DEFAULT_E
     try {
       const out = await engine.translate(texts, lang);
       if (!Array.isArray(out) || out.length !== texts.length) throw new EngineError('Çeviri eksik döndü.', { reason: 'bad-response' });
-      return { texts: out, engine: name, skipped };
+      return { texts: out, engine: name, skipped, stored: Boolean(engine.stored) };
     } catch (err) {
       lastError = err;
       skipped.push({ engine: name, reason: err.reason || 'error', message: err.message });

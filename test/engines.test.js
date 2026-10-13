@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { engineOrder, translateWithFallback, EngineError } from '../public/lib/engines.js';
+import { engineOrder, translateWithFallback, EngineError, withStored } from '../public/lib/engines.js';
 
 const ok = (prefix) => ({ isAvailable: () => true, translate: async (texts) => texts.map((t) => `${prefix}:${t}`) });
 const fail = (reason, fallback = true) => ({
@@ -11,11 +11,30 @@ const fail = (reason, fallback = true) => ({
 });
 const off = { isAvailable: () => false, translate: async () => [] };
 
-test('engineOrder tercih edilen motoru öne alır, kalite sırasını korur', () => {
-  assert.deepEqual(engineOrder('google'), ['google', 'deepl', 'mlkit']);
+test('engineOrder tercih edilen motoru öne alır; DeepL sadece seçildiyse denenir', () => {
+  assert.deepEqual(engineOrder('google'), ['google', 'mlkit']);
   assert.deepEqual(engineOrder('deepl'), ['deepl', 'google', 'mlkit']);
-  assert.deepEqual(engineOrder('mlkit'), ['mlkit', 'deepl', 'google']);
-  assert.deepEqual(engineOrder('yok'), ['deepl', 'google', 'mlkit']);
+  assert.deepEqual(engineOrder('mlkit'), ['mlkit', 'google']);
+  assert.deepEqual(engineOrder('yok'), ['google', 'mlkit']);
+});
+
+test('Google hata verince DeepL kotası harcanmaz', async () => {
+  let deeplCalls = 0;
+  const deepl = { isAvailable: () => true, translate: async (t) => { deeplCalls++; return t; } };
+  const r = await translateWithFallback(['a'], 'tr', { preferred: 'google', engines: { google: fail('rate-limit'), deepl, mlkit: ok('M') } });
+  assert.equal(r.engine, 'mlkit');
+  assert.equal(deeplCalls, 0);
+});
+
+test('kayıtta çevirisi olan yedek motor yeniden istek atmaz', async () => {
+  let googleCalls = 0;
+  const google = { isAvailable: () => true, translate: async (t) => { googleCalls++; return t; } };
+  const engines = withStored({ deepl: fail('quota'), google }, { google: ['kayıtlı'] });
+  const r = await translateWithFallback(['a'], 'tr', { preferred: 'deepl', engines });
+  assert.equal(r.engine, 'google');
+  assert.equal(r.stored, true);
+  assert.deepEqual(r.texts, ['kayıtlı']);
+  assert.equal(googleCalls, 0);
 });
 
 test('tercih edilen motor çalışıyorsa onu kullanır', async () => {

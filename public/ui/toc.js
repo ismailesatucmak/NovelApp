@@ -1,6 +1,7 @@
 // Bölüm listesi (içindekiler) ekranı: kapak, özet, okunma durumları, güncelleme ve toplu indirme.
 import * as novels from '../lib/novels.js';
-import { addToLibrary } from '../lib/backend.js';
+import { addToLibrary, getNovelEngine, setNovelEngine, deepl, averageChapterChars } from '../lib/backend.js';
+import { quotaText } from './deepl-settings.js';
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -42,6 +43,20 @@ export function createToc(deps) {
     else if (job.error) $('#downloadText').textContent = `${job.done}/${job.total} hazırlandı, durdu: ${job.error}`;
     else if (job.cancelled) $('#downloadText').textContent = `İptal edildi · ${job.done}/${job.total} hazır`;
     else $('#downloadText').textContent = `Tamamlandı · ${job.done} bölüm çevrimdışı okunabilir`;
+  }
+
+  // "Bu novel'ı DeepL ile oku": sadece DeepL anahtarı kayıtlıysa görünür; kalan kotanın kaç bölüme yettiğini söyler
+  async function renderEngine() {
+    const state = await deepl.getState();
+    $('#tocEngineRow').hidden = !state.key;
+    if (!state.key) return;
+    $('#tocDeepl').checked = (await getNovelEngine(novelUrl)) === 'deepl';
+    const hint = $('#tocDeeplHint');
+    if (state.exhausted) hint.textContent = 'DeepL kotan bitti; bu novel Google ile çevrilir.';
+    else if (state.usage) {
+      const q = quotaText(state.usage, await averageChapterChars());
+      hint.textContent = `Kalan kotan yaklaşık ${q.chapters.toLocaleString('tr-TR')} bölüme yeter. Kota bitince Google ile devam edilir.`;
+    } else hint.textContent = 'Daha akıcı çeviri. Kota bitince Google ile devam edilir.';
   }
 
   function row(chapter, st, isNew, isCurrent) {
@@ -90,6 +105,7 @@ export function createToc(deps) {
     }
     $('#tocList').replaceChildren(...nodes);
     renderDownload(novels.currentDownload());
+    await renderEngine();
   }
 
   // İndirme sırası: son okunan bölümden sonrakiler, cihazda olmayanlar
@@ -148,6 +164,11 @@ export function createToc(deps) {
     await render(info);
   });
   $('#tocDownload').addEventListener('click', startDownload);
+  $('#tocDeepl').addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    await setNovelEngine(novelUrl, on ? 'deepl' : 'google');
+    deps.toast(on ? "Bu novel'ın yeni bölümleri DeepL ile çevrilecek" : 'Bu novel artık Google ile çevrilecek');
+  });
   $('#downloadCancel').addEventListener('click', novels.cancelDownload);
 
   return {

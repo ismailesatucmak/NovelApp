@@ -1,12 +1,13 @@
 // Uygulamanın tüm işi burada, cihazın içinde yapılır: bölümü çek, çevir, kaydet;
 // kitaplığı ve sözlüğü yönet. Sunucu gerekmez.
 import { normalizeChapterUrl, parseChapter, novelFromIndexUrl } from './parser.js';
-import { fetchPage } from './http.js';
+import { fetchPage, nativeRequest, isNativeApp } from './http.js';
 import * as db from './db.js';
 import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
 import { getHighlights, getVocab, importAnnotations } from './annotations.js';
-import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, DEFAULT_ENGINE } from './chapters.js';
-import { translateWithFallback, getEngines } from './engines.js';
+import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, DEFAULT_ENGINE } from './chapters.js';
+import { translateWithFallback, getEngines, withStored, registerEngine } from './engines.js';
+import { createDeepL } from './deepl.js';
 import { getTargetLang, safeLocale } from './i18n.js';
 
 const MAX_TERM_LENGTH = 200;
@@ -74,9 +75,16 @@ async function saveTranslation(url, lang, title, texts, engine) {
 
 // Yedek zinciriyle çevirir (tercih edilen motor → diğerleri); kullanılan motoru ve atlananları görünüme ekler
 async function translateRecord(record, lang, preferred) {
-  const result = await translateWithFallback([record.title, ...paragraphTexts(record)], lang, { preferred, engines: getEngines() });
-  const [title, ...texts] = result.texts;
-  const saved = await saveTranslation(record.url, lang, title, texts, result.engine);
+  // Kayıtta zaten çevirisi olan motorlar (ör. önden yüklenmiş Google) tekrar çağrılmaz
+  const stored = {};
+  for (const engine of availableEngines(record, lang)) {
+    if (engine !== preferred) stored[engine] = storedTexts(record, lang, engine);
+  }
+  const engines = withStored(getEngines(), stored);
+  const result = await translateWithFallback([record.title, ...paragraphTexts(record)], lang, { preferred, engines });
+  const saved = result.stored
+    ? record
+    : await saveTranslation(record.url, lang, result.texts[0], result.texts.slice(1), result.engine);
   return { ...viewFor(saved, lang, { engine: result.engine }), skipped: result.skipped };
 }
 
@@ -88,36 +96,80 @@ function pickView(record, lang, preferred, forceEngine) {
   return preferred === DEFAULT_ENGINE ? viewFor(record, lang) : null;
 }
 
+// ---------- DeepL ----------
+// Anahtar, desteklenen diller ve kota kv 'deepl' altında; yedek dosyasına girmez
+export const deepl = createDeepL({
+  request: nativeRequest,
+  store: { get: () => db.getValue('deepl', {}), set: (state) => db.setValue('deepl', state) },
+});
+registerEngine('deepl', {
+  isAvailable: (lang) => isNativeApp() && deepl.engine.isAvailable(lang),
+  translate: deepl.engine.translate,
+});
+
+// Kayıtlı bölümlerin ortalama karakter sayısı (DeepL kotası "≈ kaç bölüm" hesabı için)
+const TYPICAL_CHAPTER_CHARS = 15000;
+export async function averageChapterChars() {
+  const chapters = await db.getAllChapters();
+  const sizes = chapters
+    .map(normalizeChapterRecord)
+    .map((r) => [r.title, ...paragraphTexts(r)].join('').length)
+    .filter((n) => n > 0);
+  return sizes.length ? Math.round(sizes.reduce((a, b) => a + b, 0) / sizes.length) : TYPICAL_CHAPTER_CHARS;
+}
+
+// ---------- Motor seçimi ----------
+// Novel bazında motor ("Bu novel'ı DeepL ile oku"); kayıt yoksa varsayılan (Google)
+const ENGINE_PREFIX = 'engine:';
+export const getNovelEngine = async (novelUrl) => (novelUrl ? db.getValue(ENGINE_PREFIX + novelUrl, DEFAULT_ENGINE) : DEFAULT_ENGINE);
+export const setNovelEngine = (novelUrl, engine) => db.setValue(ENGINE_PREFIX + novelUrl, engine);
+
+// Ön yükleme / toplu indirme motoru (Ayarlar'dan): DeepL novel'larında sonraki bölümler DeepL mi Google ile mi hazırlansın
+let prefetchEngine = DEFAULT_ENGINE;
+export const setPrefetchEngine = (engine) => {
+  prefetchEngine = engine === 'deepl' ? 'deepl' : DEFAULT_ENGINE;
+};
+
+const novelUrlOf = (record) => record.novel?.url || novelFromIndexUrl(record.index)?.url || null;
+
+// engine: 'auto' → novel'ın motoru; 'ahead' → ön yükleme ayarına göre (DeepL kotası okumadan harcanmasın)
+async function resolveEngine(engine, record) {
+  if (engine !== 'auto' && engine !== 'ahead') return engine;
+  const novelEngine = await getNovelEngine(novelUrlOf(record));
+  if (engine === 'ahead' && novelEngine === 'deepl') return prefetchEngine;
+  return novelEngine;
+}
+
 // Bölümü istenen dilde verir: varsa kayıttan; kaynak var ama o dilde çeviri yoksa sadece çevirir (siteye gitmez);
 // hiç yoksa ya da yeniden çevir denirse siteden çeker.
-// engine: tercih edilen motor; forceEngine: başka motorun çevirisi olsa bile bu motorla çevir ("DeepL ile yeniden çevir")
-function getOrBuild(url, refresh, lang = getTargetLang(), { engine = DEFAULT_ENGINE, forceEngine = false } = {}) {
+// engine: tercih edilen motor ya da 'auto'/'ahead'; forceEngine: başka motorun çevirisi olsa bile bu motorla çevir
+function getOrBuild(url, refresh, lang = getTargetLang(), { engine = 'auto', forceEngine = false } = {}) {
   const key = `${url}|${lang}|${engine}|${forceEngine ? 'f' : ''}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const job = (async () => {
     if (!refresh) {
       const record = await readRecord(url);
-      if (record) return pickView(record, lang, engine, forceEngine) || translateRecord(record, lang, engine);
+      if (record) {
+        const preferred = await resolveEngine(engine, record);
+        return pickView(record, lang, preferred, forceEngine) || translateRecord(record, lang, preferred);
+      }
     }
     const source = await saveSource(parseChapter(await fetchPage(url), url));
-    return translateRecord(source, lang, engine);
+    return translateRecord(source, lang, await resolveEngine(engine, source));
   })().finally(() => inFlight.delete(key));
   inFlight.set(key, job);
   return job;
 }
 
 // Okurken bekleme olmasın diye sonraki bölümü arka planda hazırla
-function prefetch(url, lang, engine) {
+function prefetch(url, lang) {
   if (!url) return;
-  getOrBuild(url, false, lang, { engine }).catch((err) => console.warn(`[önden yükleme] ${url}: ${err.message}`));
+  getOrBuild(url, false, lang, { engine: 'ahead' }).catch((err) => console.warn(`[önden yükleme] ${url}: ${err.message}`));
 }
 
 // record: false → Defter/Kelimeler'den "Git" ile açıldı; kitaplıkta "son okunan" değişmez
-// engine: bu bölüm için tercih edilen motor; prefetchEngine: sonraki bölümün ön yüklemesinde kullanılacak motor
-export async function openChapter(
-  rawUrl,
-  { refresh = false, record = true, lang = getTargetLang(), engine = DEFAULT_ENGINE, forceEngine = false, prefetchEngine = DEFAULT_ENGINE } = {},
-) {
+// engine: bu bölüm için motor ('auto' = novel'ın motoru); forceEngine: "DeepL ile yeniden çevir"
+export async function openChapter(rawUrl, { refresh = false, record = true, lang = getTargetLang(), engine = 'auto', forceEngine = false } = {}) {
   const url = normalizeChapterUrl(rawUrl);
   const loaded = await getOrBuild(url, refresh, lang, { engine, forceEngine });
   const withNovel = loaded.novel ? loaded : { ...loaded, novel: novelFromIndexUrl(loaded.index) };
@@ -125,13 +177,12 @@ export async function openChapter(
   const next = withNovel.next || (await nextFromToc(withNovel.novel?.url, url));
   const chapter = next === withNovel.next ? withNovel : { ...withNovel, next };
   if (record) await recordReading(chapter, lang);
-  prefetch(chapter.next, lang, prefetchEngine);
+  prefetch(chapter.next, lang);
   return chapter;
 }
 
 // Okunmadan önce indirip çevirir (toplu indirme); kitaplığa "okundu" olarak işlenmez
-export const prepareChapter = (rawUrl, lang = getTargetLang(), engine = DEFAULT_ENGINE) =>
-  getOrBuild(normalizeChapterUrl(rawUrl), false, lang, { engine });
+export const prepareChapter = (rawUrl, lang = getTargetLang()) => getOrBuild(normalizeChapterUrl(rawUrl), false, lang, { engine: 'ahead' });
 // "Cihazda" = seçilen dilde internetsiz okunabilir
 export async function isChapterSaved(url, lang = getTargetLang()) {
   const record = await readRecord(url);

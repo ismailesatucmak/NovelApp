@@ -76,6 +76,10 @@
       <div class="toc-actions" id="tocAddRow" hidden>
         <button class="btn btn-ghost" id="tocAddLibrary" type="button">+ Kitaplığa ekle (Okuyacağım)</button>
       </div>
+      <label class="switch toc-engine" id="tocEngineRow" hidden>
+        <input type="checkbox" id="tocDeepl">
+        <span>Bu novel'ı DeepL ile oku<br><small id="tocDeeplHint"></small></span>
+      </label>
       <div class="toc-download">
         <label for="tocDownloadCount">Çevrimdışı okumak için</label>
         <div class="toc-download-row">
@@ -257,6 +261,27 @@
           <button type="button" class="lang-current" id="langBtn">
             <span id="langName">Türkçe</span><span class="lang-code" id="langCode">tr</span><span aria-hidden="true">›</span>
           </button>
+        </div>
+        <div class="setting deepl-setting">
+          <span class="setting-label">DeepL <span class="setting-badge">isteğe bağlı</span></span>
+          <p class="setting-hint">DeepL anahtarın varsa daha akıcı çeviri alabilirsin. Anahtar sadece bu telefonda saklanır, yedek dosyasına girmez.</p>
+          <form class="deepl-key-row" id="deeplForm" autocomplete="off">
+            <input id="deeplKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="DeepL API anahtarını yapıştır" aria-label="DeepL API anahtarı">
+            <button type="submit" class="btn btn-primary" id="deeplSave">Kaydet</button>
+          </form>
+          <p class="deepl-status" id="deeplStatus" aria-live="polite"></p>
+          <div class="backup-actions">
+            <a class="btn btn-ghost" id="deeplGetKey" target="_blank" rel="noopener noreferrer">API anahtarı al ↗</a>
+            <button type="button" class="btn btn-danger" id="deeplRemove" hidden>Anahtarı sil</button>
+          </div>
+        </div>
+        <div class="setting" id="prefetchSetting" hidden>
+          <span class="setting-label">DeepL novel'larında sonraki bölümler</span>
+          <div class="segmented" role="radiogroup" aria-label="Ön yükleme motoru" data-pref="prefetchEngine">
+            <button type="button" role="radio" data-value="google">Google ile hazırla</button>
+            <button type="button" role="radio" data-value="deepl">DeepL ile hazırla</button>
+          </div>
+          <p class="setting-hint">Okurken sıradaki bölüm ve toplu indirme bu yöntemle hazırlanır. DeepL seçilirse tek seferlik kotan okumadığın bölümlere de harcanır.</p>
         </div>
       </section>
 

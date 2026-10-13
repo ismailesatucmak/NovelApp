@@ -20,7 +20,8 @@ import { createStatsView } from './ui/stats.js';
 import { createOnboarding } from './ui/onboarding.js';
 import { createLanguagePicker } from './ui/language.js';
 import { setupBackButton } from './ui/backbutton.js';
-import { ENGINE_LABELS } from './lib/engines.js';
+import { ENGINE_LABELS, ENGINE_SHORT } from './lib/engines.js';
+import { createDeepLSettings } from './ui/deepl-settings.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -52,6 +53,7 @@ function savePrefs(patch) {
   state.prefs = next;
   storePrefs(state.prefs);
   applyPrefs(state.prefs);
+  backend.setPrefetchEngine(state.prefs.prefetchEngine);
   $('#enToggle').setAttribute('aria-pressed', String(state.prefs.showEn));
   if (before.keepAwake !== state.prefs.keepAwake) setKeepAwake(state.prefs.keepAwake && isReading());
   if (!state.prefs.focusMode) document.body.classList.remove('chrome-hidden');
@@ -261,6 +263,8 @@ function renderChapter() {
     orig.append(' · ', tag);
   }
   nodes.push(h1, orig);
+  const actions = engineActions(ch);
+  if (actions) nodes.push(actions);
 
   ch.blocks.forEach((b, bi) => {
     if (b.type === 'hr') {
@@ -304,23 +308,54 @@ const SKIP_REASONS = {
   network: 'internet yok',
   unavailable: 'kullanılamıyor',
   unsupported: 'bu dili desteklemiyor',
+  'bad-key': 'anahtarı kabul etmedi',
 };
+// Aynı neden oturumda bir kez bildirilir (kota bitince her bölümde tekrar uyarılmasın)
+const shownNotices = new Set();
 function fallbackNotice(chapter) {
   const first = chapter.skipped?.[0];
   if (!first || first.engine === chapter.engine) return '';
+  const id = `${first.engine}:${first.reason}`;
+  if (shownNotices.has(id)) return '';
+  shownNotices.add(id);
+  if (first.engine === 'deepl' && first.reason === 'quota') return 'DeepL kotan bitti; çeviriler Google ile devam ediyor';
   const why = SKIP_REASONS[first.reason] || 'hata verdi';
   return `${ENGINE_LABELS[first.engine] || first.engine} ${why}; ${ENGINE_LABELS[chapter.engine] || chapter.engine} ile çevrildi`;
+}
+
+// Bölüm başında: aynı bölümün diğer çevirisine geç / "DeepL ile yeniden çevir" (okunan yer korunur)
+function engineActions(ch) {
+  const choices = (ch.otherEngines || []).map((e) => ({ engine: e, label: `${ENGINE_SHORT[e] || e} çevirisini göster` }));
+  if (state.deeplReady && ch.engine !== 'deepl' && !choices.some((c) => c.engine === 'deepl')) {
+    choices.push({ engine: 'deepl', label: 'DeepL ile yeniden çevir' });
+  }
+  if (choices.length === 0) return null;
+  const row = document.createElement('div');
+  row.className = 'engine-actions';
+  for (const c of choices) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip-btn';
+    btn.textContent = c.label;
+    btn.addEventListener('click', () => {
+      const keep = progress.capture();
+      openChapter(ch.url, { push: false, keep, engine: c.engine, forceEngine: true });
+    });
+    row.append(btn);
+  }
+  return row;
 }
 
 let loadToken = 0;
 // at: belirli bir paragrafa git (Defter / Kelimeler'den "Git")
 // keep: dil değişince okunan yerde kal ({ bi, ratio })
-async function openChapter(url, { refresh = false, push = true, at = null, keep = null } = {}) {
+async function openChapter(url, { refresh = false, push = true, at = null, keep = null, engine = 'auto', forceEngine = false } = {}) {
   const token = ++loadToken;
   highlights.hideBar();
-  setStatus(refresh ? 'Yeniden çekiliyor ve çevriliyor…' : `Bölüm çekiliyor ve ${languagePicker.name(lang())} diline çevriliyor… (ilk seferde birkaç saniye sürebilir)`);
+  if (forceEngine) setStatus(`${ENGINE_LABELS[engine] || engine} ile çevriliyor…`);
+  else setStatus(refresh ? 'Yeniden çekiliyor ve çevriliyor…' : `Bölüm çekiliyor ve ${languagePicker.name(lang())} diline çevriliyor… (ilk seferde birkaç saniye sürebilir)`);
   try {
-    const chapter = await backend.openChapter(url, { refresh, record: !at });
+    const chapter = await backend.openChapter(url, { refresh, record: !at, engine, forceEngine });
     if (token !== loadToken) return;
     // Başka bölüme geçince açılmış paragraf asılları sıfırlanır
     if (state.chapter?.url !== chapter.url || refresh) state.openOriginals = new Set();
@@ -428,6 +463,10 @@ const languagePicker = createLanguagePicker({
   getPrefs: () => state.prefs,
   onChange: changeLanguage,
   stopAutoScroll: () => autoScroll?.stop(),
+  getDeepLLangs: async () => {
+    const s = await backend.deepl.getState();
+    return s.key ? s.langs || [] : [];
+  },
 });
 
 let onboardingDone = false;
@@ -483,7 +522,7 @@ function bindEvents() {
   const updateSettingsSummaries = () => {
     const p = state.prefs;
     const summaries = {
-      translate: `${languagePicker.name(p.targetLang)} · Google Çeviri`,
+      translate: `${languagePicker.name(p.targetLang)} · ${state.deeplReady ? 'Google + DeepL' : 'Google Çeviri'}`,
       look: [THEME_LABELS[p.theme], FONT_LABELS[p.font], `${p.fontSize} px`, p.readingMode === 'paged' ? 'Sayfa sayfa' : 'Kaydırarak'].join(' · '),
       helpers: [p.keepAwake ? 'Ekran açık kalır' : null, p.focusMode ? 'Odak modu' : null, `Kaydırma ${p.autoScrollSpeed} satır/dk`].filter(Boolean).join(' · '),
     };
@@ -497,7 +536,22 @@ function bindEvents() {
     $('#settingsClose').setAttribute('aria-label', sub ? 'Ayarlara dön' : 'Kapat');
     $('#settingsPanel').scrollTop = 0;
     if (!sub) updateSettingsSummaries();
+    if (page === 'translate') deeplSettings.refresh().catch((err) => console.warn(`[DeepL] ${err.message}`));
   };
+  const setDeepLReady = (ready) => {
+    state.deeplReady = ready;
+    $('#prefetchSetting').hidden = !ready;
+  };
+  const deeplSettings = createDeepLSettings({
+    deepl: backend.deepl,
+    averageChars: backend.averageChapterChars,
+    onChange: (hasKey) => {
+      setDeepLReady(hasKey);
+      toast(hasKey ? "DeepL hazır. Bölüm listesinden bir novel'ı DeepL ile okumayı açabilirsin." : 'DeepL anahtarı silindi');
+    },
+  });
+  backend.deepl.getState().then((s) => setDeepLReady(Boolean(s.key))).catch(() => {});
+  backend.setPrefetchEngine(state.prefs.prefetchEngine);
   const openSettings = () => {
     if (settings.isOpen()) return;
     autoScroll?.stop();
