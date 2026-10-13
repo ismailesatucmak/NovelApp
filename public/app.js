@@ -628,7 +628,7 @@ function bindEvents() {
   });
   $('#showSetup').addEventListener('click', () => {
     closeSettings();
-    setup.open();
+    setup.open({ firstRun: false });
   });
   autoScroll = createAutoScroll({
     getPrefs: () => state.prefs,

@@ -30,6 +30,7 @@ export function createSetup(deps) {
   let steps = [];
   let index = 0;
   let choice = {}; // { engine, offline }
+  let firstRun = true;
 
   // Bir seçenek kartı (radyo gibi davranır)
   function optionCard({ title, text, selected, onPick }) {
@@ -327,8 +328,13 @@ export function createSetup(deps) {
     $d('#setupBack').addEventListener('click', () => go(-1));
     $d('#setupNext').addEventListener('click', () => (index === steps.length - 1 ? finish(false) : go(1)));
     $d('#setupExample').addEventListener('click', () => finish(true));
-    // "Hepsini geç": varsayılanlarla bitir (Google, çevrimdışı yedek kapalı)
+    // "Hepsini geç": ilk açılışta varsayılanlarla bitir (Google, çevrimdışı yedek kapalı);
+    // "Kurulumu yeniden yap"ta hiçbir ayarı değiştirmeden kapat
     $d('#setupSkip').addEventListener('click', () => {
+      if (!firstRun) {
+        dialog.close();
+        return;
+      }
       choice = { engine: 'google', offline: false };
       finish(false);
     });
@@ -340,7 +346,9 @@ export function createSetup(deps) {
   }
 
   return {
-    open() {
+    // firstRun: false → Ayarlar'dan yeniden açıldı ("Hepsini geç" ayarlara dokunmaz)
+    open({ firstRun: first = true } = {}) {
+      firstRun = first;
       if (!dialog) create();
       choice = { engine: deps.getPrefs().defaultEngine === 'deepl' ? 'deepl' : 'google' };
       deps.deepl

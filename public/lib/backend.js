@@ -6,10 +6,10 @@ import * as db from './db.js';
 import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
 import { getHighlights, getVocab, importAnnotations } from './annotations.js';
 import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, pickView, DEFAULT_ENGINE } from './chapters.js';
-import { translateWithFallback, getEngines, withStored, registerEngine } from './engines.js';
+import { translateWithFallback, getEngines, withStored, registerEngine, EngineError } from './engines.js';
 import { createDeepL } from './deepl.js';
 import { createMlkit } from './mlkit.js';
-import { isWifi } from './network.js';
+import { isWifi, getNetwork } from './network.js';
 import { getTargetLang, safeLocale } from './i18n.js';
 
 const MAX_TERM_LENGTH = 200;
@@ -99,7 +99,11 @@ export const deepl = createDeepL({
 });
 registerEngine('deepl', {
   isAvailable: (lang) => isNativeApp() && deepl.engine.isAvailable(lang),
-  translate: deepl.engine.translate,
+  // İnternet yoksa bağlantı zaman aşımını (~20 sn) beklemeden sıradaki motora geçilir
+  translate: async (texts, lang) => {
+    if (!(await getNetwork()).connected) throw new EngineError('İnternet yok.', { reason: 'network' });
+    return deepl.engine.translate(texts, lang);
+  },
 });
 
 // ---------- Çevrimdışı yedek (ML Kit) ----------

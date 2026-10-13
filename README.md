@@ -26,7 +26,7 @@ APK'yı yeniden derlemek için: `npm run apk` → `android/app/build/outputs/apk
 | **Çevrimdışı (ML Kit)** | Yedek | İnternet yokken ya da Google çeviremezken telefonun içinde çevirir. Kalitesi daha düşüktür. |
 
 - **Sıra:** seçtiysen DeepL → Google → çevrimdışı. DeepL sadece seçildiyse kullanılır; Google'ın yedeği olarak kota harcanmaz.
-- **DeepL kotası** tek seferliktir (ör. 1.000.000 karakter). Ayarlar'da kalan miktar ve yaklaşık kaç bölüme yettiği görünür.
+- **DeepL kotası** planına bağlıdır (bazı anahtarlar her ay yenilenir, bazıları tek seferliktir). Ayarlar'da kalan miktar ve yaklaşık kaç bölüme yettiği görünür.
   Kota bitince çeviriler kendiliğinden Google ile sürer ve bir kez haber verilir.
 - **DeepL'i nerede kullanacağını sen seçersin:**
   - Novel'ların varsayılanı: kurulumda ya da Ayarlar → Çeviri'de.
