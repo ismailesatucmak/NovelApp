@@ -1,7 +1,7 @@
 // İlk açılış kurulumu: tercihleri bir kez sorar (dil, çeviri yöntemi, çevrimdışı yedek, görünüm).
 // Hepsi sonra Ayarlar'dan değişir. Android geri tuşu bir önceki adıma döner.
 import { DEEPL_KEY_PAGE } from '../lib/deepl.js';
-import { MODEL_MB, toMlkitLang } from '../lib/mlkit.js';
+import { MODEL_MB_RANGE, toMlkitLang } from '../lib/mlkit.js';
 import { isNativeApp } from '../lib/http.js';
 
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -131,7 +131,7 @@ export function createSetup(deps) {
         radioGroup('Çevrimdışı yedek', [
           optionCard({
             title: 'Evet, açılsın',
-            text: `Wi-Fi'a bağlanınca yaklaşık ${MODEL_MB * 2} MB indirilir (İngilizce + ${deps.languageName(code)}). Mobil veri kullanılmaz.`,
+            text: `Wi-Fi'a bağlanınca ${deps.languageName(code)} için yaklaşık ${MODEL_MB_RANGE} MB indirilir. Mobil veri kullanılmaz.`,
             selected: choice.offline !== false,
             onPick: () => { choice.offline = true; },
           }),

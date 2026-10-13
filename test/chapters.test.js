@@ -88,9 +88,11 @@ test('pickView: Google tercihinde kayıtlı DeepL çevirisi gösterilir; zorlan�
   assert.equal(pickView(rec, 'tr', 'deepl').engine, 'deepl');
 });
 
-test("pickView: DeepL novel'ında sadece Google çevirisi varsa null (DeepL ile çevrilmeli)", () => {
+test("pickView: DeepL novel'ında okunmamış (önden hazırlanmış) bölüm DeepL ile çevrilir; okunmuş bölüm kotasız açılır", () => {
   const rec = normalizeChapterRecord(legacy);
   assert.equal(pickView(rec, 'tr', 'deepl'), null);
+  assert.equal(pickView(rec, 'tr', 'deepl', false, { wasRead: true }).engine, 'google');
+  assert.equal(pickView(rec, 'tr', 'deepl', true, { wasRead: true }), null); // "DeepL ile yeniden çevir"
   assert.equal(pickView(rec, 'tr', 'google').engine, 'google');
   assert.equal(pickView(rec, 'de', 'google'), null);
 });

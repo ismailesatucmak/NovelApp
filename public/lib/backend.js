@@ -112,7 +112,28 @@ export const mlkit = createMlkit({
   plugin: isNativeApp() ? globalThis.Capacitor?.Plugins?.Translation || null : null,
   store: { get: () => db.getValue('mlkit', {}), set: (state) => db.setValue('mlkit', state) },
   isWifi,
+  measure: measureModel,
 });
+
+// İnmiş dil modelinin gerçek boyutu: ML Kit modelleri uygulamanın no_backup klasöründe "en_tr" gibi klasörlerde durur
+async function measureModel(code) {
+  const fs = globalThis.Capacitor?.Plugins?.Filesystem;
+  if (!fs) return null;
+  const { uri } = await fs.getUri({ directory: 'DATA', path: '' });
+  const base = `${uri.replace(/\/files\/?$/, '')}/no_backup/com.google.mlkit.translate.models`;
+  const sizeOf = async (path) => {
+    let total = 0;
+    for (const f of (await fs.readdir({ path })).files) {
+      total += f.type === 'directory' ? await sizeOf(`${path}/${f.name}`) : Number(f.size) || 0;
+    }
+    return total;
+  };
+  const dirs = (await fs.readdir({ path: base })).files.filter((f) => f.type === 'directory' && f.name.split('_').includes(code));
+  if (dirs.length === 0) return null;
+  let total = 0;
+  for (const d of dirs) total += await sizeOf(`${base}/${d.name}`);
+  return total;
+}
 registerEngine('mlkit', mlkit.engine);
 
 // Kayıtlı bölümlerin ortalama karakter sayısı (DeepL kotası "≈ kaç bölüm" hesabı için)
@@ -174,7 +195,9 @@ function getOrBuild(url, refresh, lang = getTargetLang(), { engine = 'auto', for
       const record = await readRecord(url);
       if (record) {
         const preferred = await resolveEngine(engine, record);
-        return pickView(record, lang, preferred, forceEngine) || translateRecord(record, lang, preferred);
+        // Daha önce açılmış bölümde kayıtlı yer vardır (kota harcamadan mevcut çeviriyle açılır)
+        const wasRead = (await db.getValue(POSITION_PREFIX + url, null)) != null;
+        return pickView(record, lang, preferred, forceEngine, { wasRead }) || translateRecord(record, lang, preferred);
       }
     }
     const source = await saveSource(parseChapter(await fetchPage(url), url));

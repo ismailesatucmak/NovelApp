@@ -108,6 +108,13 @@ Mevcut 4 sayfalık karşılama ekranının yerine geçer. Bir kez sorulur, terci
   kota bitince bildirim "kullanılamıyor" diyordu; DeepL kullanılamazken "DeepL ile yeniden çevir" görünüyordu.
 - [x] README ve `docs/ozellik-fikirleri.md` güncellendi; APK; commit.
 
+**Sonradan (2026-10-13, kullanıcı geri bildirimi):**
+- [x] Onay kutuları (internet geldi, anahtar/yedek silme) uygulamanın kendi Türkçe kutusu (`ui/confirm.js`).
+- [x] Çevrimdışı modellerin gerçek boyutu ölçülüp yazılır (Türkçe 43 MB; İngilizce ayrıca yer kaplamaz). İnmeden önce ML Kit boyut bildirmez → "30–45 MB".
+- [x] DeepL kotası "Kalan: X karakter (≈ N bölüm)" + "Kullanılan / limit · ne zaman alındı" olarak gösterilir.
+- [x] Okurken "Çevrimdışı çevir": internet varken de bölüm telefonda çevrilir.
+- [x] **Karar (kota en az):** DeepL novel'ında daha önce okunmuş bölümler mevcut çevirisiyle açılır; sadece hiç açılmamış bölümler DeepL'e gider.
+
 **Açık konu:** WebView bozuk IndexedDB'yi silebiliyor (emülatörde görüldü). Otomatik yerel yedek önerildi; kullanıcı kararı bekleniyor.
 
 ---

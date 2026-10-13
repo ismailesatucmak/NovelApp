@@ -33,10 +33,13 @@ APK'yı yeniden derlemek için: `npm run apk` → `android/app/build/outputs/apk
   - Her novel için ayrıca: bölüm listesinde "Bu novel'ı DeepL ile oku".
   - Tek bir bölüm için: okurken "DeepL ile yeniden çevir".
   - Sonraki bölümlerin önceden hazırlanması ve toplu indirme varsayılan olarak Google ile yapılır; böylece kota sadece açtığın bölümlere gider.
+  - Kota en az harcansın diye: DeepL novel'ında daha önce okuduğun bölümler mevcut çevirileriyle açılır (tekrar DeepL'e gönderilmez);
+    önden hazırlanmış ama hiç açılmamış bölümler açılınca DeepL ile çevrilir. Tek bir bölümü istersen "DeepL ile yeniden çevir".
 - **DeepL anahtarı** sadece telefonda saklanır; yedek dosyasına girmez.
 - **Çevrimdışı yedek dilleri** Ayarlar → Çeviri → Çevrimdışı yedek'ten eklenir. Her dil ~30 MB'tır ve **sadece Wi-Fi'da** iner.
   Wi-Fi yokken "Wi-Fi bekleniyor…" görünür, Wi-Fi gelince indirme kendiliğinden başlar.
   İnternet geri gelince, çevrimdışı çevrilmiş bölüm için daha kaliteli çeviri önerilir.
+  İnternet varken de okurken **Çevrimdışı çevir** ile bir bölüm telefonda çevrilebilir. İnmiş dillerin gerçek boyutu listede yazar (ör. Türkçe 43 MB).
 - Bir bölümün birden fazla çevirisi saklanabilir. Başlığın altında hangi yöntemle çevrildiği yazar
   ("· DeepL", "· Google Çeviri", "· Çevrimdışı çeviri"); diğerine tek dokunuşla geçilir.
 

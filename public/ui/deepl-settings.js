@@ -1,6 +1,7 @@
 // Ayarlar → Çeviri → DeepL: anahtar girme/silme, kalan kota ve "≈ kaç bölüm" gösterimi.
 import { DEEPL_KEY_PAGE } from '../lib/deepl.js';
 import { isNativeApp } from '../lib/http.js';
+import { askConfirm } from './confirm.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => new Intl.NumberFormat('tr-TR').format(n);
@@ -26,7 +27,8 @@ export function createDeepLSettings({ deepl, averageChars, onChange }) {
     status.innerHTML = html;
   };
 
-  async function renderUsage(usage, state) {
+  // live: DeepL'den az önce mi alındı, yoksa telefonda kayıtlı son bilgi mi
+  async function renderUsage(usage, state, live = false) {
     if (state.exhausted) {
       say('Kotan bitti. Çeviriler Google ile devam ediyor; yeni anahtar girersen DeepL tekrar kullanılır.', 'error');
       return;
@@ -36,9 +38,11 @@ export function createDeepLSettings({ deepl, averageChars, onChange }) {
       return;
     }
     const q = quotaText(usage, await averageChars());
+    const when = live ? 'DeepL hesabından az önce alındı' : `Son bilgi: ${new Date(usage.at).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}`;
     say(
-      `<strong>${fmt(usage.limit)}</strong> karakterden <strong>${fmt(q.left)}</strong> kaldı (≈ ${fmt(q.chapters)} bölüm).` +
-        `<span class="quota-bar" aria-hidden="true"><span style="width:${Math.round(q.ratio * 100)}%"></span></span>`,
+      `Kalan: <strong>${fmt(q.left)}</strong> karakter (≈ ${fmt(q.chapters)} bölüm)` +
+        `<span class="quota-bar" aria-hidden="true"><span style="width:${Math.round(q.ratio * 100)}%"></span></span>` +
+        `<span class="quota-meta">Kullanılan ${fmt(usage.count)} / ${fmt(usage.limit)} · ${when}</span>`,
       'ok',
     );
   }
@@ -61,7 +65,7 @@ export function createDeepLSettings({ deepl, averageChars, onChange }) {
     }
     await renderUsage(state.usage, state);
     try {
-      await renderUsage(await deepl.usage(), await deepl.getState());
+      await renderUsage(await deepl.usage(), await deepl.getState(), true);
     } catch { /* çevrimdışı: kayıtlı değer gösterilmeye devam eder */ }
   }
 
@@ -89,7 +93,13 @@ export function createDeepLSettings({ deepl, averageChars, onChange }) {
   });
 
   remove.addEventListener('click', async () => {
-    if (!confirm('DeepL anahtarı bu telefondan silinsin mi? DeepL ile çevrilmiş bölümler silinmez.')) return;
+    const yes = await askConfirm({
+      title: 'DeepL anahtarı silinsin mi?',
+      message: 'Anahtar bu telefondan silinir. DeepL ile çevrilmiş bölümler silinmez.',
+      ok: 'Sil',
+      danger: true,
+    });
+    if (!yes) return;
     await deepl.setKey('');
     await refresh();
     onChange(false);

@@ -167,7 +167,7 @@ export function createToc(deps) {
   $('#tocDeepl').addEventListener('change', async (e) => {
     const on = e.target.checked;
     await setNovelEngine(novelUrl, on ? 'deepl' : 'google');
-    deps.toast(on ? "Bu novel'ın yeni bölümleri DeepL ile çevrilecek" : 'Bu novel artık Google ile çevrilecek');
+    deps.toast(on ? 'Açtığın yeni bölümler DeepL ile çevrilecek; okuduğun bölümler olduğu gibi kalır' : 'Bu novel artık Google ile çevrilecek');
   });
   $('#downloadCancel').addEventListener('click', novels.cancelDownload);
 

@@ -19,6 +19,7 @@ import { createVocab } from './ui/vocab.js';
 import { createStatsView } from './ui/stats.js';
 import { createOnboarding } from './ui/onboarding.js';
 import { createSetup } from './ui/setup.js';
+import { askConfirm } from './ui/confirm.js';
 import { createLanguagePicker } from './ui/language.js';
 import { setupBackButton } from './ui/backbutton.js';
 import { ENGINE_LABELS, ENGINE_SHORT } from './lib/engines.js';
@@ -336,6 +337,10 @@ function engineActions(ch) {
   if (state.deeplUsable && ch.engine !== 'deepl' && !choices.some((c) => c.engine === 'deepl')) {
     choices.push({ engine: 'deepl', label: 'DeepL ile yeniden çevir' });
   }
+  // Çevrimdışı yedek modeli inmişse internet varken de telefonun içinde çevrilebilir
+  if (state.mlkitUsable && ch.engine !== 'mlkit' && !choices.some((c) => c.engine === 'mlkit')) {
+    choices.push({ engine: 'mlkit', label: 'Çevrimdışı çevir' });
+  }
   if (choices.length === 0) return null;
   const row = document.createElement('div');
   row.className = 'engine-actions';
@@ -362,8 +367,15 @@ function watchConnection() {
     const cameBack = n.connected && !online;
     online = n.connected;
     if (!cameBack || state.chapter?.engine !== 'mlkit' || !isReading()) return;
-    if (!confirm('İnternet geldi. Bu bölüm çevrimdışı çevrilmişti; daha kaliteli bir çeviriyle yeniden çevrilsin mi?')) return;
-    openChapter(state.chapter.url, { push: false, keep: progress.capture() });
+    const url = state.chapter.url;
+    askConfirm({
+      title: 'İnternet geldi',
+      message: 'Bu bölüm çevrimdışı çevrilmişti. Daha kaliteli bir çeviriyle yeniden çevrilsin mi?',
+      ok: 'Yeniden çevir',
+      cancel: 'Böyle kalsın',
+    }).then((yes) => {
+      if (yes && state.chapter?.url === url) openChapter(url, { push: false, keep: progress.capture() });
+    });
   });
 }
 
@@ -394,7 +406,10 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
           : await backend.getPosition(chapter.url).catch(() => null);
     if (token !== loadToken) return;
     // "DeepL ile yeniden çevir" sadece DeepL gerçekten kullanılabiliyorsa (anahtar var, kota bitmedi, dil destekli)
-    state.deeplUsable = await backend.deepl.engine.isAvailable(lang()).catch(() => false);
+    [state.deeplUsable, state.mlkitUsable] = await Promise.all([
+      backend.deepl.engine.isAvailable(lang()).catch(() => false),
+      backend.mlkit.engine.isAvailable(lang()).catch(() => false),
+    ]);
     renderChapter();
     show('reader');
     applyReadingMode();

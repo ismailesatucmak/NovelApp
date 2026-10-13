@@ -80,9 +80,14 @@ export function viewFor(record, lang, { engine } = {}) {
 //  - forceEngine: sadece o motorunki ("DeepL ile yeniden çevir", "Google çevirisini göster")
 //  - varsayılan motor (Google) tercihinde: kayıtlı en kaliteli çeviri (daha önce DeepL'le çevrildiyse o).
 //    Sadece çevrimdışı çeviri varsa null: internet varsa daha iyisiyle çevrilir, yoksa kayıtlı olan kullanılır.
-//  - başka motor tercihinde (DeepL novel'ı): sadece o motorunki; yoksa null → çevrilir
-export function pickView(record, lang, preferred = DEFAULT_ENGINE, forceEngine = false) {
-  if (forceEngine || preferred !== DEFAULT_ENGINE) return viewFor(record, lang, { engine: preferred });
+//  - başka motor tercihinde (DeepL novel'ı): o motorun çevirisi varsa o. Yoksa kota en az harcansın diye
+//    daha önce okunmuş bölüm (wasRead) kayıtlı çevirisiyle açılır; hiç okunmamış bölüm (ör. Google ile önden
+//    hazırlanmış) o motorla çevrilir.
+export function pickView(record, lang, preferred = DEFAULT_ENGINE, forceEngine = false, { wasRead = false } = {}) {
+  if (forceEngine) return viewFor(record, lang, { engine: preferred });
+  const exact = preferred === DEFAULT_ENGINE ? null : viewFor(record, lang, { engine: preferred });
+  if (exact) return exact;
+  if (preferred !== DEFAULT_ENGINE && !wasRead) return null;
   const best = viewFor(record, lang);
   return best && best.engine === 'mlkit' ? null : best;
 }

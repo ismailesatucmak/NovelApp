@@ -339,6 +339,9 @@ mark.hl.has-note { text-decoration: underline dotted var(--ink-soft); text-under
 .dialog::backdrop { background: rgb(20 14 8 / 0.45); backdrop-filter: blur(2px); }
 .dialog-body { padding: 22px; display: grid; gap: 14px; }
 .dialog-title { margin: 0 0 4px; font: 600 21px/1.2 var(--font-read); }
+.confirm-dialog .dialog-body { gap: 10px; }
+.confirm-title { margin: 0; font: 600 21px/1.25 var(--font-read); }
+.confirm-text { margin: 0 0 6px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
 .field { display: grid; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
 .field input, .panel-actions input {
   height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule);
@@ -790,6 +793,7 @@ body.settings-open { overflow: hidden; }
   background: var(--paper); color: var(--ink); font: 500 15px var(--font-ui);
 }
 .quota-bar { display: block; height: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; margin-top: 8px; }
+.quota-meta { display: block; margin-top: 6px; font-size: 12px; color: var(--ink-faint); }
 .quota-bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 
 /* Görünüm önizlemesi: seçilen yazı tipi, boyut, satır aralığı ve tema anında yansır */

@@ -11,7 +11,8 @@ export const MLKIT_LANGS = [
   'gu', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ka', 'kn', 'ko', 'lt', 'lv', 'mk', 'mr', 'ms', 'mt', 'nl',
   'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sq', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'zh',
 ];
-export const MODEL_MB = 30;
+// İnmeden önce boyut bilinmez (ML Kit bildirmiyor); ölçülen: Türkçe 43 MB. İnince gerçek boyut ölçülür.
+export const MODEL_MB_RANGE = '30–45';
 const SOURCE = 'en';
 const CONCURRENCY = 4;
 
@@ -38,7 +39,8 @@ export async function mapPool(items, n, fn) {
 }
 
 // plugin: Capacitor Translation eklentisi (yoksa null); store: { get, set }; isWifi: () → Promise<bool>
-export function createMlkit({ plugin, store, isWifi = async () => true }) {
+// measure(code): inmiş modelin diskte kapladığı bayt (ölçülemezse null)
+export function createMlkit({ plugin, store, isWifi = async () => true, measure = async () => null }) {
   let downloaded = new Set();
   const pending = new Map(); // kod → indirme sözü
   const failed = new Set();
@@ -161,6 +163,7 @@ export function createMlkit({ plugin, store, isWifi = async () => true }) {
     removeLanguage,
     getWanted,
     isDownloaded: (code) => downloaded.has(code),
+    size: (code) => (downloaded.has(code) ? measure(code).catch(() => null) : Promise.resolve(null)),
     onChange: (fn) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
