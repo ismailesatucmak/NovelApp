@@ -5,7 +5,7 @@ import { fetchPage, nativeRequest, isNativeApp } from './http.js';
 import * as db from './db.js';
 import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
 import { getHighlights, getVocab, importAnnotations } from './annotations.js';
-import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, DEFAULT_ENGINE } from './chapters.js';
+import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, pickView, DEFAULT_ENGINE } from './chapters.js';
 import { translateWithFallback, getEngines, withStored, registerEngine } from './engines.js';
 import { createDeepL } from './deepl.js';
 import { getTargetLang, safeLocale } from './i18n.js';
@@ -57,6 +57,7 @@ async function saveSource(parsed) {
     const existing = await readRecord(parsed.url);
     const record = { ...parsed, translations: existing?.translations || {}, savedAt: new Date().toISOString() };
     await db.saveChapter(record);
+    averageCache = null;
     await db.setValue(LANGS_PREFIX + parsed.url, validLangs(record));
     return record;
   });
@@ -88,14 +89,6 @@ async function translateRecord(record, lang, preferred) {
   return { ...viewFor(saved, lang, { engine: result.engine }), skipped: result.skipped };
 }
 
-// Kayıtta gösterilecek çeviri: tercih edilen motorunki varsa o; varsayılan (Google) istendiyse ve
-// daha kaliteli bir çeviri (ör. DeepL) zaten varsa o; aksi halde null (çevrilmesi gerekir)
-function pickView(record, lang, preferred, forceEngine) {
-  const exact = viewFor(record, lang, { engine: preferred });
-  if (exact || forceEngine) return exact;
-  return preferred === DEFAULT_ENGINE ? viewFor(record, lang) : null;
-}
-
 // ---------- DeepL ----------
 // Anahtar, desteklenen diller ve kota kv 'deepl' altında; yedek dosyasına girmez
 export const deepl = createDeepL({
@@ -109,7 +102,15 @@ registerEngine('deepl', {
 
 // Kayıtlı bölümlerin ortalama karakter sayısı (DeepL kotası "≈ kaç bölüm" hesabı için)
 const TYPICAL_CHAPTER_CHARS = 15000;
-export async function averageChapterChars() {
+let averageCache = null; // tüm bölümleri taramak pahalı; yeni bölüm kaydedilince sıfırlanır
+export function averageChapterChars() {
+  averageCache ??= computeAverageChars().catch((err) => {
+    averageCache = null;
+    throw err;
+  });
+  return averageCache;
+}
+async function computeAverageChars() {
   const chapters = await db.getAllChapters();
   const sizes = chapters
     .map(normalizeChapterRecord)

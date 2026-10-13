@@ -315,7 +315,9 @@ const shownNotices = new Set();
 function fallbackNotice(chapter) {
   const first = chapter.skipped?.[0];
   if (!first || first.engine === chapter.engine) return '';
-  const id = `${first.engine}:${first.reason}`;
+  // Kota bitince sonraki bölümlerde DeepL "kullanılamıyor" görünür; ikisi aynı bildirim sayılır
+  const reason = first.engine === 'deepl' && first.reason === 'unavailable' && shownNotices.has('deepl:quota') ? 'quota' : first.reason;
+  const id = `${first.engine}:${reason}`;
   if (shownNotices.has(id)) return '';
   shownNotices.add(id);
   if (first.engine === 'deepl' && first.reason === 'quota') return 'DeepL kotan bitti; çeviriler Google ile devam ediyor';

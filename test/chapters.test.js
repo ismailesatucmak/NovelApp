@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeChapterRecord, viewFor, withTranslation, sourceFingerprint, hasTranslation, validLangs, availableEngines, parseKey, langsInclude,
+  normalizeChapterRecord, viewFor, withTranslation, sourceFingerprint, hasTranslation, validLangs, availableEngines, parseKey, langsInclude, pickView,
 } from '../public/lib/chapters.js';
 
 // En eski biçim: sadece Türkçe, çeviri blokların içinde
@@ -79,4 +79,18 @@ test('zaten yeni biçimdeki kayıt olduğu gibi kalır', () => {
   const rec = normalizeChapterRecord(legacy);
   assert.equal(normalizeChapterRecord(rec), rec);
   assert.equal(normalizeChapterRecord(null), null);
+});
+
+test('pickView: Google tercihinde kayıtlı DeepL çevirisi gösterilir; zorlanırsa istenen motor', () => {
+  const rec = withTranslation(normalizeChapterRecord(legacy), 'tr', 'Bölüm Bir', ['Selam.', 'Güle güle.'], 'deepl');
+  assert.equal(pickView(rec, 'tr', 'google').engine, 'deepl');
+  assert.equal(pickView(rec, 'tr', 'google', true).engine, 'google');
+  assert.equal(pickView(rec, 'tr', 'deepl').engine, 'deepl');
+});
+
+test("pickView: DeepL novel'ında sadece Google çevirisi varsa null (DeepL ile çevrilmeli)", () => {
+  const rec = normalizeChapterRecord(legacy);
+  assert.equal(pickView(rec, 'tr', 'deepl'), null);
+  assert.equal(pickView(rec, 'tr', 'google').engine, 'google');
+  assert.equal(pickView(rec, 'de', 'google'), null);
 });
