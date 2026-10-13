@@ -18,6 +18,7 @@ import { createNotebook } from './ui/notebook.js';
 import { createVocab } from './ui/vocab.js';
 import { createStatsView } from './ui/stats.js';
 import { createOnboarding } from './ui/onboarding.js';
+import { createSetup } from './ui/setup.js';
 import { createLanguagePicker } from './ui/language.js';
 import { setupBackButton } from './ui/backbutton.js';
 import { ENGINE_LABELS, ENGINE_SHORT } from './lib/engines.js';
@@ -56,6 +57,7 @@ function savePrefs(patch) {
   storePrefs(state.prefs);
   applyPrefs(state.prefs);
   backend.setPrefetchEngine(state.prefs.prefetchEngine);
+  backend.setDefaultEngine(state.prefs.defaultEngine);
   $('#enToggle').setAttribute('aria-pressed', String(state.prefs.showEn));
   if (before.keepAwake !== state.prefs.keepAwake) setKeepAwake(state.prefs.keepAwake && isReading());
   if (!state.prefs.focusMode) document.body.classList.remove('chrome-hidden');
@@ -491,7 +493,17 @@ let onboardingDone = false;
 try {
   onboardingDone = localStorage.getItem(ONBOARDED_KEY) === '1';
 } catch { /* yoksay */ }
-const onboarding = createOnboarding({
+// "Nasıl kullanılır?" (Ayarlar → Yardım)
+const onboarding = createOnboarding({ onDone: () => {} });
+// İlk açılış kurulumu: bir kez sorulur; Ayarlar → Yardım'dan yeniden yapılabilir
+const setup = createSetup({
+  getPrefs: () => state.prefs,
+  update: savePrefs,
+  pickLanguage: () => languagePicker.pick(),
+  languageName: (code) => languagePicker.name(code),
+  deepl: backend.deepl,
+  mlkit: backend.mlkit,
+  toast,
   onDone: (tryExample) => {
     try {
       localStorage.setItem(ONBOARDED_KEY, '1');
@@ -555,6 +567,8 @@ function bindEvents() {
     $('#settingsPanel').scrollTop = 0;
     if (!sub) updateSettingsSummaries();
     if (page === 'translate') {
+      // Anahtar kurulumdan da eklenmiş olabilir: DeepL'e bağlı ayarlar her açılışta güncellenir
+      backend.deepl.getState().then((st) => setDeepLReady(Boolean(st.key))).catch(() => {});
       deeplSettings.refresh().catch((err) => console.warn(`[DeepL] ${err.message}`));
       offlineSettings.refresh().catch((err) => console.warn(`[Çevrimdışı] ${err.message}`));
     }
@@ -577,11 +591,14 @@ function bindEvents() {
     averageChars: backend.averageChapterChars,
     onChange: (hasKey) => {
       setDeepLReady(hasKey);
+      // Anahtar silinince varsayılan yöntem Google'a döner (DeepL'siz DeepL beklenmesin)
+      if (!hasKey) savePrefs({ defaultEngine: 'google', prefetchEngine: 'google' });
       toast(hasKey ? "DeepL hazır. Bölüm listesinden bir novel'ı DeepL ile okumayı açabilirsin." : 'DeepL anahtarı silindi');
     },
   });
   backend.deepl.getState().then((s) => setDeepLReady(Boolean(s.key))).catch(() => {});
   backend.setPrefetchEngine(state.prefs.prefetchEngine);
+  backend.setDefaultEngine(state.prefs.defaultEngine);
   const openSettings = () => {
     if (settings.isOpen()) return;
     autoScroll?.stop();
@@ -605,6 +622,10 @@ function bindEvents() {
   $('#showOnboarding').addEventListener('click', () => {
     closeSettings();
     onboarding.open();
+  });
+  $('#showSetup').addEventListener('click', () => {
+    closeSettings();
+    setup.open();
   });
   autoScroll = createAutoScroll({
     getPrefs: () => state.prefs,
@@ -662,6 +683,11 @@ function bindEvents() {
   // Android geri tuşu
   setupBackButton({
     closeOverlays: () => {
+      // Kurulumda geri tuşu bir önceki adıma gider (dil seçici açıksa önce o kapanır)
+      if (setup.isOpen() && !$('#langDialog').open) {
+        setup.back();
+        return true;
+      }
       const dialog = document.querySelector('dialog[open]');
       if (dialog) {
         dialog.close();
@@ -748,7 +774,7 @@ async function init() {
   const deepLink = /[?&](u|toc)=/.test(location.search);
   await route();
   // Karşılama: sadece ilk açılışta, kitaplık boşken ve bir bağlantıyla açılmadıysa
-  if (!onboardingDone && !deepLink && (await backend.getLibrary().catch(() => [])).length === 0) onboarding.open();
+  if (!onboardingDone && !deepLink && (await backend.getLibrary().catch(() => [])).length === 0) setup.open();
 }
 
 init();

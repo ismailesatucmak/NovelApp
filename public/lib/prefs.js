@@ -19,6 +19,7 @@ export const DEFAULT_PREFS = Object.freeze({
   readingMode: 'scroll', // 'scroll' | 'paged'
   targetLang: 'tr', // çeviri dili (Google dil kodu)
   recentLangs: ['tr'], // dil seçicide üstte gösterilir
+  defaultEngine: 'google', // kendi ayarı olmayan novel'lar hangi yöntemle çevrilsin (kurulumda sorulur)
   prefetchEngine: 'google', // DeepL novel'larında sonraki bölümler/toplu indirme hangi motorla hazırlansın
   lastUrl: null,
 });
@@ -58,6 +59,7 @@ export function sanitizePrefs(raw) {
     autoScrollSpeed: clamp(Number(p.autoScrollSpeed) || DEFAULT_PREFS.autoScrollSpeed, LIMITS.autoScrollSpeed),
     readingMode: p.readingMode === 'paged' ? 'paged' : 'scroll',
     prefetchEngine: p.prefetchEngine === 'deepl' ? 'deepl' : 'google',
+    defaultEngine: p.defaultEngine === 'deepl' ? 'deepl' : 'google',
     targetLang: typeof p.targetLang === 'string' && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(p.targetLang) ? p.targetLang : 'tr',
     recentLangs: Array.isArray(p.recentLangs) ? p.recentLangs.filter((l) => typeof l === 'string').slice(0, 6) : ['tr'],
     justify: p.justify === true,

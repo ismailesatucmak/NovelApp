@@ -131,9 +131,14 @@ async function computeAverageChars() {
 }
 
 // ---------- Motor seçimi ----------
-// Novel bazında motor ("Bu novel'ı DeepL ile oku"); kayıt yoksa varsayılan (Google)
+// Novel bazında motor ("Bu novel'ı DeepL ile oku"); novel'ın kendi ayarı yoksa kurulumda seçilen varsayılan
 const ENGINE_PREFIX = 'engine:';
-export const getNovelEngine = async (novelUrl) => (novelUrl ? db.getValue(ENGINE_PREFIX + novelUrl, DEFAULT_ENGINE) : DEFAULT_ENGINE);
+let defaultEngine = DEFAULT_ENGINE;
+export const setDefaultEngine = (engine) => {
+  defaultEngine = engine === 'deepl' ? 'deepl' : DEFAULT_ENGINE;
+};
+export const getNovelEngine = async (novelUrl) =>
+  (novelUrl ? db.getValue(ENGINE_PREFIX + novelUrl, null) : null) ?? defaultEngine;
 export const setNovelEngine = (novelUrl, engine) => db.setValue(ENGINE_PREFIX + novelUrl, engine);
 
 // Ön yükleme / toplu indirme motoru (Ayarlar'dan): DeepL novel'larında sonraki bölümler DeepL mi Google ile mi hazırlansın

@@ -1,30 +1,42 @@
-// İlk açılışta kısa karşılama: uygulamanın nasıl çalıştığını 4 adımda anlatır.
+// "Nasıl kullanılır?": Ayarlar → Yardım'dan açılan kısa, adım adım anlatım.
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const svg = (paths) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
 const SLIDES = [
   {
-    icon: '⇢',
-    title: 'Bağlantıyı yapıştır',
-    body: 'Re:Library’de okuduğun bir bölümün bağlantısını yapıştır. Bölüm çekilir ve seçtiğin dile (başta Türkçe) çevrilir; novel kendiliğinden kitaplığına eklenir. Dili Aa → Çeviri dili’nden değiştirebilirsin.',
+    icon: svg('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
+    title: 'Bölüm aç',
+    body: `Re:Library'de bir bölümün bağlantısını kopyala. Kitaplıktaki kutuya yapıştır ve "Aç"a bas. Bölüm senin dilinde açılır, novel de kitaplığına eklenir.`,
   },
   {
-    icon: '✎',
-    title: 'Çeviriyi sen düzelt',
-    body: 'Bir kelimeyi basılı tutup seç. “Değiştir” ile karşılığını düzelt: bu değişiklik okuduğun ve okuyacağın tüm bölümlere uygulanır. Aynı çubuktan vurgulayabilir, not alabilir ya da kelime defterine ekleyebilirsin.',
+    icon: svg('<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>'),
+    title: 'Kelimeyi düzelt',
+    body: `Beğenmediğin bir kelimeyi basılı tutup seç, "Değiştir"e dokun ve yeni karşılığını yaz. Bu düzeltme o novel'ın bütün bölümlerinde geçerli olur.`,
   },
   {
-    icon: '☰',
-    title: 'Kitaplık ve çevrimdışı okuma',
-    body: 'Kaldığın yer, bölüm listesi, yeni bölüm rozetleri ve raflar kitaplıkta. Bölüm listesinden sonraki bölümleri önceden indirip internetsiz okuyabilirsin. Bir paragrafa dokununca İngilizce aslı açılır.',
+    icon: svg('<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>'),
+    title: 'Not al, kelime biriktir',
+    body: `Seçtiğin yeri vurgulayabilir, not ekleyebilir ya da kelime defterine atabilirsin. Hepsini Defter ve Kelimeler sekmelerinde bulursun.`,
   },
   {
-    icon: 'Aa',
-    title: 'Sana göre ayarla',
-    body: 'Aa düğmesinden tema, yazı tipi, sayfa sayfa okuma ve otomatik kaydırma ayarlanır. Verilerini aynı panelden yedekleyebilirsin; uygulamayı silersen yedeksiz veriler kaybolur.',
+    icon: svg('<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>'),
+    title: 'İngilizcesine bak',
+    body: `Bir paragrafa dokununca İngilizce aslı hemen altında açılır. Tüm paragrafların aslını görmek için üstteki EN düğmesine bas.`,
+  },
+  {
+    icon: svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
+    title: 'İnternetsiz oku',
+    body: `Bölüm listesinden sonraki bölümleri önceden indir; internet olmadan okursun. Çevrimdışı yedek açıksa yeni bölümler de telefonun içinde çevrilir.`,
+  },
+  {
+    icon: svg('<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
+    title: 'Ayarlar',
+    body: `Dişli düğmesinden dil, çeviri yöntemi (Google ya da DeepL), tema, yazı ve okuma şekli değişir. Verilerini Ayarlar → Verilerim'den yedekle: uygulamayı silersen yedeklenmemiş veriler gider.`,
   },
 ];
 
-// deps: { onDone(tryExample: boolean) }
+// deps: { onDone() }
 export function createOnboarding(deps) {
   let index = 0;
   let dialog = null;
@@ -34,7 +46,7 @@ export function createOnboarding(deps) {
     const last = index === SLIDES.length - 1;
     const body = el('div', { className: 'ob-body' });
     body.append(
-      el('div', { className: 'ob-icon', textContent: s.icon, ariaHidden: 'true' }),
+      Object.assign(el('div', { className: 'ob-icon' }), { innerHTML: s.icon }),
       el('h2', { className: 'ob-title', textContent: s.title }),
       el('p', { className: 'ob-text', textContent: s.body }),
     );
@@ -42,9 +54,10 @@ export function createOnboarding(deps) {
     SLIDES.forEach((_, i) => dots.append(el('span', { className: i === index ? 'is-on' : '' })));
 
     const actions = el('div', { className: 'dialog-actions' });
-    const skip = el('button', { type: 'button', className: 'btn btn-ghost', textContent: last ? 'Örnekle dene' : 'Geç' });
-    skip.addEventListener('click', () => close(last));
-    const next = el('button', { type: 'button', className: 'btn btn-primary', textContent: last ? 'Başla' : 'İleri' });
+    const skip = el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Kapat' });
+    skip.hidden = last;
+    skip.addEventListener('click', () => close(false));
+    const next = el('button', { type: 'button', className: 'btn btn-primary', textContent: last ? 'Tamam' : 'İleri' });
     next.addEventListener('click', () => {
       if (last) return close(false);
       index++;
@@ -71,7 +84,7 @@ export function createOnboarding(deps) {
     open() {
       if (!dialog) {
         dialog = el('dialog', { className: 'dialog onboarding' });
-        dialog.setAttribute('aria-label', 'Hoş geldin');
+        dialog.setAttribute('aria-label', 'Nasıl kullanılır?');
         dialog.append(el('div', { className: 'ob-wrap dialog-body' }));
         // Esc ile kapatmak da "tamam" sayılır
         dialog.addEventListener('cancel', () => deps.onDone(false));

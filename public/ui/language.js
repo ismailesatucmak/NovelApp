@@ -51,9 +51,9 @@ export function createLanguagePicker(deps) {
 
   function choose(code) {
     const prefs = deps.getPrefs();
+    // Önce kaydet, sonra kapat: kapanmayı bekleyen (kurulum sihirbazı) yeni dili görsün
+    if (code !== prefs.targetLang) deps.onChange(code, [code, ...prefs.recentLangs.filter((c) => c !== code)].slice(0, MAX_RECENT));
     $('#langDialog').close();
-    if (code === prefs.targetLang) return;
-    deps.onChange(code, [code, ...prefs.recentLangs.filter((c) => c !== code)].slice(0, MAX_RECENT));
   }
 
   async function open() {
@@ -82,5 +82,12 @@ export function createLanguagePicker(deps) {
     .catch(() => {});
   renderCurrent();
 
-  return { refresh: renderCurrent, name: (code) => languageName(list, code) };
+  // Kurulum sihirbazı için: seçici kapanınca biten söz
+  const pick = () => {
+    const closed = new Promise((resolve) => $('#langDialog').addEventListener('close', resolve, { once: true }));
+    open();
+    return closed;
+  };
+
+  return { refresh: renderCurrent, name: (code) => languageName(list, code), pick };
 }

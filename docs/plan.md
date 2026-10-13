@@ -84,7 +84,7 @@ Kaynak: `a.txt` içindeki kararlar (2026-10-13). Kural: uygulama telefonda sunuc
 
 ---
 
-## Faz 5 — İlk açılış kurulum sihirbazı + "Nasıl kullanılır?" (a.txt 3, 6, 11)
+## Faz 5 — İlk açılış kurulum sihirbazı + "Nasıl kullanılır?" (a.txt 3, 6, 11) ✅
 
 Mevcut 4 sayfalık karşılama ekranının yerine geçer. Bir kez sorulur, tercihler kaydedilir; hepsi sonra Ayarlar'dan değişir.
 
@@ -92,11 +92,12 @@ Mevcut 4 sayfalık karşılama ekranının yerine geçer. Bir kez sorulur, terci
 2. **Çeviri dili** — varsayılan Türkçe, istenirse değiştir.
 3. **Çeviri motoru** — Google (anahtarsız) ya da DeepL (anahtar gir / "API anahtarı al"; atlanabilir).
 4. **Ön yükleme motoru** — DeepL seçildiyse: ön yükleme DeepL mi Google mı?
+   (DeepL seçimi "novel'lar varsayılan olarak DeepL" demek; her novel bölüm listesinden ayrıca seçilebilir. Ayarlar → Çeviri'den değişir.)
 5. **Çevrimdışı yedek** — "Çevrimdışı yedek çeviri açılsın mı? (Wi-Fi'da yaklaşık 60 MB indirilir)".
 6. **Görünüm** — tema ve okuma şekli (kaydırarak / sayfa sayfa), canlı önizleme.
 7. **Hazır** — örnek bir bölümle dene / kendi bağlantını yapıştır.
 
-- [ ] **"Nasıl kullanılır?"** yeniden yazılır: kısa, günlük dille, adım adım; Ayarlar → Yardım'dan açılır.
+- [x] **"Nasıl kullanılır?"** yeniden yazılır: kısa, günlük dille, adım adım; Ayarlar → Yardım'dan açılır.
 
 ---
 

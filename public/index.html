@@ -285,6 +285,12 @@
           </div>
         </div>
         <div class="setting" id="prefetchSetting" hidden>
+          <span class="setting-label">Novel'lar varsayılan olarak</span>
+          <div class="segmented" role="radiogroup" aria-label="Varsayılan çeviri yöntemi" data-pref="defaultEngine">
+            <button type="button" role="radio" data-value="google">Google ile çevrilsin</button>
+            <button type="button" role="radio" data-value="deepl">DeepL ile çevrilsin</button>
+          </div>
+          <p class="setting-hint">Her novel için bölüm listesinden ayrıca seçebilirsin.</p>
           <span class="setting-label">DeepL novel'larında sonraki bölümler</span>
           <div class="segmented" role="radiogroup" aria-label="Ön yükleme motoru" data-pref="prefetchEngine">
             <button type="button" role="radio" data-value="google">Google ile hazırla</button>
@@ -367,7 +373,14 @@
 
       <section class="settings-subpage" data-page="help" data-title="Yardım" hidden>
         <div class="setting">
+          <span class="setting-label">Uygulamayı tanı</span>
+          <p class="setting-hint">Bölüm açma, kelime düzeltme, not alma ve internetsiz okuma kısaca anlatılır.</p>
           <button type="button" class="btn btn-ghost" id="showOnboarding">Nasıl kullanılır?</button>
+        </div>
+        <div class="setting">
+          <span class="setting-label">İlk kurulum</span>
+          <p class="setting-hint">Dil, çeviri yöntemi, çevrimdışı yedek ve görünüm sorularını baştan cevapla.</p>
+          <button type="button" class="btn btn-ghost" id="showSetup">Kurulumu yeniden yap</button>
         </div>
       </section>
     </div>
