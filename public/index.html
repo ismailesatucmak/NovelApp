@@ -218,13 +218,40 @@
 
   <section id="settingsPanel" class="settings-page" hidden aria-label="Ayarlar">
     <header class="settings-head">
-      <button class="tool settings-back" id="settingsClose" type="button" aria-label="Geri">←</button>
-      <h1>Ayarlar</h1>
+      <button class="tool settings-back" id="settingsClose" type="button" aria-label="Geri"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h1 id="settingsTitle">Ayarlar</h1>
     </header>
 
     <div class="settings-body">
-      <section class="settings-section" aria-labelledby="sec-translate">
-        <h2 id="sec-translate">Çeviri</h2>
+      <nav class="settings-home" id="settingsHome" aria-label="Ayar kategorileri">
+        <button type="button" class="settings-cat cat-translate" data-page="translate">
+          <span class="cat-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></span>
+          <span class="cat-text"><span class="cat-title">Çeviri</span><span class="cat-sub" data-summary="translate">Çeviri dili ve çeviri yöntemi</span></span>
+          <span class="cat-chevron"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+        <button type="button" class="settings-cat cat-look" data-page="look">
+          <span class="cat-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg></span>
+          <span class="cat-text"><span class="cat-title">Okuma görünümü</span><span class="cat-sub" data-summary="look">Tema, yazı tipi, boyut, sayfa düzeni</span></span>
+          <span class="cat-chevron"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+        <button type="button" class="settings-cat cat-helpers" data-page="helpers">
+          <span class="cat-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+          <span class="cat-text"><span class="cat-title">Okuma yardımcıları</span><span class="cat-sub" data-summary="helpers">Ekranı açık tut, odak modu, otomatik kaydırma</span></span>
+          <span class="cat-chevron"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+        <button type="button" class="settings-cat cat-data" data-page="data">
+          <span class="cat-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg></span>
+          <span class="cat-text"><span class="cat-title">Verilerim</span><span class="cat-sub" data-summary="data">Yedek al ve geri yükle</span></span>
+          <span class="cat-chevron"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+        <button type="button" class="settings-cat cat-help" data-page="help">
+          <span class="cat-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+          <span class="cat-text"><span class="cat-title">Yardım</span><span class="cat-sub" data-summary="help">Uygulama nasıl kullanılır?</span></span>
+          <span class="cat-chevron"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+      </nav>
+
+      <section class="settings-subpage" data-page="translate" data-title="Çeviri" hidden>
         <div class="setting">
           <span class="setting-label">Çeviri dili</span>
           <button type="button" class="lang-current" id="langBtn">
@@ -233,8 +260,11 @@
         </div>
       </section>
 
-      <section class="settings-section" aria-labelledby="sec-look">
-        <h2 id="sec-look">Okuma görünümü</h2>
+      <section class="settings-subpage" data-page="look" data-title="Okuma görünümü" hidden>
+        <div class="look-preview" aria-label="Önizleme">
+          <span class="look-preview-label">Önizleme</span>
+          <p class="look-preview-text">Fener yeniden yandığında köydeki herkes kıyıya koştu. Yaşlı balıkçı başını kaldırdı ve uzun zamandır beklediği geminin nihayet döndüğünü anladı.</p>
+        </div>
         <div class="setting">
           <span class="setting-label">Tema</span>
           <div class="segmented swatches" role="radiogroup" aria-label="Tema" data-pref="theme">
@@ -248,8 +278,8 @@
         <div class="setting">
           <span class="setting-label">Okuma şekli</span>
           <div class="segmented" role="radiogroup" aria-label="Okuma şekli" data-pref="readingMode">
-            <button type="button" role="radio" data-value="scroll">↕ Kaydırarak</button>
-            <button type="button" role="radio" data-value="paged">↔ Sayfa sayfa</button>
+            <button type="button" role="radio" data-value="scroll"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>Kaydırarak</button>
+            <button type="button" role="radio" data-value="paged"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Sayfa sayfa</button>
           </div>
         </div>
         <div class="setting">
@@ -278,8 +308,7 @@
         </div>
       </section>
 
-      <section class="settings-section" aria-labelledby="sec-helpers">
-        <h2 id="sec-helpers">Okuma yardımcıları</h2>
+      <section class="settings-subpage" data-page="helpers" data-title="Okuma yardımcıları" hidden>
         <div class="setting toggles">
           <label class="switch"><input type="checkbox" id="keepAwake" /><span>Okurken ekranı açık tut</span></label>
           <label class="switch"><input type="checkbox" id="focusMode" /><span>Odak modu <small>(aşağı kaydırınca üst çubuk gizlenir)</small></span></label>
@@ -290,8 +319,7 @@
         </label>
       </section>
 
-      <section class="settings-section" aria-labelledby="sec-data">
-        <h2 id="sec-data">Verilerim</h2>
+      <section class="settings-subpage" data-page="data" data-title="Verilerim" hidden>
         <div class="setting">
           <p class="panel-sub">Sözlük, kitaplık, vurgular, kelimeler ve kaldığın yerler tek bir dosyaya yedeklenir. Telefon değiştirirken ya da uygulamayı yeniden kurarken geri yükle.</p>
           <label class="switch"><input type="checkbox" id="backupChapters" /><span>Çevrilmiş bölümleri de dahil et <small>(dosya büyür, internetsiz okumayı korur)</small></span></label>
@@ -303,8 +331,7 @@
         </div>
       </section>
 
-      <section class="settings-section" aria-labelledby="sec-help">
-        <h2 id="sec-help">Yardım</h2>
+      <section class="settings-subpage" data-page="help" data-title="Yardım" hidden>
         <div class="setting">
           <button type="button" class="btn btn-ghost" id="showOnboarding">Nasıl kullanılır?</button>
         </div>

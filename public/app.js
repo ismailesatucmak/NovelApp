@@ -452,18 +452,47 @@ function bindEvents() {
     rerenderChapter();
   });
   // Ayarlar tam sayfa: açılınca geçmişe kayıt eklenir (geri tuşu kapatır); okuyucu arkada açık kalır
+  // Ayarlar: ana sayfa (kategori kartları) + kategori alt sayfaları. Her seviye bir geçmiş kaydıdır;
+  // geri tuşu ve ← bir seviye geri gider (alt sayfa → ayarlar → okuma).
+  const THEME_LABELS = { system: 'Otomatik', light: 'Açık', sepia: 'Sepya', dark: 'Koyu', black: 'Siyah' };
+  const FONT_LABELS = { literata: 'Literata', serif: 'Klasik', manrope: 'Manrope', sans: 'Sade' };
+  const updateSettingsSummaries = () => {
+    const p = state.prefs;
+    const summaries = {
+      translate: `${languagePicker.name(p.targetLang)} · Google Çeviri`,
+      look: [THEME_LABELS[p.theme], FONT_LABELS[p.font], `${p.fontSize} px`, p.readingMode === 'paged' ? 'Sayfa sayfa' : 'Kaydırarak'].join(' · '),
+      helpers: [p.keepAwake ? 'Ekran açık kalır' : null, p.focusMode ? 'Odak modu' : null, `Kaydırma ${p.autoScrollSpeed} satır/dk`].filter(Boolean).join(' · '),
+    };
+    for (const [key, text] of Object.entries(summaries)) $(`[data-summary="${key}"]`).textContent = text;
+  };
+  const showSettingsPage = (page) => {
+    const sub = page !== 'home' ? $(`.settings-subpage[data-page="${page}"]`) : null;
+    $('#settingsHome').hidden = Boolean(sub);
+    for (const el of $$('.settings-subpage')) el.hidden = el !== sub;
+    $('#settingsTitle').textContent = sub ? sub.dataset.title : 'Ayarlar';
+    $('#settingsClose').setAttribute('aria-label', sub ? 'Ayarlara dön' : 'Kapat');
+    $('#settingsPanel').scrollTop = 0;
+    if (!sub) updateSettingsSummaries();
+  };
   const openSettings = () => {
     if (settings.isOpen()) return;
     autoScroll?.stop();
     highlights.hideBar();
-    history.pushState({ ...(history.state || {}), inApp: true, settings: true }, '', location.href);
+    history.pushState({ ...(history.state || {}), inApp: true, settings: 'home' }, '', location.href);
     settings.setOpen(true);
+    showSettingsPage('home');
   };
   const closeSettings = () => {
     if (!settings.isOpen()) return;
-    if (history.state?.settings) history.back(); // popstate sayfayı kapatır
+    if (history.state?.settings) history.back(); // popstate bir seviye geri götürür
     else settings.setOpen(false);
   };
+  for (const btn of $$('.settings-cat[data-page]')) {
+    btn.addEventListener('click', () => {
+      history.pushState({ ...(history.state || {}), inApp: true, settings: btn.dataset.page }, '', location.href);
+      showSettingsPage(btn.dataset.page);
+    });
+  }
   const settings = bindSettingsPanel({ getPrefs: () => state.prefs, update: savePrefs, requestOpen: openSettings, requestClose: closeSettings });
   $('#showOnboarding').addEventListener('click', () => {
     closeSettings();
@@ -513,8 +542,10 @@ function bindEvents() {
 
   // Geri: ayarlar açıksa sadece ayarları kapat (okuyucu yeniden yüklenmesin); değilse ekranı geçmişe göre aç
   window.addEventListener('popstate', () => {
-    if (settings.isOpen() && !history.state?.settings) {
-      settings.setOpen(false);
+    if (settings.isOpen()) {
+      const page = history.state?.settings;
+      if (!page) settings.setOpen(false);
+      else showSettingsPage(page === true ? 'home' : page);
       return;
     }
     route();
