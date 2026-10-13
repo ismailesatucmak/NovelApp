@@ -20,6 +20,7 @@ import { createStatsView } from './ui/stats.js';
 import { createOnboarding } from './ui/onboarding.js';
 import { createLanguagePicker } from './ui/language.js';
 import { setupBackButton } from './ui/backbutton.js';
+import { ENGINE_LABELS } from './lib/engines.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -253,6 +254,12 @@ function renderChapter() {
   const orig = document.createElement('p');
   orig.className = 'chapter-orig';
   orig.textContent = ch.title;
+  if (ch.engine) {
+    const tag = document.createElement('span');
+    tag.className = 'engine-tag';
+    tag.textContent = ENGINE_LABELS[ch.engine] || ch.engine;
+    orig.append(' · ', tag);
+  }
   nodes.push(h1, orig);
 
   ch.blocks.forEach((b, bi) => {
@@ -290,6 +297,21 @@ function renderChapter() {
   document.title = `${ch.titleTr || ch.title} · Novel Çeviri`;
 }
 
+// Tercih edilen motor yerine başkası kullanıldıysa kısa bir açıklama (ör. DeepL kotası bitti → Google)
+const SKIP_REASONS = {
+  quota: 'kota bitti',
+  'rate-limit': 'istek sınırına takıldı',
+  network: 'internet yok',
+  unavailable: 'kullanılamıyor',
+  unsupported: 'bu dili desteklemiyor',
+};
+function fallbackNotice(chapter) {
+  const first = chapter.skipped?.[0];
+  if (!first || first.engine === chapter.engine) return '';
+  const why = SKIP_REASONS[first.reason] || 'hata verdi';
+  return `${ENGINE_LABELS[first.engine] || first.engine} ${why}; ${ENGINE_LABELS[chapter.engine] || chapter.engine} ile çevrildi`;
+}
+
 let loadToken = 0;
 // at: belirli bir paragrafa git (Defter / Kelimeler'den "Git")
 // keep: dil değişince okunan yerde kal ({ bi, ratio })
@@ -319,6 +341,8 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
     show('reader');
     applyReadingMode();
     if (progress.attach(chapter.url, $('#reader'), saved) && !at && !keep) toast('Kaldığın yerden devam ediliyor');
+    const notice = fallbackNotice(chapter);
+    if (notice) toast(notice);
     setKeepAwake(state.prefs.keepAwake);
   } catch (err) {
     if (token !== loadToken) return;

@@ -213,6 +213,7 @@ main { padding: 0 var(--side) 120px; }
 .novel-crumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chapter-title { font: 600 clamp(26px, 4.4vw, 34px)/1.2 var(--font-body); letter-spacing: -0.015em; margin: 8px 0 6px; }
 .chapter-orig { color: var(--ink-faint); font-size: 13px; margin: 0 0 36px; }
+.engine-tag { font-family: var(--font-ui); font-size: 11px; letter-spacing: .02em; }
 .para {
   font: 400 var(--read-size)/var(--line) var(--font-body);
   margin: 0 0 1.05em; hyphens: auto; overflow-wrap: break-word;

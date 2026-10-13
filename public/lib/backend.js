@@ -1,12 +1,12 @@
 // Uygulamanın tüm işi burada, cihazın içinde yapılır: bölümü çek, çevir, kaydet;
 // kitaplığı ve sözlüğü yönet. Sunucu gerekmez.
 import { normalizeChapterUrl, parseChapter, novelFromIndexUrl } from './parser.js';
-import { translateTexts } from './translator.js';
 import { fetchPage } from './http.js';
 import * as db from './db.js';
 import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
 import { getHighlights, getVocab, importAnnotations } from './annotations.js';
-import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs } from './chapters.js';
+import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, DEFAULT_ENGINE } from './chapters.js';
+import { translateWithFallback, getEngines } from './engines.js';
 import { getTargetLang, safeLocale } from './i18n.js';
 
 const MAX_TERM_LENGTH = 200;
@@ -31,7 +31,7 @@ const withLibraryLock = createLock();
 const withGlossaryLock = createLock();
 
 // ---------- Bölümler ----------
-// Aynı bölümün aynı dildeki istekleri tek bir işi paylaşır (anahtar: adres|dil)
+// Aynı bölümün aynı dil ve motordaki istekleri tek bir işi paylaşır (anahtar: adres|dil|motor)
 const inFlight = new Map();
 // Aynı bölüm kaydına yazmalar sıraya alınır: iki dilin çevirisi aynı anda biterse biri diğerini silmesin
 const recordLocks = new Map();
@@ -46,7 +46,7 @@ function withRecordLock(url, fn) {
 
 const readRecord = async (url) => normalizeChapterRecord(await db.getChapter(url));
 
-// Hangi bölümün hangi dillerde okunabildiği (bölüm listesindeki "İndirildi" için hafif bir kayıt)
+// Hangi bölümün hangi dil/motor çiftlerinde okunabildiği (bölüm listesindeki "İndirildi" için hafif bir kayıt)
 const LANGS_PREFIX = 'tl:';
 export const getChapterLangs = (novelUrl) => db.getEntriesByPrefix(LANGS_PREFIX + (novelUrl || ''));
 
@@ -61,60 +61,77 @@ async function saveSource(parsed) {
   });
 }
 
-// Çeviriyi en güncel kayda ekler (başka dilin aynı anda eklenen çevirisini silmeden)
-async function saveTranslation(url, lang, title, texts) {
+// Çeviriyi en güncel kayda ekler (başka dil/motorun aynı anda eklenen çevirisini silmeden)
+async function saveTranslation(url, lang, title, texts, engine) {
   return withRecordLock(url, async () => {
     const latest = await readRecord(url);
-    const record = withTranslation(latest, lang, title, texts);
+    const record = withTranslation(latest, lang, title, texts, engine);
     await db.saveChapter(record);
     await db.setValue(LANGS_PREFIX + url, validLangs(record));
     return record;
   });
 }
 
-async function translateRecord(record, lang) {
-  const [title, ...texts] = await translateTexts([record.title, ...paragraphTexts(record)], { target: lang });
-  return viewFor(await saveTranslation(record.url, lang, title, texts), lang);
+// Yedek zinciriyle çevirir (tercih edilen motor → diğerleri); kullanılan motoru ve atlananları görünüme ekler
+async function translateRecord(record, lang, preferred) {
+  const result = await translateWithFallback([record.title, ...paragraphTexts(record)], lang, { preferred, engines: getEngines() });
+  const [title, ...texts] = result.texts;
+  const saved = await saveTranslation(record.url, lang, title, texts, result.engine);
+  return { ...viewFor(saved, lang, { engine: result.engine }), skipped: result.skipped };
+}
+
+// Kayıtta gösterilecek çeviri: tercih edilen motorunki varsa o; varsayılan (Google) istendiyse ve
+// daha kaliteli bir çeviri (ör. DeepL) zaten varsa o; aksi halde null (çevrilmesi gerekir)
+function pickView(record, lang, preferred, forceEngine) {
+  const exact = viewFor(record, lang, { engine: preferred });
+  if (exact || forceEngine) return exact;
+  return preferred === DEFAULT_ENGINE ? viewFor(record, lang) : null;
 }
 
 // Bölümü istenen dilde verir: varsa kayıttan; kaynak var ama o dilde çeviri yoksa sadece çevirir (siteye gitmez);
 // hiç yoksa ya da yeniden çevir denirse siteden çeker.
-function getOrBuild(url, refresh, lang = getTargetLang()) {
-  const key = `${url}|${lang}`;
+// engine: tercih edilen motor; forceEngine: başka motorun çevirisi olsa bile bu motorla çevir ("DeepL ile yeniden çevir")
+function getOrBuild(url, refresh, lang = getTargetLang(), { engine = DEFAULT_ENGINE, forceEngine = false } = {}) {
+  const key = `${url}|${lang}|${engine}|${forceEngine ? 'f' : ''}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const job = (async () => {
     if (!refresh) {
       const record = await readRecord(url);
-      if (record) return viewFor(record, lang) || translateRecord(record, lang);
+      if (record) return pickView(record, lang, engine, forceEngine) || translateRecord(record, lang, engine);
     }
     const source = await saveSource(parseChapter(await fetchPage(url), url));
-    return translateRecord(source, lang);
+    return translateRecord(source, lang, engine);
   })().finally(() => inFlight.delete(key));
   inFlight.set(key, job);
   return job;
 }
 
 // Okurken bekleme olmasın diye sonraki bölümü arka planda hazırla
-function prefetch(url, lang) {
+function prefetch(url, lang, engine) {
   if (!url) return;
-  getOrBuild(url, false, lang).catch((err) => console.warn(`[önden yükleme] ${url}: ${err.message}`));
+  getOrBuild(url, false, lang, { engine }).catch((err) => console.warn(`[önden yükleme] ${url}: ${err.message}`));
 }
 
 // record: false → Defter/Kelimeler'den "Git" ile açıldı; kitaplıkta "son okunan" değişmez
-export async function openChapter(rawUrl, { refresh = false, record = true, lang = getTargetLang() } = {}) {
+// engine: bu bölüm için tercih edilen motor; prefetchEngine: sonraki bölümün ön yüklemesinde kullanılacak motor
+export async function openChapter(
+  rawUrl,
+  { refresh = false, record = true, lang = getTargetLang(), engine = DEFAULT_ENGINE, forceEngine = false, prefetchEngine = DEFAULT_ENGINE } = {},
+) {
   const url = normalizeChapterUrl(rawUrl);
-  const loaded = await getOrBuild(url, refresh, lang);
+  const loaded = await getOrBuild(url, refresh, lang, { engine, forceEngine });
   const withNovel = loaded.novel ? loaded : { ...loaded, novel: novelFromIndexUrl(loaded.index) };
   // Önbellekteki son bölümün "sonraki" bağlantısı, o zaman henüz yeni bölüm yoksa boştur; içindekilerden tamamla
   const next = withNovel.next || (await nextFromToc(withNovel.novel?.url, url));
   const chapter = next === withNovel.next ? withNovel : { ...withNovel, next };
   if (record) await recordReading(chapter, lang);
-  prefetch(chapter.next, lang);
+  prefetch(chapter.next, lang, prefetchEngine);
   return chapter;
 }
 
 // Okunmadan önce indirip çevirir (toplu indirme); kitaplığa "okundu" olarak işlenmez
-export const prepareChapter = (rawUrl, lang = getTargetLang()) => getOrBuild(normalizeChapterUrl(rawUrl), false, lang);
+export const prepareChapter = (rawUrl, lang = getTargetLang(), engine = DEFAULT_ENGINE) =>
+  getOrBuild(normalizeChapterUrl(rawUrl), false, lang, { engine });
 // "Cihazda" = seçilen dilde internetsiz okunabilir
 export async function isChapterSaved(url, lang = getTargetLang()) {
   const record = await readRecord(url);

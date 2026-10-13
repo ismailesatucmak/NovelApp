@@ -39,7 +39,7 @@ Kaynak: `a.txt` içindeki kararlar (2026-10-13). Kural: uygulama telefonda sunuc
 
 ---
 
-## Faz 2 — Çeviri motoru altyapısı (tüm motorlar için ortak)
+## Faz 2 — Çeviri motoru altyapısı (tüm motorlar için ortak) ✅
 
 - [ ] Çeviriler **dil + motor** bazında saklanır (`translations["deepl:tr"]`, `["google:tr"]`, `["mlkit:tr"]`). Mevcut çeviriler otomatik olarak "google" sayılır (geçiş + test).
 - [ ] Bir bölümün hangi çevirisinin gösterileceği: novel/bölüm tercihi → varsa o motor; yoksa en kalitelisi (DeepL > Google > ML Kit).

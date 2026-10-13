@@ -6,6 +6,7 @@ import { fetchPage } from './http.js';
 import * as db from './db.js';
 import { prepareChapter, isChapterSaved, getChapterLangs } from './backend.js';
 import { getTargetLang } from './i18n.js';
+import { langsInclude } from './chapters.js';
 
 const INFO_PREFIX = 'novel:';
 const POSITION_PREFIX = 'pos:';
@@ -174,7 +175,7 @@ export async function getChapterStates(novelUrl, lang = getTargetLang()) {
   ]);
   const langsByUrl = new Map(langEntries.map(([key, langs]) => [key.slice(3), langs]));
   // Dil kaydı olmayan eski bölümler sadece Türkçe çevrilmişti
-  const readable = savedUrls.filter((u) => (langsByUrl.get(u) || ['tr']).includes(lang));
+  const readable = savedUrls.filter((u) => langsInclude(langsByUrl.get(u) || ['tr'], lang));
   const states = new Map(readable.map((u) => [u, { state: 'saved', pct: 0 }]));
   for (const [key, pos] of positions) {
     const url = key.slice(POSITION_PREFIX.length);

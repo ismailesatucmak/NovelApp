@@ -1,7 +1,19 @@
-// Bölüm kaydı biçimi: İngilizce kaynak bir kez saklanır, çeviriler dile göre ayrı tutulur.
+// Bölüm kaydı biçimi: İngilizce kaynak bir kez saklanır, çeviriler "motor:dil" anahtarıyla ayrı tutulur.
 //   { url, title, prev, next, index, novel, blocks: [{type:'p', en} | {type:'hr'} | {type:'img', src}],
-//     translations: { [dil]: { title, texts: [...her paragraf için], fp, at } } }
-// Ekrana verilen "görünüm" eski biçimle aynıdır (titleTr, blocks[].tr), böylece okuyucu kodu değişmez.
+//     translations: { 'google:tr': { title, texts: [...her paragraf için], fp, at }, 'deepl:tr': {...}, ... } }
+// Ekrana verilen "görünüm" eski biçimle aynıdır (titleTr, blocks[].tr) + hangi motorla çevrildiği (engine).
+
+// Kalite sırası: aynı dilde birden fazla çeviri varsa soldaki gösterilir
+export const ENGINES = ['deepl', 'google', 'mlkit'];
+export const DEFAULT_ENGINE = 'google';
+
+export const translationKey = (engine, lang) => `${engine}:${lang}`;
+
+// "google:tr" → { engine: 'google', lang: 'tr' }; eski biçimdeki "tr" → Google sayılır
+export function parseKey(key) {
+  const i = String(key).indexOf(':');
+  return i === -1 ? { engine: DEFAULT_ENGINE, lang: key } : { engine: key.slice(0, i), lang: key.slice(i + 1) };
+}
 
 // Kaynak metnin parmak izi: "Yeniden çevir" sonrası paragraflar değiştiyse eski çeviriler geçersiz sayılır
 export function sourceFingerprint(blocks) {
@@ -13,42 +25,75 @@ export function sourceFingerprint(blocks) {
 
 const sourceBlocks = (blocks) => blocks.map(({ tr, ...rest }) => rest);
 
-// Eski kayıtlar (titleTr + blocks[].tr, yani sadece Türkçe) yeni biçime çevrilir
+// Eski kayıtlar yeni biçime çevrilir:
+//  - en eski biçim (titleTr + blocks[].tr, sadece Türkçe) → 'google:tr'
+//  - dil bazlı biçim ({ tr: ..., de: ... }) → 'google:tr', 'google:de'
 export function normalizeChapterRecord(record) {
   if (!record) return null;
-  if (record.translations) return record;
+  if (record.translations) {
+    const keys = Object.keys(record.translations);
+    if (keys.every((k) => k.includes(':'))) return record;
+    const translations = {};
+    for (const [k, v] of Object.entries(record.translations)) {
+      const { engine, lang } = parseKey(k);
+      translations[translationKey(engine, lang)] = v;
+    }
+    return { ...record, translations };
+  }
   const blocks = sourceBlocks(record.blocks || []);
   const texts = (record.blocks || []).filter((b) => b.type === 'p').map((b) => b.tr);
   const { titleTr, ...rest } = record;
   const hasTurkish = texts.length > 0 && texts.every((t) => typeof t === 'string');
-  return {
-    ...rest,
-    blocks,
-    translations: hasTurkish ? { tr: { title: titleTr || record.title, texts, fp: sourceFingerprint(blocks), at: record.savedAt || null } } : {},
-  };
+  const translations = hasTurkish
+    ? { [translationKey(DEFAULT_ENGINE, 'tr')]: { title: titleTr || record.title, texts, fp: sourceFingerprint(blocks), at: record.savedAt || null } }
+    : {};
+  return { ...rest, blocks, translations };
 }
 
-export function hasTranslation(record, lang) {
-  const t = record?.translations?.[lang];
+export function hasTranslation(record, lang, engine) {
+  const t = record?.translations?.[translationKey(engine, lang)];
   return Boolean(t && t.fp === sourceFingerprint(record.blocks));
 }
 
-// Seçilen dilde okunabilir görünüm; o dilde (geçerli) çeviri yoksa null
-export function viewFor(record, lang) {
-  if (!hasTranslation(record, lang)) return null;
-  const t = record.translations[lang];
+// Bu dilde geçerli çevirisi olan motorlar, kalite sırasıyla
+export const availableEngines = (record, lang) => ENGINES.filter((e) => hasTranslation(record, lang, e));
+
+// Seçilen dilde okunabilir görünüm. engine verilirse sadece o motorun çevirisi; verilmezse en kalitelisi.
+// Uygun çeviri yoksa null.
+export function viewFor(record, lang, { engine } = {}) {
+  const chosen = engine ? (hasTranslation(record, lang, engine) ? engine : null) : availableEngines(record, lang)[0];
+  if (!chosen) return null;
+  const t = record.translations[translationKey(chosen, lang)];
   let i = 0;
   const { translations, ...rest } = record;
-  return { ...rest, lang, titleTr: t.title, blocks: record.blocks.map((b) => (b.type === 'p' ? { ...b, tr: t.texts[i++] } : b)) };
+  return {
+    ...rest,
+    lang,
+    engine: chosen,
+    otherEngines: availableEngines(record, lang).filter((e) => e !== chosen),
+    titleTr: t.title,
+    blocks: record.blocks.map((b) => (b.type === 'p' ? { ...b, tr: t.texts[i++] } : b)),
+  };
 }
 
 export const paragraphTexts = (record) => record.blocks.filter((b) => b.type === 'p').map((b) => b.en);
 
-export function withTranslation(record, lang, title, texts) {
+export function withTranslation(record, lang, title, texts, engine = DEFAULT_ENGINE) {
   return {
     ...record,
-    translations: { ...(record.translations || {}), [lang]: { title, texts, fp: sourceFingerprint(record.blocks), at: new Date().toISOString() } },
+    translations: {
+      ...(record.translations || {}),
+      [translationKey(engine, lang)]: { title, texts, fp: sourceFingerprint(record.blocks), at: new Date().toISOString() },
+    },
   };
 }
 
-export const validLangs = (record) => Object.keys(record?.translations || {}).filter((l) => hasTranslation(record, l));
+// Geçerli çeviri anahtarları (ör. ['google:tr', 'deepl:tr'])
+export const validLangs = (record) =>
+  Object.keys(record?.translations || {}).filter((k) => {
+    const { engine, lang } = parseKey(k);
+    return hasTranslation(record, lang, engine);
+  });
+
+// Kayıtlı anahtar listesinde bu dil var mı (eski biçimdeki "tr" de sayılır)
+export const langsInclude = (keys, lang) => (keys || []).some((k) => parseKey(k).lang === lang);
