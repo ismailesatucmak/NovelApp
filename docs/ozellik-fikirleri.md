@@ -64,7 +64,16 @@ Zorluk mevcut koda göre tahmin edildi: **Kolay** birkaç saat, **Orta** yaklaş
 
 ## Ek (2026-10-12)
 
-- [x] **Karşılama ekranı**: İlk açılışta 4 adımlık kısa tanıtım; Aa → "Nasıl kullanılır?" ile tekrar açılır.
+- [x] **Karşılama ekranı**: İlk açılışta 4 adımlık kısa tanıtım. (2026-10-13'te kurulum sihirbazıyla değiştirildi.)
+
+## Ek (2026-10-13) — ayrıntılar `docs/plan.md`
+
+- [x] **Ayarlar ekranı**: Aa paneli yerine tam sayfa Ayarlar; kategoriler (Çeviri, Okuma görünümü, Okuma yardımcıları, Verilerim, Yardım).
+- [x] **İstediğin dile çeviri**: Google'ın desteklediği bütün diller, kendi adlarıyla.
+- [x] **DeepL**: anahtar, kalan kota, novel/bölüm bazında seçim; kota bitince Google'a geçiş.
+- [x] **Çevrimdışı yedek çeviri (ML Kit)**: Wi-Fi'da inen dil modelleri, internetsiz çeviri, internet gelince yeniden çeviri önerisi.
+- [x] **İlk açılış kurulum sihirbazı** ve sadeleştirilmiş "Nasıl kullanılır?".
+- [ ] **Otomatik yerel yedek**: veritabanı bozulursa (WebView'in bozuk IndexedDB'yi silmesi) verileri geri getirmek için. Karar bekleniyor.
 
 ## Önerilen sıra
 

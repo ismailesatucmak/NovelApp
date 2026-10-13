@@ -101,10 +101,14 @@ Mevcut 4 sayfalık karşılama ekranının yerine geçer. Bir kez sorulur, terci
 
 ---
 
-## Faz 6 — Son kontrol ve teslim
+## Faz 6 — Son kontrol ve teslim ✅
 
-- [ ] Tüm testler, emülatörde uçtan uca: ilk kurulum, DeepL (gerçek anahtarla), kota bitişi, uçak modunda ML Kit, internet geri gelince soru, geri tuşu.
-- [ ] README ve `docs/ozellik-fikirleri.md` güncellenir; APK; commit.
+- [x] Tüm testler, emülatörde uçtan uca: ilk kurulum, DeepL (gerçek anahtarla), kota bitişi (bayrakla benzetim), uçak modunda ML Kit, internet geri gelince soru, geri tuşu.
+  Bu aşamada bulunan ve düzeltilen: varsayılan motor (kurulumda DeepL seçimi) hiç uygulanmıyordu (`getNovelEngine` bekleme hatası);
+  kota bitince bildirim "kullanılamıyor" diyordu; DeepL kullanılamazken "DeepL ile yeniden çevir" görünüyordu.
+- [x] README ve `docs/ozellik-fikirleri.md` güncellendi; APK; commit.
+
+**Açık konu:** WebView bozuk IndexedDB'yi silebiliyor (emülatörde görüldü). Otomatik yerel yedek önerildi; kullanıcı kararı bekleniyor.
 
 ---
 

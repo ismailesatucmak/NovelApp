@@ -137,8 +137,10 @@ let defaultEngine = DEFAULT_ENGINE;
 export const setDefaultEngine = (engine) => {
   defaultEngine = engine === 'deepl' ? 'deepl' : DEFAULT_ENGINE;
 };
-export const getNovelEngine = async (novelUrl) =>
-  (novelUrl ? db.getValue(ENGINE_PREFIX + novelUrl, null) : null) ?? defaultEngine;
+export async function getNovelEngine(novelUrl) {
+  const own = novelUrl ? await db.getValue(ENGINE_PREFIX + novelUrl, null) : null;
+  return own ?? defaultEngine;
+}
 export const setNovelEngine = (novelUrl, engine) => db.setValue(ENGINE_PREFIX + novelUrl, engine);
 
 // Ön yükleme / toplu indirme motoru (Ayarlar'dan): DeepL novel'larında sonraki bölümler DeepL mi Google ile mi hazırlansın

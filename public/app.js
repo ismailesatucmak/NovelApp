@@ -316,23 +316,24 @@ const SKIP_REASONS = {
 };
 // Aynı neden oturumda bir kez bildirilir (kota bitince her bölümde tekrar uyarılmasın)
 const shownNotices = new Set();
-function fallbackNotice(chapter) {
+async function fallbackNotice(chapter) {
   const first = chapter.skipped?.[0];
   if (!first || first.engine === chapter.engine) return '';
-  // Kota bitince sonraki bölümlerde DeepL "kullanılamıyor" görünür; ikisi aynı bildirim sayılır
-  const reason = first.engine === 'deepl' && first.reason === 'unavailable' && shownNotices.has('deepl:quota') ? 'quota' : first.reason;
+  // Kota bitmişse DeepL sonraki bölümlerde "kullanılamıyor" görünür; nedeni kota olarak bildirilir (oturumda bir kez)
+  const exhausted = first.engine === 'deepl' && first.reason === 'unavailable' && (await backend.deepl.getState().catch(() => ({}))).exhausted;
+  const reason = exhausted ? 'quota' : first.reason;
   const id = `${first.engine}:${reason}`;
   if (shownNotices.has(id)) return '';
   shownNotices.add(id);
-  if (first.engine === 'deepl' && first.reason === 'quota') return 'DeepL kotan bitti; çeviriler Google ile devam ediyor';
-  const why = SKIP_REASONS[first.reason] || 'hata verdi';
+  if (first.engine === 'deepl' && reason === 'quota') return 'DeepL kotan bitti; çeviriler Google ile devam ediyor';
+  const why = SKIP_REASONS[reason] || 'hata verdi';
   return `${ENGINE_LABELS[first.engine] || first.engine} ${why}; ${ENGINE_LABELS[chapter.engine] || chapter.engine} ile çevrildi`;
 }
 
 // Bölüm başında: aynı bölümün diğer çevirisine geç / "DeepL ile yeniden çevir" (okunan yer korunur)
 function engineActions(ch) {
   const choices = (ch.otherEngines || []).map((e) => ({ engine: e, label: `${ENGINE_SHORT[e] || e} çevirisini göster` }));
-  if (state.deeplReady && ch.engine !== 'deepl' && !choices.some((c) => c.engine === 'deepl')) {
+  if (state.deeplUsable && ch.engine !== 'deepl' && !choices.some((c) => c.engine === 'deepl')) {
     choices.push({ engine: 'deepl', label: 'DeepL ile yeniden çevir' });
   }
   if (choices.length === 0) return null;
@@ -392,11 +393,13 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
           ? null
           : await backend.getPosition(chapter.url).catch(() => null);
     if (token !== loadToken) return;
+    // "DeepL ile yeniden çevir" sadece DeepL gerçekten kullanılabiliyorsa (anahtar var, kota bitmedi, dil destekli)
+    state.deeplUsable = await backend.deepl.engine.isAvailable(lang()).catch(() => false);
     renderChapter();
     show('reader');
     applyReadingMode();
     if (progress.attach(chapter.url, $('#reader'), saved) && !at && !keep) toast('Kaldığın yerden devam ediliyor');
-    const notice = fallbackNotice(chapter);
+    const notice = await fallbackNotice(chapter);
     if (notice) toast(notice);
     setKeepAwake(state.prefs.keepAwake);
   } catch (err) {
