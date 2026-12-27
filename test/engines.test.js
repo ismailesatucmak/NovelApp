@@ -12,17 +12,19 @@ const fail = (reason, fallback = true) => ({
 const off = { isAvailable: () => false, translate: async () => [] };
 
 test('engineOrder tercih edilen motoru öne alır; DeepL sadece seçildiyse denenir', () => {
-  assert.deepEqual(engineOrder('google'), ['google', 'mlkit']);
-  assert.deepEqual(engineOrder('deepl'), ['deepl', 'google', 'mlkit']);
-  assert.deepEqual(engineOrder('mlkit'), ['mlkit', 'google']);
-  assert.deepEqual(engineOrder('yok'), ['google', 'mlkit']);
+  assert.deepEqual(engineOrder('google'), ['google']);
+  assert.deepEqual(engineOrder('deepl'), ['deepl', 'google']);
+  assert.deepEqual(engineOrder('mlkit'), ['google']);
+  assert.deepEqual(engineOrder('yok'), ['google']);
 });
 
 test('Google hata verince DeepL kotası harcanmaz', async () => {
   let deeplCalls = 0;
   const deepl = { isAvailable: () => true, translate: async (t) => { deeplCalls++; return t; } };
-  const r = await translateWithFallback(['a'], 'tr', { preferred: 'google', engines: { google: fail('rate-limit'), deepl, mlkit: ok('M') } });
-  assert.equal(r.engine, 'mlkit');
+  await assert.rejects(
+    () => translateWithFallback(['a'], 'tr', { preferred: 'google', engines: { google: fail('rate-limit'), deepl } }),
+    /rate-limit/,
+  );
   assert.equal(deeplCalls, 0);
 });
 
@@ -51,13 +53,8 @@ test('DeepL kotası bitince Google ile devam eder ve nedenini bildirir', async (
   assert.equal(r.skipped[0].reason, 'quota');
 });
 
-test('Google istek sınırına takılınca çevrimdışı motora geçer', async () => {
-  const r = await translateWithFallback(['a'], 'tr', { preferred: 'google', engines: { google: fail('rate-limit'), mlkit: ok('M') } });
-  assert.equal(r.engine, 'mlkit');
-});
-
-test('kullanılamayan motor (anahtar yok, model inmemiş) atlanır', async () => {
-  const r = await translateWithFallback(['a'], 'tr', { preferred: 'deepl', engines: { deepl: off, google: ok('G'), mlkit: off } });
+test('kullanılamayan motor (anahtar yok) atlanır', async () => {
+  const r = await translateWithFallback(['a'], 'tr', { preferred: 'deepl', engines: { deepl: off, google: ok('G') } });
   assert.equal(r.engine, 'google');
   assert.deepEqual(r.skipped, [{ engine: 'deepl', reason: 'unavailable' }]);
 });
@@ -74,7 +71,7 @@ test('yedeğe geçilmemesi gereken hata zinciri durdurur; hiçbiri çalışmazsa
     /bad-key/,
   );
   await assert.rejects(
-    () => translateWithFallback(['a'], 'tr', { preferred: 'google', engines: { google: fail('network'), mlkit: off } }),
+    () => translateWithFallback(['a'], 'tr', { preferred: 'google', engines: { google: fail('network') } }),
     /network/,
   );
 });

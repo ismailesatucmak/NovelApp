@@ -19,13 +19,10 @@ import { createVocab } from './ui/vocab.js';
 import { createStatsView } from './ui/stats.js';
 import { createOnboarding } from './ui/onboarding.js';
 import { createSetup } from './ui/setup.js';
-import { askConfirm } from './ui/confirm.js';
 import { createLanguagePicker } from './ui/language.js';
 import { setupBackButton } from './ui/backbutton.js';
 import { ENGINE_LABELS, ENGINE_SHORT } from './lib/engines.js';
 import { createDeepLSettings } from './ui/deepl-settings.js';
-import { createOfflineSettings } from './ui/offline-settings.js';
-import { getNetwork, onNetworkChange } from './lib/network.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -337,10 +334,6 @@ function engineActions(ch) {
   if (state.deeplUsable && ch.engine !== 'deepl' && !choices.some((c) => c.engine === 'deepl')) {
     choices.push({ engine: 'deepl', label: 'DeepL ile yeniden çevir' });
   }
-  // Çevrimdışı yedek modeli inmişse internet varken de telefonun içinde çevrilebilir
-  if (state.mlkitUsable && ch.engine !== 'mlkit' && !choices.some((c) => c.engine === 'mlkit')) {
-    choices.push({ engine: 'mlkit', label: 'Çevrimdışı çevir' });
-  }
   if (choices.length === 0) return null;
   const row = document.createElement('div');
   row.className = 'engine-actions';
@@ -356,27 +349,6 @@ function engineActions(ch) {
     row.append(btn);
   }
   return row;
-}
-
-// İnternet geri gelince: açık bölüm çevrimdışı çevrildiyse daha kaliteli çeviri önerilir (a.txt 8)
-function watchConnection() {
-  let online = true;
-  getNetwork().then((n) => { online = n.connected; });
-  onNetworkChange((n) => {
-    backend.mlkit.ensureModels().catch(() => {});
-    const cameBack = n.connected && !online;
-    online = n.connected;
-    if (!cameBack || state.chapter?.engine !== 'mlkit' || !isReading()) return;
-    const url = state.chapter.url;
-    askConfirm({
-      title: 'İnternet geldi',
-      message: 'Bu bölüm çevrimdışı çevrilmişti. Daha kaliteli bir çeviriyle yeniden çevrilsin mi?',
-      ok: 'Yeniden çevir',
-      cancel: 'Böyle kalsın',
-    }).then((yes) => {
-      if (yes && state.chapter?.url === url) openChapter(url, { push: false, keep: progress.capture() });
-    });
-  });
 }
 
 let loadToken = 0;
@@ -406,10 +378,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
           : await backend.getPosition(chapter.url).catch(() => null);
     if (token !== loadToken) return;
     // "DeepL ile yeniden çevir" sadece DeepL gerçekten kullanılabiliyorsa (anahtar var, kota bitmedi, dil destekli)
-    [state.deeplUsable, state.mlkitUsable] = await Promise.all([
-      backend.deepl.engine.isAvailable(lang()).catch(() => false),
-      backend.mlkit.engine.isAvailable(lang()).catch(() => false),
-    ]);
+    state.deeplUsable = await backend.deepl.engine.isAvailable(lang()).catch(() => false);
     renderChapter();
     show('reader');
     applyReadingMode();
@@ -520,7 +489,6 @@ const setup = createSetup({
   pickLanguage: () => languagePicker.pick(),
   languageName: (code) => languagePicker.name(code),
   deepl: backend.deepl,
-  mlkit: backend.mlkit,
   toast,
   onDone: (tryExample) => {
     try {
@@ -588,18 +556,8 @@ function bindEvents() {
       // Anahtar kurulumdan da eklenmiş olabilir: DeepL'e bağlı ayarlar her açılışta güncellenir
       backend.deepl.getState().then((st) => setDeepLReady(Boolean(st.key))).catch(() => {});
       deeplSettings.refresh().catch((err) => console.warn(`[DeepL] ${err.message}`));
-      offlineSettings.refresh().catch((err) => console.warn(`[Çevrimdışı] ${err.message}`));
     }
   };
-  const offlineSettings = createOfflineSettings({
-    mlkit: backend.mlkit,
-    name: (code) => languagePicker.name(code),
-    getTargetLang: () => state.prefs.targetLang,
-    toast,
-  });
-  // Yarım kalan model indirmeleri açılışta ve internet değişince kendiliğinden sürer
-  backend.mlkit.ensureModels().catch((err) => console.warn(`[Çevrimdışı] ${err.message}`));
-  watchConnection();
   const setDeepLReady = (ready) => {
     state.deeplReady = ready;
     $('#prefetchSetting').hidden = !ready;

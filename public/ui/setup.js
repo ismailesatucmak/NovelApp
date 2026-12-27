@@ -1,7 +1,6 @@
-// İlk açılış kurulumu: tercihleri bir kez sorar (dil, çeviri yöntemi, çevrimdışı yedek, görünüm).
+// İlk açılış kurulumu: tercihleri bir kez sorar (dil, çeviri yöntemi, görünüm).
 // Hepsi sonra Ayarlar'dan değişir. Android geri tuşu bir önceki adıma döner.
 import { DEEPL_KEY_PAGE } from '../lib/deepl.js';
-import { MODEL_MB_RANGE, toMlkitLang } from '../lib/mlkit.js';
 import { isNativeApp } from '../lib/http.js';
 
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -12,7 +11,6 @@ const ICONS = {
   lang: svg('<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>'),
   engine: svg('<path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z"/>'),
   prefetch: svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
-  offline: svg('<path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.9a10 10 0 0 1 14 0"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01"/>'),
   look: svg('<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>'),
   done: svg('<path d="M20 6 9 17l-5-5"/>'),
 };
@@ -24,12 +22,12 @@ const THEMES = [
   ['black', 'Siyah'],
 ];
 
-// deps: { getPrefs, update(patch), pickLanguage() → Promise, languageName(code), deepl, mlkit, toast, onDone(tryExample) }
+// deps: { getPrefs, update(patch), pickLanguage() → Promise, languageName(code), deepl, toast, onDone(tryExample) }
 export function createSetup(deps) {
   let dialog = null;
   let steps = [];
   let index = 0;
-  let choice = {}; // { engine, offline }
+  let choice = {}; // { engine, deeplOk }
   let firstRun = true;
 
   // Bir seçenek kartı (radyo gibi davranır)
@@ -117,34 +115,6 @@ export function createSetup(deps) {
         ]),
       ],
     }),
-
-    offline: () => {
-      const code = toMlkitLang(deps.getPrefs().targetLang);
-      const body = [
-        el('p', { className: 'setup-muted', textContent: 'İnternet yokken de bölümler telefonun içinde çevrilebilir. Kalitesi Google\'dan düşüktür ama okumaya yeter.' }),
-      ];
-      if (!code) {
-        body.push(el('p', { className: 'setup-note', textContent: `Seçtiğin dil (${deps.languageName(deps.getPrefs().targetLang)}) çevrimdışı çeviride yok. Bu adımı geçebilirsin.` }));
-        return { title: 'Çevrimdışı yedek', body };
-      }
-      body.push(
-        radioGroup('Çevrimdışı yedek', [
-          optionCard({
-            title: 'Evet, açılsın',
-            text: `Wi-Fi'a bağlanınca ${deps.languageName(code)} için yaklaşık ${MODEL_MB_RANGE} MB indirilir. Mobil veri kullanılmaz.`,
-            selected: choice.offline !== false,
-            onPick: () => { choice.offline = true; },
-          }),
-          optionCard({
-            title: 'Şimdilik hayır',
-            text: 'Sonra Ayarlar → Çeviri → Çevrimdışı yedek\'ten açabilirsin.',
-            selected: choice.offline === false,
-            onPick: () => { choice.offline = false; },
-          }),
-        ]),
-      );
-      return { title: 'İnternetsiz de çevrilsin mi?', body };
-    },
 
     look: () => {
       const p = deps.getPrefs();
@@ -251,7 +221,6 @@ export function createSetup(deps) {
       'lang',
       'engine',
       ...(choice.engine === 'deepl' && choice.deeplOk ? ['prefetch'] : []),
-      ...(isNativeApp() ? ['offline'] : []),
       'look',
       'done',
     ];
@@ -295,12 +264,8 @@ export function createSetup(deps) {
   }
 
   async function finish(tryExample) {
-    // Seçimleri uygula: varsayılan motor ve çevrimdışı yedek
+    // Seçimi uygula: varsayılan motor
     deps.update({ defaultEngine: choice.engine === 'deepl' && choice.deeplOk ? 'deepl' : 'google' });
-    const code = toMlkitLang(deps.getPrefs().targetLang);
-    if (isNativeApp() && code && choice.offline !== false) {
-      deps.mlkit.addLanguage(code).catch((err) => console.warn(`[Çevrimdışı] ${err.message}`));
-    }
     dialog.close();
     deps.onDone(tryExample);
   }
@@ -328,14 +293,14 @@ export function createSetup(deps) {
     $d('#setupBack').addEventListener('click', () => go(-1));
     $d('#setupNext').addEventListener('click', () => (index === steps.length - 1 ? finish(false) : go(1)));
     $d('#setupExample').addEventListener('click', () => finish(true));
-    // "Hepsini geç": ilk açılışta varsayılanlarla bitir (Google, çevrimdışı yedek kapalı);
+    // "Hepsini geç": ilk açılışta varsayılanlarla bitir (Google);
     // "Kurulumu yeniden yap"ta hiçbir ayarı değiştirmeden kapat
     $d('#setupSkip').addEventListener('click', () => {
       if (!firstRun) {
         dialog.close();
         return;
       }
-      choice = { engine: 'google', offline: false };
+      choice = { engine: 'google' };
       finish(false);
     });
     document.body.append(dialog);

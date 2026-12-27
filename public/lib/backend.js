@@ -8,8 +8,7 @@ import { getHighlights, getVocab, importAnnotations } from './annotations.js';
 import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, pickView, DEFAULT_ENGINE } from './chapters.js';
 import { translateWithFallback, getEngines, withStored, registerEngine, EngineError } from './engines.js';
 import { createDeepL } from './deepl.js';
-import { createMlkit } from './mlkit.js';
-import { isWifi, getNetwork } from './network.js';
+import { getNetwork } from './network.js';
 import { getTargetLang, safeLocale } from './i18n.js';
 
 const MAX_TERM_LENGTH = 200;
@@ -106,35 +105,20 @@ registerEngine('deepl', {
   },
 });
 
-// ---------- Çevrimdışı yedek (ML Kit) ----------
-// Seçilen yedek diller kv 'mlkit' altında; modeller telefonda, sadece Wi-Fi'da iner
-export const mlkit = createMlkit({
-  plugin: isNativeApp() ? globalThis.Capacitor?.Plugins?.Translation || null : null,
-  store: { get: () => db.getValue('mlkit', {}), set: (state) => db.setValue('mlkit', state) },
-  isWifi,
-  measure: measureModel,
-});
-
-// İnmiş dil modelinin gerçek boyutu: ML Kit modelleri uygulamanın no_backup klasöründe "en_tr" gibi klasörlerde durur
-async function measureModel(code) {
+// ---------- Eski çevrimdışı çeviri (ML Kit) kalıntıları ----------
+// Önceki sürüm dil modellerini (dil başına ~40 MB) no_backup klasörüne indiriyordu; özellik kaldırıldı.
+// Model indirilmiş telefonlarda kv 'mlkit' doludur: klasör bir kez silinir, kayıt temizlenir.
+async function removeOldOfflineModels() {
   const fs = globalThis.Capacitor?.Plugins?.Filesystem;
-  if (!fs) return null;
+  if (!fs || (await db.getValue('mlkit', null)) == null) return;
   const { uri } = await fs.getUri({ directory: 'DATA', path: '' });
-  const base = `${uri.replace(/\/files\/?$/, '')}/no_backup/com.google.mlkit.translate.models`;
-  const sizeOf = async (path) => {
-    let total = 0;
-    for (const f of (await fs.readdir({ path })).files) {
-      total += f.type === 'directory' ? await sizeOf(`${path}/${f.name}`) : Number(f.size) || 0;
-    }
-    return total;
-  };
-  const dirs = (await fs.readdir({ path: base })).files.filter((f) => f.type === 'directory' && f.name.split('_').includes(code));
-  if (dirs.length === 0) return null;
-  let total = 0;
-  for (const d of dirs) total += await sizeOf(`${base}/${d.name}`);
-  return total;
+  const models = `${uri.replace(/\/files\/?$/, '')}/no_backup/com.google.mlkit.translate.models`;
+  // readdir hata verirse klasör yoktur (model hiç inmemiş). Silme başarısız olursa kayıt kalır, sonraki açılışta yeniden denenir.
+  const exists = await fs.readdir({ path: models }).then(() => true, () => false);
+  if (exists) await fs.rmdir({ path: models, recursive: true });
+  await db.setValue('mlkit', null);
 }
-registerEngine('mlkit', mlkit.engine);
+removeOldOfflineModels().catch((err) => console.warn(`[eski modeller] ${err.message}`));
 
 // Kayıtlı bölümlerin ortalama karakter sayısı (DeepL kotası "≈ kaç bölüm" hesabı için)
 const TYPICAL_CHAPTER_CHARS = 15000;

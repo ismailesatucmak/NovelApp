@@ -118,7 +118,8 @@ export function createLibrary(deps) {
       }
     });
 
-    const tocBtn = el('button', { type: 'button', className: 'novel-remove novel-toc-btn', textContent: 'Bölümler' });
+    const tocBtn = el('button', { type: 'button', className: 'novel-toc-btn', textContent: 'Bölümler ›' });
+    tocBtn.setAttribute('aria-label', `${novel.title} bölüm listesi`);
     tocBtn.addEventListener('click', () => deps.openToc(novel.url));
     const remove = confirmButton('Kaldır', async () => {
       try {
@@ -130,9 +131,13 @@ export function createLibrary(deps) {
       }
     });
     remove.title = 'Kitaplıktan kaldır (çevrilmiş bölümler silinmez)';
-    meta.append(cont, badge, info, select, tocBtn, remove);
+    meta.append(cont, badge, info);
 
-    li.append(spine, h3, last, meta);
+    // Eylemler ayrı satırda: bilgi satırıyla aynı yerde sarılınca kart dağınık görünüyordu
+    const actions = el('div', { className: 'novel-actions' });
+    actions.append(tocBtn, select, remove);
+
+    li.append(spine, h3, last, meta, actions);
     return li;
   }
 

@@ -2,7 +2,7 @@
 
 Kaynak: `a.txt` içindeki kararlar (2026-10-13). Kural: uygulama telefonda sunucusuz çalışmaya devam eder.
 
-Çeviri motoru sırası: **DeepL (seçiliyse) → Google → ML Kit (çevrimdışı yedek)**
+Çeviri motoru sırası: **DeepL (seçiliyse) → Google** (ML Kit Faz 4 sonrası kaldırıldı)
 
 ## Kesinleşen kararlar (2026-10-13)
 
@@ -72,7 +72,9 @@ Kaynak: `a.txt` içindeki kararlar (2026-10-13). Kural: uygulama telefonda sunuc
 
 ---
 
-## Faz 4 — ML Kit çevrimdışı yedek (a.txt 5, 7–11) ✅
+## Faz 4 — ML Kit çevrimdışı yedek (a.txt 5, 7–11) ❌ KALDIRILDI (2026-10-14)
+
+> **Neden kaldırıldı:** Bölüm metni siteden çekilirken internet zaten vardır, o an Google da çevirir. ML Kit'e sıra gelmiyordu; internetsiz *yeni* bölüm çevirmek metin elde olmadığı için imkânsız. Tek gerçek faydası (toplu indirmede Google istek sınırı) pratikte yaşanmadı. Paket, ayarlar kartı, kurulum adımı, "Çevrimdışı çevir" ve "İnternet geldi" sorusu silindi. Eski `mlkit:xx` çevirileri yok sayılır (internet varken Google ile yeniden çevrilir); telefonda kalan modeller ilk açılışta bir kez silinir (`removeOldOfflineModels`). Aşağısı tarihçe.
 
 - [x] `@capacitor-mlkit/translation` 8.2.1 (sadece Android).
 - [x] **Varsayılan: İngilizce + Türkçe** modelleri (~60 MB), **sadece Wi-Fi** ile. (Açma/kapama sihirbazda sorulacak — Faz 5; şimdilik Ayarlar → Çeviri → Çevrimdışı yedek'ten dil eklenir.)

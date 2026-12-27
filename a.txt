@@ -16,3 +16,8 @@ Kurulum sihirbazı: Mobil veri sorusu tamamen kalkıyor. Sihirbaz sadece "Çevri
 C. Bölüm bazında	Okurken "DeepL ile yeniden çevir" düğmesi	En tasarruflu; karşılaştırma için ideal kısacası bu iki seçeneği birlikte kullancağız
 Sözlük olduğu gibi kalır. DeepL çıktısında eşleşenler değişir; gerekirse yeni girdi eklenir. En basiti.
 ön yükleme de sorulsun deepl mi google çeviri mi diye kota bitince otomatik google geçilsin
+
+
+
+
+yedekleme şimdilik düşüneceğim

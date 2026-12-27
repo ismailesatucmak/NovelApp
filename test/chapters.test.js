@@ -97,11 +97,14 @@ test("pickView: DeepL novel'ında okunmamış (önden hazırlanmış) bölüm De
   assert.equal(pickView(rec, 'de', 'google'), null);
 });
 
-test('pickView: sadece çevrimdışı çeviri varsa daha iyisi denenir (null)', () => {
+test('eski sürümün çevrimdışı (mlkit) çevirisi yok sayılır; bölüm Google ile çevrilir', () => {
   const base = normalizeChapterRecord({ ...legacy, blocks: legacy.blocks.map(({ tr, ...b }) => b), titleTr: undefined });
   const offline = withTranslation(base, 'tr', 'Bölüm 1', ['Selam.', 'Hoşça kal.'], 'mlkit');
   assert.equal(pickView(offline, 'tr', 'google'), null);
-  assert.equal(pickView(offline, 'tr', 'mlkit', true).engine, 'mlkit');
+  assert.deepEqual(availableEngines(offline, 'tr'), []);
+  assert.deepEqual(validLangs(offline), []);
+  assert.equal(langsInclude(['mlkit:tr'], 'tr'), false);
+  assert.equal(langsInclude(['mlkit:tr', 'google:tr'], 'tr'), true);
   const both = withTranslation(offline, 'tr', 'Bölüm 1', ['Merhaba.', 'Hoşça kal.'], 'google');
   assert.equal(pickView(both, 'tr', 'google').engine, 'google');
 });

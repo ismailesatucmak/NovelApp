@@ -1,12 +1,12 @@
-// Çeviri motorları ve yedek zinciri: DeepL (seçiliyse) → Google → ML Kit (çevrimdışı yedek).
+// Çeviri motorları ve yedek zinciri: DeepL (seçiliyse) → Google.
 // Bir motor kullanılamıyorsa ya da başarısız olursa sıradakine geçilir; neden kaydedilir (arayüz bildirir).
 import { ENGINES, DEFAULT_ENGINE } from './chapters.js';
 import { translateTexts } from './translator.js';
 import { getNetwork } from './network.js';
 
-export const ENGINE_LABELS = { deepl: 'DeepL', google: 'Google Çeviri', mlkit: 'Çevrimdışı çeviri' };
+export const ENGINE_LABELS = { deepl: 'DeepL', google: 'Google Çeviri' };
 // Cümle içinde kısa ad ("Google çevirisini göster")
-export const ENGINE_SHORT = { deepl: 'DeepL', google: 'Google', mlkit: 'Çevrimdışı' };
+export const ENGINE_SHORT = { deepl: 'DeepL', google: 'Google' };
 
 // Motor hatası: fallback = true ise sıradaki motor denenir (kota, desteklenmeyen dil, internet, istek sınırı)
 export class EngineError extends Error {
@@ -64,10 +64,10 @@ export async function translateWithFallback(texts, lang, { preferred = DEFAULT_E
   throw lastError || new EngineError('Hiçbir çeviri yöntemi kullanılamıyor.', { reason: 'no-engine', fallback: false });
 }
 
-// Kayıtlı motorlar. DeepL ve ML Kit sonraki aşamalarda eklenir (registerEngine).
+// Kayıtlı motorlar. DeepL backend'de eklenir (registerEngine).
 // Google hatalarını yedek zincirinin anlayacağı nedenlere çevirir
 async function googleTranslate(texts, lang) {
-  // Telefon internetsizse hiç denenmez (yeniden deneme beklemeleri ~20 sn sürerdi); hemen çevrimdışına geçilir
+  // Telefon internetsizse hiç denenmez (yeniden deneme beklemeleri ~20 sn sürerdi)
   if (!(await getNetwork()).connected) throw new EngineError('İnternet yok.', { reason: 'network' });
   try {
     return await translateTexts(texts, { target: lang });

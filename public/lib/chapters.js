@@ -4,7 +4,8 @@
 // Ekrana verilen "görünüm" eski biçimle aynıdır (titleTr, blocks[].tr) + hangi motorla çevrildiği (engine).
 
 // Kalite sırası: aynı dilde birden fazla çeviri varsa soldaki gösterilir
-export const ENGINES = ['deepl', 'google', 'mlkit'];
+// Eski sürümün çevrimdışı çevirileri ('mlkit:tr') kayıtta kalabilir; listede olmadığı için yok sayılır.
+export const ENGINES = ['deepl', 'google'];
 export const DEFAULT_ENGINE = 'google';
 
 export const translationKey = (engine, lang) => `${engine}:${lang}`;
@@ -79,7 +80,6 @@ export function viewFor(record, lang, { engine } = {}) {
 // Açılışta gösterilecek çeviri:
 //  - forceEngine: sadece o motorunki ("DeepL ile yeniden çevir", "Google çevirisini göster")
 //  - varsayılan motor (Google) tercihinde: kayıtlı en kaliteli çeviri (daha önce DeepL'le çevrildiyse o).
-//    Sadece çevrimdışı çeviri varsa null: internet varsa daha iyisiyle çevrilir, yoksa kayıtlı olan kullanılır.
 //  - başka motor tercihinde (DeepL novel'ı): o motorun çevirisi varsa o. Yoksa kota en az harcansın diye
 //    daha önce okunmuş bölüm (wasRead) kayıtlı çevirisiyle açılır; hiç okunmamış bölüm (ör. Google ile önden
 //    hazırlanmış) o motorla çevrilir.
@@ -88,8 +88,7 @@ export function pickView(record, lang, preferred = DEFAULT_ENGINE, forceEngine =
   const exact = preferred === DEFAULT_ENGINE ? null : viewFor(record, lang, { engine: preferred });
   if (exact) return exact;
   if (preferred !== DEFAULT_ENGINE && !wasRead) return null;
-  const best = viewFor(record, lang);
-  return best && best.engine === 'mlkit' ? null : best;
+  return viewFor(record, lang);
 }
 
 // Kayıtlı geçerli çeviri: [başlık, ...paragraflar] (çevirmene gönderilen sırayla); yoksa null
@@ -111,12 +110,16 @@ export function withTranslation(record, lang, title, texts, engine = DEFAULT_ENG
   };
 }
 
-// Geçerli çeviri anahtarları (ör. ['google:tr', 'deepl:tr'])
+// Geçerli çeviri anahtarları (ör. ['google:tr', 'deepl:tr']); artık olmayan motorlarınki sayılmaz
 export const validLangs = (record) =>
   Object.keys(record?.translations || {}).filter((k) => {
     const { engine, lang } = parseKey(k);
-    return hasTranslation(record, lang, engine);
+    return ENGINES.includes(engine) && hasTranslation(record, lang, engine);
   });
 
-// Kayıtlı anahtar listesinde bu dil var mı (eski biçimdeki "tr" de sayılır)
-export const langsInclude = (keys, lang) => (keys || []).some((k) => parseKey(k).lang === lang);
+// Kayıtlı anahtar listesinde bu dil var mı (eski biçimdeki "tr" de sayılır; eski 'mlkit:tr' sayılmaz)
+export const langsInclude = (keys, lang) =>
+  (keys || []).some((k) => {
+    const key = parseKey(k);
+    return key.lang === lang && ENGINES.includes(key.engine);
+  });

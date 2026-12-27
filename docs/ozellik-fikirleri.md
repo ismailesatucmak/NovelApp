@@ -71,7 +71,7 @@ Zorluk mevcut koda göre tahmin edildi: **Kolay** birkaç saat, **Orta** yaklaş
 - [x] **Ayarlar ekranı**: Aa paneli yerine tam sayfa Ayarlar; kategoriler (Çeviri, Okuma görünümü, Okuma yardımcıları, Verilerim, Yardım).
 - [x] **İstediğin dile çeviri**: Google'ın desteklediği bütün diller, kendi adlarıyla.
 - [x] **DeepL**: anahtar, kalan kota, novel/bölüm bazında seçim; kota bitince Google'a geçiş.
-- [x] **Çevrimdışı yedek çeviri (ML Kit)**: Wi-Fi'da inen dil modelleri, internetsiz çeviri, internet gelince yeniden çeviri önerisi.
+- ~~**Çevrimdışı yedek çeviri (ML Kit)**~~: 2026-10-14'te kaldırıldı (nedeni `docs/plan.md`, Faz 4). İnternetsiz okuma için bölümler önceden indirilir (O3).
 - [x] **İlk açılış kurulum sihirbazı** ve sadeleştirilmiş "Nasıl kullanılır?".
 - [ ] **Otomatik yerel yedek**: veritabanı bozulursa (WebView'in bozuk IndexedDB'yi silmesi) verileri geri getirmek için. Karar bekleniyor.
 
