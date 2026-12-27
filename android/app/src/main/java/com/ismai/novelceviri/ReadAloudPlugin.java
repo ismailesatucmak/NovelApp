@@ -39,6 +39,7 @@ public class ReadAloudPlugin extends Plugin {
     private final List<PluginCall> waiting = new ArrayList<>(); // motor hazır olana kadar bekleyen istekler
     private TextToSpeech tts;
     private boolean ready;
+    private volatile String voiceLang; // sesi seçilmiş dil: ses listesini sormak yavaş, her cümle atlamada yinelenmesin
     private volatile boolean speaking;
     private volatile int session;
     private AudioFocusRequest focusRequest; // Android 8+
@@ -79,6 +80,7 @@ public class ReadAloudPlugin extends Plugin {
     /** Telefonun ses ayarları: eksik sesi kullanıcı kendisi kurar */
     @PluginMethod
     public void openSettings(PluginCall call) {
+        closeEngine(); // kullanıcı motoru ya da sesi değiştirebilir; dönünce yeniden bağlanılır
         try {
             getActivity().startActivity(new Intent(TTS_SETTINGS));
         } catch (RuntimeException e) {
@@ -154,6 +156,13 @@ public class ReadAloudPlugin extends Plugin {
 
     // Dile uygun, telefonda kurulu ve internetsiz çalışan sesi seçer
     private boolean useVoice(String tag) {
+        if (tag.equals(voiceLang)) return true;
+        boolean found = findVoice(tag);
+        voiceLang = found ? tag : null;
+        return found;
+    }
+
+    private boolean findVoice(String tag) {
         Locale wanted = Locale.forLanguageTag(tag);
         Set<Voice> voices = null;
         try {
@@ -165,11 +174,12 @@ public class ReadAloudPlugin extends Plugin {
             return tts.isLanguageAvailable(wanted) >= TextToSpeech.LANG_AVAILABLE
                 && tts.setLanguage(wanted) >= TextToSpeech.LANG_AVAILABLE;
         }
+        Voice preferred = tts.getDefaultVoice(); // motora sorulur ve yavaştır: döngüde her ses için yeniden sorma
         Voice best = null;
         int bestScore = -1;
         for (Voice voice : voices) {
             if (!isUsable(voice, wanted)) continue;
-            int score = score(voice, wanted);
+            int score = score(voice, wanted, preferred);
             if (score > bestScore) {
                 best = voice;
                 bestScore = score;
@@ -185,9 +195,8 @@ public class ReadAloudPlugin extends Plugin {
     }
 
     // Önce istenen ülke, sonra kullanıcının telefon ayarında seçtiği ses, sonra telefonun ülkesi, sonra kalite
-    private int score(Voice voice, Locale wanted) {
+    private static int score(Voice voice, Locale wanted, Voice preferred) {
         String country = voice.getLocale().getCountry();
-        Voice preferred = tts.getDefaultVoice();
         int score = voice.getQuality();
         if (!wanted.getCountry().isEmpty() && wanted.getCountry().equalsIgnoreCase(country)) score += 4000;
         if (preferred != null && preferred.getName().equals(voice.getName())) score += 2000;
@@ -231,14 +240,20 @@ public class ReadAloudPlugin extends Plugin {
     @Override
     protected void handleOnStop() {
         interrupt();
+        voiceLang = null; // telefon ayarlarında ses değişmiş olabilir
     }
 
     @Override
-    protected synchronized void handleOnDestroy() {
+    protected void handleOnDestroy() {
+        closeEngine();
+    }
+
+    private synchronized void closeEngine() {
         stopSpeaking();
         if (tts != null) tts.shutdown();
         tts = null;
         ready = false;
+        voiceLang = null;
     }
 
     // ---------- Ses odağı ----------

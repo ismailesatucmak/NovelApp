@@ -8,7 +8,7 @@ import { askConfirm } from './confirm.js';
 const $ = (sel) => document.querySelector(sel);
 const TITLE = -1; // bölüm başlığının paragraf numarası
 const HIGHLIGHT = 'read-aloud';
-const SETTLE_MS = 300; // art arda dokunuşlar bitince konuş: motor her yarım kalan isteği sırayla kapatır, birikirse saniyelerce susar
+const SETTLE_MS = 300; // art arda dokunuşlar bitince konuş: her başlatma motorda yarım saniye sürebilir, birikmesin
 const BOTTOM_PX = 90; // alttaki düğmelerin kapladığı yer
 const TOP_PX = 72;
 
