@@ -87,6 +87,9 @@
       <div class="toc-actions" id="tocAddRow" hidden>
         <button class="btn btn-ghost" id="tocAddLibrary" type="button">+ Kitaplığa ekle (Okuyacağım)</button>
       </div>
+      <div class="toc-actions" id="tocFileRow" hidden>
+        <button class="btn btn-ghost" id="tocSaveFile" type="button">Dosya olarak indir (EPUB)</button>
+      </div>
       <label class="switch toc-engine" id="tocEngineRow" hidden>
         <input type="checkbox" id="tocDeepl">
         <span><span id="tocDeeplLabel">Bu novel'ı DeepL ile oku</span><br><small id="tocDeeplHint"></small></span>
@@ -298,7 +301,7 @@
             <button type="button" role="radio" data-value="google">Google ile hazırla</button>
             <button type="button" role="radio" data-value="deepl">DeepL ile hazırla</button>
           </div>
-          <p class="setting-hint">Okurken sıradaki bölüm ve toplu indirme bu yöntemle hazırlanır. DeepL seçilirse tek seferlik kotan okumadığın bölümlere de harcanır.</p>
+          <p class="setting-hint">Toplu indirme ve açtıysan "Kendiliğinden indir" bu yöntemi kullanır. DeepL seçilirse tek seferlik kotan okumadığın bölümlere de harcanır.</p>
         </div>
       </section>
 
@@ -354,6 +357,7 @@
         <div class="setting toggles">
           <label class="switch"><input type="checkbox" id="keepAwake" /><span>Okurken ekranı açık tut</span></label>
           <label class="switch"><input type="checkbox" id="focusMode" /><span>Odak modu <small>(aşağı kaydırınca üst çubuk gizlenir)</small></span></label>
+          <label class="switch"><input type="checkbox" id="autoDownload" /><span>Kendiliğinden indir <small>(okurken sıradaki bölümü hazırlar, novel'ların yeni bölümlerini kontrol eder; kapalıyken sadece senin açtıkların iner)</small></span></label>
         </div>
         <label class="setting slider">
           <span class="setting-label">Otomatik kaydırma hızı <output id="autoSpeedOut"></output></span>

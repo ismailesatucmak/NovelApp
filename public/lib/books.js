@@ -4,6 +4,7 @@
 import * as db from './db.js';
 import { addToLibrary } from './backend.js';
 import { bookUrl, isBookUrl } from './parser.js';
+import { saveUserFile } from './save-file.js';
 
 const MAX_FILE_BYTES = 300 * 1024 * 1024;
 const COVER_WIDTH = 400;
@@ -73,18 +74,26 @@ async function parseBook(bytes, fileName) {
   return (await import('./txt.js')).parseTxt(bytes, { fileName });
 }
 
+async function findExisting(url) {
+  const known = await db.getValue(`novel:${url}`, null);
+  if (!known || (await db.countChaptersByNovel(url)) !== known.knownUrls.length) return null;
+  await addToLibrary({ url, title: known.title });
+  return { url, title: known.title, chapterCount: known.knownUrls.length, existed: true };
+}
+
 // Dosyayı kitaplığa ekler → { url, title, chapterCount, existed }
 export async function importBook(file) {
   if (file.size > MAX_FILE_BYTES) throw userError('Dosya çok büyük (en fazla 300 MB).');
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const id = await fingerprint(bytes);
-  const url = bookUrl(id);
-  const known = await db.getValue(`novel:${url}`, null);
-  if (known && (await db.countChaptersByNovel(url)) === known.knownUrls.length) {
-    await addToLibrary({ url, title: known.title });
-    return { url, title: known.title, chapterCount: known.knownUrls.length, existed: true };
-  }
+  const fileId = await fingerprint(bytes);
+  const existing = await findExisting(bookUrl(fileId));
+  if (existing) return existing;
   const book = await parseBook(bytes, file.name);
+  // Bu uygulamadan indirilmiş dosya eski kimliğiyle döner: kaldığın yer ve notlar yerini bulur
+  const id = book.id || fileId;
+  const url = bookUrl(id);
+  const same = book.id ? await findExisting(url) : null;
+  if (same) return same;
   const { novel, chapters, info } = bookRecords(id, book, { cover: await coverDataUrl(book.cover) });
   await db.putMany('kv', Array.from(book.images, ([path, img]) => [`${IMAGE_PREFIX}${url}${path}`, new Blob([img.bytes], { type: img.type })]));
   await db.putMany('chapters', chapters);
@@ -93,6 +102,26 @@ export async function importBook(file) {
   await db.setValue(`novel:${url}`, info);
   await addToLibrary(novel);
   return { url, title: book.title, chapterCount: chapters.length, existed: false };
+}
+
+// Kitabı EPUB dosyası olarak telefona kaydeder (sadece kullanıcı isteyince) → { where, name }
+export async function downloadBook(url) {
+  const info = await db.getValue(`novel:${url}`, null);
+  const chapters = await Promise.all((info?.knownUrls || []).map((u) => db.getChapter(u)));
+  if (!chapters.length || chapters.includes(null)) throw userError('Bu kitabın metni telefonda yok; dosya hazırlanamadı.');
+  const sources = new Set(chapters.flatMap((c) => c.blocks.filter((b) => b.type === 'img').map((b) => b.src)));
+  const images = new Map();
+  for (const src of sources) {
+    const blob = await db.getValue(src, null);
+    if (blob) images.set(src, { bytes: new Uint8Array(await blob.arrayBuffer()), type: blob.type });
+  }
+  const { createBookFile } = await import('./book-file.js');
+  const bytes = createBookFile(url.split(':')[1].slice(0, 16), {
+    title: info.title, author: info.author, lang: info.sourceLang, summary: info.summary,
+    cover: info.cover ? Uint8Array.from(atob(info.cover.split(',')[1]), (c) => c.charCodeAt(0)) : null,
+    chapters, images,
+  });
+  return saveUserFile(bytes, { title: info.title, extension: 'epub', type: 'application/epub+zip' });
 }
 
 // Kitabın bölüm ve resimlerini siler (kaldığın yer, notlar ve vurgular kalır)

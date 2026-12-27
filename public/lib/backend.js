@@ -208,9 +208,15 @@ async function buildBookChapter(url, refresh, lang, { engine, forceEngine }) {
   return view || translateRecord(record, lang, preferred);
 }
 
-// Okurken bekleme olmasın diye sonraki bölümü arka planda hazırla
+// Kullanıcı istemedikçe hiçbir şey kendiliğinden indirilmez (Ayarlar → Okuma yardımcıları → Kendiliğinden indir)
+let autoDownload = false;
+export const setAutoDownload = (on) => {
+  autoDownload = on === true;
+};
+
+// Ayar açıksa okurken bekleme olmasın diye sonraki bölümü arka planda hazırla
 function prefetch(url, lang) {
-  if (!url) return;
+  if (!url || !autoDownload) return;
   getOrBuild(url, false, lang, { engine: 'ahead' }).catch((err) => console.warn(`[önden yükleme] ${url}: ${err.message}`));
 }
 

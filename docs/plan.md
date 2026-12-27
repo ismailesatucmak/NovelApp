@@ -139,7 +139,9 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] TXT dosyası açma (v1.3).
 - [x] Yer imi (v1.3).
 - [x] Dosya yöneticisinden "Birlikte aç" (v1.3).
-- [ ] Kitap dosyasının kopyasını uygulama klasöründe sakla. Uygulama büyük bir yazmanın ortasında öldürülürse WebView veritabanını silebiliyor (emülatörde üretildi). Yedek kitaplığı, notları ve yer imlerini geri getiriyor, ama kitabın kendisi ve DeepL anahtarı elle yeniden ekleniyor, çevrilmiş bölümler kayboluyor. Kitap eklenmeden hemen önce de yedek alınmalı (şu an sadece eklendikten sonra alınıyor).
+- [x] **Karar (kullanıcı, 2026-12-27):** uygulama kendiliğinden bir şey indirmez ve kitap dosyasının kopyasını kendiliğinden saklamaz. Sıradaki bölüm ve yeni bölüm kontrolü varsayılan olarak kapalı ("Kendiliğinden indir" ayarı). Yeni kaynaklar da (Vikikaynak, Gutenberg) sadece dokununca indirmeli.
+- [x] "Dosya olarak indir (EPUB)": geri eklenince kaldığın yer, notlar ve yer imleri yerini bulur (v1.4).
+- Bilinen risk: uygulama büyük bir yazmanın ortasında öldürülürse WebView veritabanını silebiliyor (emülatörde üretildi). Yedek kitaplığı, notları ve yer imlerini geri getirir; kitap dosyası, çevrilmiş bölümler ve DeepL anahtarı elle yeniden eklenir.
 - [ ] İtalik/kalın yazı ve şiir satırları.
 
 ---

@@ -3,6 +3,7 @@ import * as novels from '../lib/novels.js';
 import { addToLibrary, getNovelEngine, setNovelEngine, deepl, averageChapterChars } from '../lib/backend.js';
 import { quotaText } from './deepl-settings.js';
 import { isBookUrl } from '../lib/parser.js';
+import { downloadBook } from '../lib/books.js';
 import { getTargetLang, sameLanguage } from '../lib/i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -89,6 +90,7 @@ export function createToc(deps) {
     const isBook = isBookUrl(novelUrl);
     isReadable = isBook && sameLanguage(info?.sourceLang, getTargetLang());
     $('#tocRefresh').hidden = isBook;
+    $('#tocFileRow').hidden = !isBook;
     $('.toc-download').hidden = isReadable;
     $('#tocDownload').textContent = isBook ? 'Önceden çevir' : 'İndir ve çevir';
 
@@ -174,6 +176,19 @@ export function createToc(deps) {
     await render(info);
   });
   $('#tocDownload').addEventListener('click', startDownload);
+  $('#tocSaveFile').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const { where, name } = await downloadBook(novelUrl);
+      if (where === 'documents') deps.toast(`İndirildi: Belgeler/NovelCeviri/Kitaplar/${name}`);
+    } catch (err) {
+      // Paylaşım menüsünü kapatmak hata sayılmaz
+      if (!/cancel/i.test(err.message)) deps.toast(`İndirilemedi: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
   $('#tocDeepl').addEventListener('change', async (e) => {
     const on = e.target.checked;
     await setNovelEngine(novelUrl, on ? 'deepl' : 'google');

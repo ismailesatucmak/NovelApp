@@ -64,6 +64,7 @@ function savePrefs(patch) {
   applyPrefs(state.prefs);
   backend.setPrefetchEngine(state.prefs.prefetchEngine);
   backend.setDefaultEngine(state.prefs.defaultEngine);
+  backend.setAutoDownload(state.prefs.autoDownload);
   $('#enToggle').setAttribute('aria-pressed', String(state.prefs.showEn));
   if (before.keepAwake !== state.prefs.keepAwake) setKeepAwake(state.prefs.keepAwake && isReading());
   if (!state.prefs.focusMode) document.body.classList.remove('chrome-hidden');
@@ -422,7 +423,7 @@ const toc = createToc({
   getLibraryEntry: async (url) => (await backend.getLibrary()).find((n) => n.url === url) || null,
 });
 
-const library = createLibrary({ openChapter: (url) => openChapter(url), openToc: (url) => toc.open(url), toast, glossed });
+const library = createLibrary({ openChapter: (url) => openChapter(url), openToc: (url) => toc.open(url), toast, glossed, canAutoDownload: () => state.prefs.autoDownload });
 
 const glossaryUi = createGlossaryUi({
   state,
@@ -604,6 +605,7 @@ function bindEvents() {
   backend.deepl.getState().then((s) => setDeepLReady(Boolean(s.key))).catch(() => {});
   backend.setPrefetchEngine(state.prefs.prefetchEngine);
   backend.setDefaultEngine(state.prefs.defaultEngine);
+  backend.setAutoDownload(state.prefs.autoDownload);
   const openSettings = () => {
     if (settings.isOpen()) return;
     autoScroll?.stop();

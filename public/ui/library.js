@@ -69,7 +69,7 @@ export function confirmButton(label, onConfirm, className = 'novel-remove') {
   return btn;
 }
 
-// deps: { openChapter, openToc, toast, glossed }
+// deps: { openChapter, openToc, toast, glossed, canAutoDownload() }
 export function createLibrary(deps) {
   let filter = readFilter();
   let list = [];
@@ -188,9 +188,9 @@ export function createLibrary(deps) {
     if (info.cover && !cardEl.querySelector('.novel-spine.has-cover')) paintSpine(cardEl.querySelector('.novel-spine'), info.title, info.cover);
   }
 
-  // Yeni bölümleri arka planda kontrol et (her novel en fazla 6 saatte bir)
+  // Ayar açıksa yeni bölümleri arka planda kontrol et (her novel en fazla 6 saatte bir)
   async function checkUpdates() {
-    if (updateCheckRunning || list.length === 0) return;
+    if (!deps.canAutoDownload() || updateCheckRunning || list.length === 0) return;
     updateCheckRunning = true;
     try {
       await novels.checkForUpdates(list.map((n) => n.url), {

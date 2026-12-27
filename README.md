@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.3](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.3-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.4](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.4-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -24,6 +24,7 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 - **Çeviriyi sana göre düzeltir.** Beğenmediğin bir kelimeyi bir kez değiştirirsin; düzeltme sözlüğüne girer ve **bütün bölümlere** uygulanır.
 - **Aslını yanında tutar.** Bir paragrafa dokununca özgün metni altında açılır.
 - **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, yer imi, vurgu ve notlar, kelime defteri, istatistik, raflar.
+- **Kendiliğinden indirmez.** Bölüm ve kitap dosyaları sadece sen isteyince iner; sıradaki bölümü önceden hazırlamasını Ayarlar'dan açabilirsin.
 - **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider.
 
 <details>
@@ -60,7 +61,7 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Telefona at, dokun ve 
 
 > Güncellerken aynı bilgisayarda derlenen APK'yı **üstüne kur**; verilerin korunur.
 > Uygulamayı kaldırırsan içindeki veriler silinir. Otomatik yedeğin kopyası **Belgeler/NovelCeviri** klasöründe kalır; yeniden kurunca
-> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Kitap dosyaları yedekte yoktur: aynı dosyayı yeniden ekleyince kaldığın yer ve notlar geri gelir.
+> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Kitap dosyaları yedekte yoktur: aynı dosyayı (ya da kitabın sayfasından **Dosya olarak indir** ile aldığın EPUB'ı) yeniden ekleyince kaldığın yer ve notlar geri gelir.
 
 ## Durum ve yol haritası
 
@@ -100,7 +101,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 ## Kullanım
 
 1. Bir bölümün ya da novel ana sayfasının bağlantısını kitaplıktaki kutuya yapıştır ve **Aç**'a bas.
-   Novel kendiliğinden kitaplığa eklenir; sonraki bölüm arka planda hazırlanır.
+   Novel kendiliğinden kitaplığa eklenir.
 2. Bir kelimeyi basılı tutup seç → **Değiştir** → yeni karşılığı yaz. Düzeltme bütün bölümlere uygulanır.
    "Sadece bu novel'da geçerli" işaretliyse yalnızca o novel'a uygulanır.
 3. Bir paragrafa dokununca İngilizce aslı altında açılır; üstteki **EN** hepsini açar.
@@ -120,7 +121,8 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 
 - **Kaldığın yer** her bölümde hatırlanır; üstte ilerleme çizgisi, sağ altta "%42 · ~6 dk kaldı".
 - **Bölüm listesi:** kapak, özet, bölüm adları ve her bölümün durumu (okundu, yüzde kaç, cihazda).
-- **Yeni bölüm kontrolü:** kitaplık açılınca en fazla 6 saatte bir; kartta "3 yeni" rozeti. **↻ Güncelle** hemen kontrol eder.
+- **Yeni bölüm kontrolü:** bölüm listesinde **↻ Güncelle**. Ayarlar → Okuma yardımcıları → **Kendiliğinden indir** açıksa kitaplık açılınca da kontrol edilir (en fazla 6 saatte bir) ve kartta "3 yeni" rozeti çıkar.
+- **Kitabı dosya olarak indir:** kitabın sayfasındaki düğme EPUB'ı Belgeler/NovelCeviri/Kitaplar klasörüne kaydeder (özgün metin ve resimler; çeviri girmez).
 - **Çevrimdışı indirme:** bölüm listesinde "sonraki 10 bölümü … İndir ve çevir". Uygulama açık kalmalıdır.
 - **Sayfa sayfa okuma** ve **otomatik kaydırma** (sol alttaki ▶, sadece kaydırmalı modda).
 - **Yer imi:** okurken üstteki yer imi düğmesi bulunduğun yeri işaretler; tekrar basınca kaldırır.
@@ -146,7 +148,7 @@ DeepL sadece telefon uygulamasında vardır.
   - `chapters.js`: kayıt biçimi. İngilizce kaynak bir kez, çeviriler `motor:dil` anahtarıyla (`google:tr`, `deepl:tr`) saklanır.
   - `engines.js`: yedek zinciri. `translator.js` Google'ı, `deepl.js` DeepL'i yönetir.
   - `autobackup.js` otomatik yedeği yönetir (`DATA/yedek` ve isteğe bağlı `Belgeler/NovelCeviri`). Android'in bulut yedeğine sadece `yedek` klasörü girer.
-  - `epub.js` EPUB'ı, `txt.js` düz metni bölümlere ayırır; `books.js` kitaplığa ekler. `open-with.js` Android'in "Birlikte aç" menüsünden gelen dosyayı okur. Kitabın içindeki kod ve stil hiç kullanılmaz.
+  - `epub.js` EPUB'ı, `txt.js` düz metni bölümlere ayırır; `books.js` kitaplığa ekler. `book-file.js` kitabı EPUB dosyasına çevirir, `save-file.js` telefona kaydeder. `open-with.js` Android'in "Birlikte aç" menüsünden gelen dosyayı okur. Kitabın içindeki kod ve stil hiç kullanılmaz.
   - `glossary.js` sözlüğü eşleştirir, `novels.js` bölüm listesini, yeni bölüm kontrolünü ve toplu indirmeyi yapar.
   - `network.js` internet bağlantısı olup olmadığını söyler.
 - Arayüz modülleri `public/ui/` içinde:

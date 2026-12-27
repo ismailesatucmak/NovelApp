@@ -1,6 +1,7 @@
 // EPUB → uygulamanın bölüm biçimi (blocks: p / hr / img). Kitabın stil ve kodları hiç kullanılmaz;
 // sadece metin ve resimler alınır. Böylece çeviri, sözlük, vurgu ve okuma modları kitaplarda da aynen çalışır.
 import { unzipSync, strFromU8 } from '../vendor/fflate.js';
+import { OWN_FILE, readOwnRecord } from './book-file.js';
 
 const MAX_TEXT_BYTES = 100 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 300 * 1024 * 1024;
@@ -191,6 +192,21 @@ export function buildChapters(blocks, starts, { maxChars = MAX_CHAPTER_CHARS } =
   return chapters;
 }
 
+function readImages(bytes, wanted) {
+  const imageFiles = unzipLimited(bytes, (name) => wanted.has(name) && Boolean(IMAGE_TYPES[name.split('.').pop().toLowerCase()]), MAX_IMAGE_BYTES);
+  return new Map(Object.entries(imageFiles).map(([path, data]) => [path, { bytes: data, type: IMAGE_TYPES[path.split('.').pop().toLowerCase()] }]));
+}
+
+// Bu uygulamadan indirilmiş kitap: bölümler yeniden bulunmaz, kayıttaki haliyle alınır (id: kitabın eski kimliği)
+function readOwnBook(bytes, json) {
+  const record = readOwnRecord(json);
+  if (!record) return null;
+  const { imageNames, coverName, ...book } = record;
+  const all = readImages(bytes, new Set([...imageNames, coverName]));
+  if (imageNames.some((name) => !all.has(name))) return null;
+  return { ...book, cover: all.get(coverName) || null, images: new Map([...all].filter(([name]) => name !== coverName)) };
+}
+
 // bytes → { title, author, lang, summary, cover: { bytes, type } | null, chapters: [{ title, blocks }],
 //           images: Map(yol → { bytes, type }) }. Resim bloklarında src, images içindeki yoldur.
 export function parseEpub(bytes, { parse = defaultParse } = {}) {
@@ -201,6 +217,8 @@ export function parseEpub(bytes, { parse = defaultParse } = {}) {
     if (err.isUserError) throw err;
     throw bookError('Dosya açılamadı; bozuk ya da EPUB değil.');
   }
+  const own = files[OWN_FILE] && readOwnBook(bytes, strFromU8(files[OWN_FILE]));
+  if (own) return own;
   const xml = (path) => parse(strFromU8(files[path]), 'application/xml');
   if (!files['META-INF/container.xml']) throw bookError('Bu dosya bir EPUB kitabı değil.');
   if (files['META-INF/encryption.xml']) {
@@ -254,8 +272,7 @@ export function parseEpub(bytes, { parse = defaultParse } = {}) {
   const coverId = byName(meta, 'meta').find((m) => m.getAttribute('name') === 'cover')?.getAttribute('content');
   const coverPath = (manifest.find((m) => /cover-image/.test(m.properties)) || byId.get(coverId))?.path;
   const wanted = new Set([...used, coverPath]);
-  const imageFiles = unzipLimited(bytes, (name) => wanted.has(name) && Boolean(IMAGE_TYPES[name.split('.').pop().toLowerCase()]), MAX_IMAGE_BYTES);
-  const images = new Map(Object.entries(imageFiles).map(([path, data]) => [path, { bytes: data, type: IMAGE_TYPES[path.split('.').pop().toLowerCase()] }]));
+  const images = readImages(bytes, wanted);
   const summary = metaText('description');
 
   return {

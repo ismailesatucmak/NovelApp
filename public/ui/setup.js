@@ -98,7 +98,7 @@ export function createSetup(deps) {
     prefetch: () => ({
       title: 'Sonraki bölümler nasıl hazırlansın?',
       body: [
-        el('p', { className: 'setup-muted', textContent: 'Okurken sıradaki bölüm arka planda hazırlanır; toplu indirme de bu yöntemi kullanır.' }),
+        el('p', { className: 'setup-muted', textContent: 'Sen indirme başlatınca bu yöntem kullanılır. Uygulama kendiliğinden bölüm indirmez; istersen Ayarlar’dan açabilirsin.' }),
         radioGroup('Ön yükleme yöntemi', [
           optionCard({
             title: 'Google ile hazırla (önerilen)',
