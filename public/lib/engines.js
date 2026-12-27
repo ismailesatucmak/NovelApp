@@ -1,7 +1,7 @@
 // Çeviri motorları ve yedek zinciri: DeepL (seçiliyse) → Google.
 // Bir motor kullanılamıyorsa ya da başarısız olursa sıradakine geçilir; neden kaydedilir (arayüz bildirir).
 import { ENGINES, DEFAULT_ENGINE } from './chapters.js';
-import { translateTexts } from './translator.js';
+import { translateTexts, SOURCE_LANG } from './translator.js';
 import { getNetwork } from './network.js';
 
 export const ENGINE_LABELS = { deepl: 'DeepL', google: 'Google Çeviri' };
@@ -33,9 +33,10 @@ export function withStored(engines, stored) {
   return out;
 }
 
-// engines: { [ad]: { isAvailable(lang) → bool|Promise<bool>, translate(texts, lang) → Promise<string[]> } }
+// engines: { [ad]: { isAvailable(lang) → bool|Promise<bool>, translate(texts, lang, source) → Promise<string[]> } }
+// source: metnin dili (web novel'larda İngilizce)
 // Kullanılamayan motor atlanır; hata veren motorda (fallback = true) sıradakine geçilir.
-export async function translateWithFallback(texts, lang, { preferred = DEFAULT_ENGINE, engines }) {
+export async function translateWithFallback(texts, lang, { preferred = DEFAULT_ENGINE, engines, source = SOURCE_LANG }) {
   const skipped = [];
   let lastError = null;
   for (const name of engineOrder(preferred)) {
@@ -52,7 +53,7 @@ export async function translateWithFallback(texts, lang, { preferred = DEFAULT_E
       continue;
     }
     try {
-      const out = await engine.translate(texts, lang);
+      const out = await engine.translate(texts, lang, source);
       if (!Array.isArray(out) || out.length !== texts.length) throw new EngineError('Çeviri eksik döndü.', { reason: 'bad-response' });
       return { texts: out, engine: name, skipped, stored: Boolean(engine.stored) };
     } catch (err) {
@@ -66,11 +67,11 @@ export async function translateWithFallback(texts, lang, { preferred = DEFAULT_E
 
 // Kayıtlı motorlar. DeepL backend'de eklenir (registerEngine).
 // Google hatalarını yedek zincirinin anlayacağı nedenlere çevirir
-async function googleTranslate(texts, lang) {
+async function googleTranslate(texts, lang, source) {
   // Telefon internetsizse hiç denenmez (yeniden deneme beklemeleri ~20 sn sürerdi)
   if (!(await getNetwork()).connected) throw new EngineError('İnternet yok.', { reason: 'network' });
   try {
-    return await translateTexts(texts, { target: lang });
+    return await translateTexts(texts, { target: lang, source });
   } catch (err) {
     if (/istek sınırı/i.test(err.message)) throw new EngineError(err.message, { reason: 'rate-limit' });
     if (err.name === 'TypeError' || err.name === 'TimeoutError' || err.name === 'AbortError') {

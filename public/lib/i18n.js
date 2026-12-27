@@ -20,6 +20,8 @@ const RTL = ['ar', 'fa', 'iw', 'he', 'ur', 'ps', 'sd', 'ug', 'yi', 'ckb', 'dv', 
 
 const base = (lang) => String(lang || '').split('-')[0].toLowerCase();
 
+// "en-US" ile "en" aynı dildir
+export const sameLanguage = (a, b) => Boolean(a && b) && base(a) === base(b);
 export const isNoSpaceLang = (lang) => NO_SPACE.includes(base(lang));
 export const isRtlLang = (lang) => RTL.includes(lang) || RTL.includes(base(lang));
 

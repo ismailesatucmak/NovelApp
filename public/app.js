@@ -6,6 +6,8 @@ import { setTargetLang, countWordsFor, htmlLang } from './lib/i18n.js';
 import { setKeepAwake } from './lib/wake.js';
 import { saveBackupFile, readBackupFile, backupFileName } from './lib/backup.js';
 import * as novels from './lib/novels.js';
+import { importBook, withBookImages } from './lib/books.js';
+import { isBookUrl } from './lib/parser.js';
 import * as ann from './lib/annotations.js';
 import { createStatsTracker } from './lib/stats.js';
 import { createToc } from './ui/toc.js';
@@ -210,7 +212,7 @@ function originalNode(text, bi) {
 function toggleOriginal(para) {
   const bi = Number(para.dataset.bi);
   const block = state.chapter?.blocks[bi];
-  if (!block || state.prefs.showEn) return;
+  if (!block || state.prefs.showEn || state.chapter.sourceOnly) return;
   const existing = para.nextElementSibling?.matches(`.para-en[data-of="${bi}"]`) ? para.nextElementSibling : null;
   const apply = () => {
     if (existing) {
@@ -259,7 +261,7 @@ function renderChapter() {
   renderText(h1, ch.titleTr || ch.title, matcher);
   const orig = document.createElement('p');
   orig.className = 'chapter-orig';
-  orig.textContent = ch.title;
+  orig.textContent = ch.sourceOnly ? '' : ch.title;
   if (ch.engine) {
     const tag = document.createElement('span');
     tag.className = 'engine-tag';
@@ -286,14 +288,14 @@ function renderChapter() {
       nodes.push(img);
     } else {
       const p = document.createElement('p');
-      p.className = 'para';
+      p.className = b.heading ? 'para para-heading' : 'para';
       p.dir = 'auto';
       p.dataset.bi = String(bi);
       p.dataset.words = String(countWordsFor(b.tr || b.en, lang()));
       const parts = renderText(p, b.tr || b.en, matcher);
       highlights.decorate(p, bi, b, parts);
       nodes.push(p);
-      if (state.prefs.showEn || state.openOriginals.has(bi)) nodes.push(originalNode(b.en, bi));
+      if (!ch.sourceOnly && (state.prefs.showEn || state.openOriginals.has(bi))) nodes.push(originalNode(b.en, bi));
     }
   });
   $('#reader').replaceChildren(...nodes);
@@ -301,7 +303,10 @@ function renderChapter() {
 
   for (const btn of $$('[data-nav="prev"]')) btn.disabled = !ch.prev;
   for (const btn of $$('[data-nav="next"]')) btn.disabled = !ch.next;
-  $('[data-nav="source"]').href = ch.url;
+  const isBook = isBookUrl(ch.url);
+  $('[data-nav="source"]').hidden = isBook;
+  if (!isBook) $('[data-nav="source"]').href = ch.url;
+  $('#retranslateBtn').hidden = Boolean(ch.sourceOnly);
   document.title = `${ch.titleTr || ch.title} · Novel Çeviri`;
 }
 
@@ -333,7 +338,7 @@ async function fallbackNotice(chapter) {
 // Bölüm başında: aynı bölümün diğer çevirisine geç / "DeepL ile yeniden çevir" (okunan yer korunur)
 function engineActions(ch) {
   const choices = (ch.otherEngines || []).map((e) => ({ engine: e, label: `${ENGINE_SHORT[e] || e} çevirisini göster` }));
-  if (state.deeplUsable && ch.engine !== 'deepl' && !choices.some((c) => c.engine === 'deepl')) {
+  if (state.deeplUsable && !ch.sourceOnly && ch.engine !== 'deepl' && !choices.some((c) => c.engine === 'deepl')) {
     choices.push({ engine: 'deepl', label: 'DeepL ile yeniden çevir' });
   }
   if (choices.length === 0) return null;
@@ -354,16 +359,24 @@ function engineActions(ch) {
 }
 
 let loadToken = 0;
+let releaseImages = () => {};
+function loadingText(url, refresh) {
+  const target = languagePicker.name(lang());
+  if (isBookUrl(url)) return `Bölüm hazırlanıyor… (ilk açılışta ${target} diline çevrilir)`;
+  return refresh ? 'Yeniden çekiliyor ve çevriliyor…' : `Bölüm çekiliyor ve ${target} diline çevriliyor… (ilk seferde birkaç saniye sürebilir)`;
+}
 // at: belirli bir paragrafa git (Defter / Kelimeler'den "Git")
 // keep: dil değişince okunan yerde kal ({ bi, ratio })
 async function openChapter(url, { refresh = false, push = true, at = null, keep = null, engine = 'auto', forceEngine = false } = {}) {
   const token = ++loadToken;
   highlights.hideBar();
   if (forceEngine) setStatus(`${ENGINE_LABELS[engine] || engine} ile çevriliyor…`);
-  else setStatus(refresh ? 'Yeniden çekiliyor ve çevriliyor…' : `Bölüm çekiliyor ve ${languagePicker.name(lang())} diline çevriliyor… (ilk seferde birkaç saniye sürebilir)`);
+  else setStatus(loadingText(url, refresh));
   try {
-    const chapter = await backend.openChapter(url, { refresh, record: !at, engine, forceEngine });
-    if (token !== loadToken) return;
+    const { chapter, release } = await withBookImages(await backend.openChapter(url, { refresh, record: !at, engine, forceEngine }));
+    if (token !== loadToken) return release();
+    releaseImages();
+    releaseImages = release;
     // Başka bölüme geçince açılmış paragraf asılları sıfırlanır
     if (state.chapter?.url !== chapter.url || refresh) state.openOriginals = new Set();
     state.chapter = chapter;
@@ -526,6 +539,8 @@ function bindEvents() {
     e.preventDefault();
     openLink($('#urlInput').value);
   });
+  $('#bookImport').addEventListener('click', () => $('#bookFile').click());
+  $('#bookFile').addEventListener('change', (e) => addBook(e.target));
   $('#homeBtn').addEventListener('click', goHome);
   for (const btn of $$('.home-tabs [data-tab]')) btn.addEventListener('click', () => renderHome(btn.dataset.tab, { push: true }));
   $('#enToggle').addEventListener('click', () => {
@@ -703,6 +718,23 @@ function route() {
   else renderHome(params.get('tab') || 'library');
 }
 
+// ---------- Kitap dosyası ekleme ----------
+async function addBook(input) {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  setStatus('Kitap ekleniyor…');
+  try {
+    const book = await importBook(file);
+    toast(book.existed ? `“${book.title}” zaten kitaplığında` : `“${book.title}” eklendi: ${book.chapterCount} bölüm`);
+    await toc.open(book.url);
+  } catch (err) {
+    console.warn(`[kitap] ${err.stack || err.message}`);
+    await renderHome('library');
+    toast(err.isUserError ? err.message : 'Kitap eklenemedi; dosya bozuk olabilir.');
+  }
+}
+
 // ---------- Yedekleme ----------
 async function exportBackup() {
   const btn = $('#backupExport');
@@ -769,7 +801,7 @@ async function init() {
   } catch (err) {
     toast(`Veriler yüklenemedi: ${err.message}`);
   }
-  if (state.prefs.lastUrl) $('#urlInput').value = state.prefs.lastUrl;
+  if (state.prefs.lastUrl && !isBookUrl(state.prefs.lastUrl)) $('#urlInput').value = state.prefs.lastUrl;
   const deepLink = /[?&](u|toc)=/.test(location.search);
   await route();
   const restored = await offerRestore({ backups, restore: restoreData, toast });

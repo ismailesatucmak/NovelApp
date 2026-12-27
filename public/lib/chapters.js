@@ -77,6 +77,12 @@ export function viewFor(record, lang, { engine } = {}) {
   };
 }
 
+// Kitap zaten seçili dildeyse çevrilmeden, olduğu gibi gösterilir
+export function sourceView(record, lang) {
+  const { translations, ...rest } = record;
+  return { ...rest, lang, engine: null, sourceOnly: true, otherEngines: [], titleTr: record.title };
+}
+
 // Açılışta gösterilecek çeviri:
 //  - forceEngine: sadece o motorunki ("DeepL ile yeniden çevir", "Google çevirisini göster")
 //  - varsayılan motor (Google) tercihinde: kayıtlı en kaliteli çeviri (daha önce DeepL'le çevrildiyse o).

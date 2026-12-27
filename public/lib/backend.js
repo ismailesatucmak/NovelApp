@@ -1,16 +1,16 @@
 // Uygulamanın tüm işi burada, cihazın içinde yapılır: bölümü çek, çevir, kaydet;
 // kitaplığı ve sözlüğü yönet. Sunucu gerekmez.
-import { normalizeChapterUrl, parseChapter, novelFromIndexUrl } from './parser.js';
+import { normalizeChapterUrl, parseChapter, novelFromIndexUrl, isBookUrl } from './parser.js';
 import { fetchPage, nativeRequest, isNativeApp } from './http.js';
 import * as db from './db.js';
 import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
 import { getHighlights, getVocab, importAnnotations } from './annotations.js';
-import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, pickView, DEFAULT_ENGINE } from './chapters.js';
+import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, pickView, sourceView, DEFAULT_ENGINE } from './chapters.js';
 import { translateWithFallback, getEngines, withStored, registerEngine, EngineError } from './engines.js';
 import { createDeepL } from './deepl.js';
 import { getNetwork } from './network.js';
 import { createAutoBackup } from './autobackup.js';
-import { getTargetLang, safeLocale } from './i18n.js';
+import { getTargetLang, safeLocale, sameLanguage } from './i18n.js';
 
 const MAX_TERM_LENGTH = 200;
 const LIBRARY_KEY = 'library';
@@ -76,6 +76,9 @@ async function saveTranslation(url, lang, title, texts, engine) {
   });
 }
 
+// Web novel kayıtlarında dil yazmaz: İngilizcedir. Dilini belirtmeyen kitapta çeviri hizmeti kendisi anlar.
+const sourceLangOf = (record) => record.sourceLang || (isBookUrl(record.url) ? 'auto' : 'en');
+
 // Yedek zinciriyle çevirir (tercih edilen motor → diğerleri); kullanılan motoru ve atlananları görünüme ekler
 async function translateRecord(record, lang, preferred) {
   // Kayıtta zaten çevirisi olan motorlar (ör. önden yüklenmiş Google) tekrar çağrılmaz
@@ -84,7 +87,7 @@ async function translateRecord(record, lang, preferred) {
     if (engine !== preferred) stored[engine] = storedTexts(record, lang, engine);
   }
   const engines = withStored(getEngines(), stored);
-  const result = await translateWithFallback([record.title, ...paragraphTexts(record)], lang, { preferred, engines });
+  const result = await translateWithFallback([record.title, ...paragraphTexts(record)], lang, { preferred, engines, source: sourceLangOf(record) });
   const saved = result.stored
     ? record
     : await saveTranslation(record.url, lang, result.texts[0], result.texts.slice(1), result.engine);
@@ -100,9 +103,9 @@ export const deepl = createDeepL({
 registerEngine('deepl', {
   isAvailable: (lang) => isNativeApp() && deepl.engine.isAvailable(lang),
   // İnternet yoksa bağlantı zaman aşımını (~20 sn) beklemeden sıradaki motora geçilir
-  translate: async (texts, lang) => {
+  translate: async (texts, lang, source) => {
     if (!(await getNetwork()).connected) throw new EngineError('İnternet yok.', { reason: 'network' });
-    return deepl.engine.translate(texts, lang);
+    return deepl.engine.translate(texts, lang, source);
   },
 });
 
@@ -149,7 +152,8 @@ export const setDefaultEngine = (engine) => {
 };
 export async function getNovelEngine(novelUrl) {
   const own = novelUrl ? await db.getValue(ENGINE_PREFIX + novelUrl, null) : null;
-  return own ?? defaultEngine;
+  // Kitap bir oturuşta binlerce paragraf olabilir: DeepL kotası sadece bilerek seçilirse harcanır
+  return own ?? (isBookUrl(novelUrl) ? DEFAULT_ENGINE : defaultEngine);
 }
 export const setNovelEngine = (novelUrl, engine) => db.setValue(ENGINE_PREFIX + novelUrl, engine);
 
@@ -176,6 +180,7 @@ function getOrBuild(url, refresh, lang = getTargetLang(), { engine = 'auto', for
   const key = `${url}|${lang}|${engine}|${forceEngine ? 'f' : ''}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const job = (async () => {
+    if (isBookUrl(url)) return buildBookChapter(url, refresh, lang, { engine, forceEngine });
     if (!refresh) {
       const record = await readRecord(url);
       if (record) {
@@ -190,6 +195,17 @@ function getOrBuild(url, refresh, lang = getTargetLang(), { engine = 'auto', for
   })().finally(() => inFlight.delete(key));
   inFlight.set(key, job);
   return job;
+}
+
+// Kitap bölümü: metin zaten telefonda, siteye gidilmez. "Yeniden çevir" aynı metni baştan çevirir.
+async function buildBookChapter(url, refresh, lang, { engine, forceEngine }) {
+  const record = await readRecord(url);
+  if (!record) throw userError('Bu kitabın dosyası telefonda yok. Kitaplıktan EPUB dosyasını yeniden ekle; kaldığın yer korunur.');
+  if (sameLanguage(record.sourceLang, lang)) return sourceView(record, lang);
+  const preferred = await resolveEngine(engine, record);
+  const wasRead = (await db.getValue(POSITION_PREFIX + url, null)) != null;
+  const view = refresh ? null : pickView(record, lang, preferred, forceEngine, { wasRead });
+  return view || translateRecord(record, lang, preferred);
 }
 
 // Okurken bekleme olmasın diye sonraki bölümü arka planda hazırla

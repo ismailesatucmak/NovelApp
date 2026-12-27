@@ -2,6 +2,8 @@
 import * as novels from '../lib/novels.js';
 import { addToLibrary, getNovelEngine, setNovelEngine, deepl, averageChapterChars } from '../lib/backend.js';
 import { quotaText } from './deepl-settings.js';
+import { isBookUrl } from '../lib/parser.js';
+import { getTargetLang, sameLanguage } from '../lib/i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -12,6 +14,7 @@ const STATE_LABEL = { finished: 'Okundu', saved: 'İndirildi' };
 export function createToc(deps) {
   let novelUrl = null;
   let loadToken = 0;
+  let isReadable = false; // kitap zaten seçili dilde: çeviri ve indirme gerekmez
 
   function coverInto(target, info, fallbackTitle) {
     const title = info?.title || fallbackTitle || '?';
@@ -48,8 +51,9 @@ export function createToc(deps) {
   // "Bu novel'ı DeepL ile oku": sadece DeepL anahtarı kayıtlıysa görünür; kalan kotanın kaç bölüme yettiğini söyler
   async function renderEngine() {
     const state = await deepl.getState();
-    $('#tocEngineRow').hidden = !state.key;
-    if (!state.key) return;
+    $('#tocEngineRow').hidden = !state.key || isReadable;
+    if (!state.key || isReadable) return;
+    $('#tocDeeplLabel').textContent = isBookUrl(novelUrl) ? 'Bu kitabı DeepL ile oku' : "Bu novel'ı DeepL ile oku";
     $('#tocDeepl').checked = (await getNovelEngine(novelUrl)) === 'deepl';
     const hint = $('#tocDeeplHint');
     if (state.exhausted) hint.textContent = 'DeepL kotan bitti; bu novel Google ile çevrilir.';
@@ -81,13 +85,18 @@ export function createToc(deps) {
     const flat = novels.flattenToc(info);
     const newSet = new Set(info?.newUrls || []);
     const current = entry?.lastChapterUrl;
+    const isBook = isBookUrl(novelUrl);
+    isReadable = isBook && sameLanguage(info?.sourceLang, getTargetLang());
+    $('#tocRefresh').hidden = isBook;
+    $('.toc-download').hidden = isReadable;
+    $('#tocDownload').textContent = isBook ? 'Önceden çevir' : 'İndir ve çevir';
 
     $('#tocTitle').textContent = info?.title || entry?.title || '';
     coverInto($('#tocCover'), info, entry?.title);
     const finished = flat.filter((c) => states.get(c.url)?.state === 'finished').length;
     const saved = flat.filter((c) => states.has(c.url)).length;
     $('#tocMeta').textContent = flat.length
-      ? `${flat.length} bölüm · ${finished} okundu · ${saved} cihazda`
+      ? [info?.author, `${flat.length} bölüm`, `${finished} okundu`, isReadable ? null : `${saved} ${isBook ? 'çevrildi' : 'cihazda'}`].filter(Boolean).join(' · ')
       : 'Bölüm listesi bulunamadı';
     const summary = info?.summaryTr || info?.summary;
     $('#tocSummary').hidden = !summary;
@@ -167,7 +176,7 @@ export function createToc(deps) {
   $('#tocDeepl').addEventListener('change', async (e) => {
     const on = e.target.checked;
     await setNovelEngine(novelUrl, on ? 'deepl' : 'google');
-    deps.toast(on ? 'Açtığın yeni bölümler DeepL ile çevrilecek; okuduğun bölümler olduğu gibi kalır' : 'Bu novel artık Google ile çevrilecek');
+    deps.toast(on ? 'Açtığın yeni bölümler DeepL ile çevrilecek; okuduğun bölümler olduğu gibi kalır' : 'Artık Google ile çevrilecek');
   });
   $('#downloadCancel').addEventListener('click', novels.cancelDownload);
 
@@ -198,6 +207,11 @@ export function createToc(deps) {
       const currentRow = $('#tocList .is-current');
       if (currentRow && currentRow.getBoundingClientRect().top > window.innerHeight * 0.75) {
         currentRow.scrollIntoView({ block: 'center' });
+      }
+      if (isBookUrl(url)) {
+        const translated = await novels.translateBookInfo(url);
+        if (translated && token === loadToken && !$('#tocView').hidden) await render(translated);
+        return;
       }
       await novels.markNewSeen(url);
     },

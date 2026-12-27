@@ -1,0 +1,112 @@
+// Telefondaki kitap dosyaları: EPUB'ı kitaplığa ekler. Bölümler web novel'larla aynı biçimde saklanır.
+//   Kitap adresi:  kitap:<dosya parmak izi>/      Bölüm adresi: kitap:<parmak izi>/<sıra>/
+// Adres dosyanın içeriğinden üretilir: aynı kitap yeniden eklenince kaldığın yer ve notlar yerinde durur.
+import * as db from './db.js';
+import { addToLibrary } from './backend.js';
+import { bookUrl, isBookUrl } from './parser.js';
+
+const MAX_FILE_BYTES = 300 * 1024 * 1024;
+const COVER_WIDTH = 400;
+const IMAGE_PREFIX = 'img:';
+const userError = (message) => Object.assign(new Error(message), { isUserError: true });
+
+async function fingerprint(bytes) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(hash.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Kapak kitaplık kartında ve bölüm listesinde kullanılır: küçültülmüş hali kayda gömülür
+async function coverDataUrl(cover) {
+  if (!cover) return null;
+  try {
+    const bitmap = await createImageBitmap(new Blob([cover.bytes], { type: cover.type }));
+    const scale = Math.min(1, COVER_WIDTH / bitmap.width);
+    const canvas = Object.assign(document.createElement('canvas'), {
+      width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale),
+    });
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } catch (err) {
+    console.warn(`[kitap] kapak okunamadı: ${err.message}`);
+    return null;
+  }
+}
+
+// Ayrıştırılmış kitap → saklanacak kayıtlar (saf; testlerde kullanılır)
+export function bookRecords(id, book, { cover = null, now = new Date().toISOString() } = {}) {
+  const url = bookUrl(id);
+  const chapterUrl = (i) => (i >= 0 && i < book.chapters.length ? bookUrl(id, i + 1) : null);
+  const novel = { url, title: book.title };
+  const chapters = book.chapters.map((c, i) => ({
+    url: chapterUrl(i),
+    title: c.title,
+    prev: chapterUrl(i - 1),
+    next: chapterUrl(i + 1),
+    index: url,
+    novel,
+    novelUrl: url,
+    sourceLang: book.lang,
+    blocks: c.blocks.map((b) => (b.type === 'img' ? { ...b, src: `${IMAGE_PREFIX}${url}${b.src}` } : b)),
+    translations: {},
+    savedAt: now,
+  }));
+  const info = {
+    url,
+    title: book.title,
+    author: book.author,
+    sourceLang: book.lang,
+    cover,
+    summary: book.summary,
+    groups: [{ title: null, chapters: chapters.map((c) => ({ url: c.url, title: c.title })) }],
+    knownUrls: chapters.map((c) => c.url),
+    newUrls: [],
+    checkedAt: now,
+    i18n: {},
+  };
+  return { novel, chapters, info };
+}
+
+// Dosyayı kitaplığa ekler → { url, title, chapterCount, existed }
+export async function importBook(file) {
+  if (file.size > MAX_FILE_BYTES) throw userError('Dosya çok büyük (en fazla 300 MB).');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const id = await fingerprint(bytes);
+  const url = bookUrl(id);
+  const known = await db.getValue(`novel:${url}`, null);
+  if (known && (await db.countChaptersByNovel(url)) === known.knownUrls.length) {
+    await addToLibrary({ url, title: known.title });
+    return { url, title: known.title, chapterCount: known.knownUrls.length, existed: true };
+  }
+  const { parseEpub } = await import('./epub.js');
+  const book = parseEpub(bytes);
+  const { novel, chapters, info } = bookRecords(id, book, { cover: await coverDataUrl(book.cover) });
+  await db.putMany('kv', Array.from(book.images, ([path, img]) => [`${IMAGE_PREFIX}${url}${path}`, new Blob([img.bytes], { type: img.type })]));
+  await db.putMany('chapters', chapters);
+  // Boş liste: "henüz hiçbir dile çevrilmedi" (kaydı olmayan bölüm eski Türkçe kayıt sayılırdı)
+  await db.putMany('kv', chapters.map((c) => [`tl:${c.url}`, []]));
+  await db.setValue(`novel:${url}`, info);
+  await addToLibrary(novel);
+  return { url, title: book.title, chapterCount: chapters.length, existed: false };
+}
+
+// Kitabın bölüm ve resimlerini siler (kaldığın yer, notlar ve vurgular kalır)
+export async function deleteBookData(url) {
+  if (!isBookUrl(url)) return;
+  await db.deleteChaptersByNovel(url);
+  for (const prefix of [IMAGE_PREFIX, 'novel:', 'tl:']) await db.deleteByPrefix(prefix + url);
+}
+
+// Bölümdeki kitap resimlerini ekranda gösterilebilir geçici adreslere çevirir; release() belleği boşaltır
+export async function withBookImages(chapter) {
+  const urls = [];
+  const blocks = await Promise.all(chapter.blocks.map(async (b) => {
+    if (b.type !== 'img' || !b.src.startsWith(IMAGE_PREFIX)) return b;
+    const blob = await db.getValue(b.src, null);
+    if (!blob) return b;
+    const src = URL.createObjectURL(blob);
+    urls.push(src);
+    return { ...b, src };
+  }));
+  return { chapter: { ...chapter, blocks }, release: () => urls.forEach((u) => URL.revokeObjectURL(u)) };
+}

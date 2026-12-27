@@ -1,22 +1,78 @@
+<div align="center">
+
+<img src="public/icon-192.png" width="96" alt="Novel Çeviri simgesi" />
+
 # Novel Çeviri
 
-Re:Library'deki İngilizce web novel bölümlerini çeker, seçtiğin dile çevirir (varsayılan Türkçe) ve rahat okunur bir arayüzde gösterir.
-Beğenmediğin bir çeviriyi bir kez düzeltirsin; düzeltme kişisel sözlüğe kaydedilir ve **eski ve yeni bütün bölümlere** uygulanır.
+**Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
+Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-Uygulama tamamen telefonda çalışır; **sunucu gerekmez**.
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.2](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.2-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
-## Telefona kurulum (Android)
+</div>
 
-1. `NovelCeviri.apk` dosyasını telefona at (USB, Google Drive, kendine mesaj vb.).
-2. Telefonda dosyaya dokun. "Bilinmeyen kaynaklardan yükleme" izni isterse ver ve kur.
-3. İlk açılışta kısa bir kurulum sihirbazı çeviri dilini, çeviri yöntemini ve görünümü sorar.
-   Hepsi sonra **Ayarlar**'dan (dişli düğmesi) değişir.
+<p align="center">
+  <img src="docs/gorseller/kitaplik.png" width="24%" alt="Kitaplık: kapaklar, raflar ve okunan bölüm" />
+  <img src="docs/gorseller/liste.png" width="24%" alt="Kitabın çevrilmiş bölüm listesi" />
+  <img src="docs/gorseller/oku.png" width="24%" alt="Okuma ekranı: çeviri, sözlük terimi ve altında İngilizce aslı" />
+  <img src="docs/gorseller/ayarlar.png" width="24%" alt="Ayarlar ekranı" />
+</p>
 
-APK'yı yeniden derlemek için: `npm run apk` → `android/app/build/outputs/apk/debug/app-debug.apk`
+## Ne yapar?
 
-> Güncellemeyi bu bilgisayarda derlenen APK ile **üstüne kur**; böylece verilerin korunur.
+- **EPUB kitaplarını açar.** Kitap başka dildeyse açtığın bölümü çevirir, zaten senin dilindeyse olduğu gibi gösterir.
+- **Çeviriyi sana göre düzeltir.** Beğenmediğin bir kelimeyi bir kez değiştirirsin; düzeltme sözlüğüne girer ve **bütün bölümlere** uygulanır.
+- **Aslını yanında tutar.** Bir paragrafa dokununca özgün metni altında açılır.
+- **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, vurgu ve notlar, kelime defteri, istatistik, raflar.
+- **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider.
+
+<details>
+<summary><b>In English</b></summary>
+
+Novel Çeviri is a serverless Android reader that machine-translates EPUB books and web novels (Google Translate or your own DeepL key) and applies your personal glossary to every chapter. Everything is stored on the device. The interface is in Turkish; books can be translated into any language Google supports.
+
+</details>
+
+## Başla
+
+1. Uygulamayı kur (aşağıda) ve kısa kurulumda çeviri dilini seç.
+2. **Kitaplık → EPUB dosyası seç** ile telefonundaki bir kitabı ekle.
+3. Listeden bir bölüme dokun. İlk açılışta çevrilir, sonra internetsiz de açılır.
+4. Bir kelimeyi basılı tut → **Değiştir** ile çeviriyi düzelt.
+
+Denemek için telifi dolmuş kitaplar: [Project Gutenberg](https://www.gutenberg.org/) ve [Standard Ebooks](https://standardebooks.org/) (İngilizce, ücretsiz EPUB).
+Kopya korumalı (DRM) kitaplar açılmaz.
+
+## Kurulum (Android 7 ve üstü)
+
+Hazır APK henüz yayımlanmıyor; kaynak koddan derlenir. Node.js 22+, JDK 21 ve Android SDK gerekir:
+
+```bash
+git clone https://github.com/ismailesatucmak/NovelApp.git
+cd NovelApp
+npm install
+npx cap sync android
+cd android
+./gradlew assembleDebug        # Windows: .\gradlew.bat assembleDebug
+```
+
+APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Telefona at, dokun ve kur.
+
+> Güncellerken aynı bilgisayarda derlenen APK'yı **üstüne kur**; verilerin korunur.
 > Uygulamayı kaldırırsan içindeki veriler silinir. Otomatik yedeğin kopyası **Belgeler/NovelCeviri** klasöründe kalır; yeniden kurunca
-> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Çevrilmiş bölümler sadece elle alınan yedeğe (isteğe bağlı) girer.
+> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Kitap dosyaları yedekte yoktur: aynı EPUB'ı yeniden ekleyince kaldığın yer ve notlar geri gelir.
+
+## Durum ve yol haritası
+
+Proje, web novel okuyucusundan genel bir okuma uygulamasına dönüşüyor.
+
+- [x] EPUB, otomatik yedek
+- [ ] TXT, yer imi, "Birlikte aç"
+- [ ] Açık kitaplıklar: Vikikaynak ve Project Gutenberg
+- [ ] Sesli okuma, sözlük, metin arama
+- [ ] Çizgi roman, manga (CBZ) ve PDF
+
+Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%20yol%20haritası.md) · Ayrıntılı durum: [docs/plan.md](docs/plan.md)
 
 ## Çeviri yöntemleri
 
@@ -29,7 +85,7 @@ APK'yı yeniden derlemek için: `npm run apk` → `android/app/build/outputs/apk
 - **DeepL kotası** planına bağlıdır (bazı anahtarlar her ay yenilenir, bazıları tek seferliktir). Ayarlar'da kalan miktar ve yaklaşık kaç bölüme yettiği görünür.
   Kota bitince çeviriler kendiliğinden Google ile sürer ve bir kez haber verilir.
 - **DeepL'i nerede kullanacağını sen seçersin:**
-  - Novel'ların varsayılanı: kurulumda ya da Ayarlar → Çeviri'de.
+  - Novel'ların varsayılanı: kurulumda ya da Ayarlar → Çeviri'de. Kitap dosyalarında varsayılan her zaman Google'dır; istersen kitabın bölüm listesinden DeepL'i açarsın.
   - Her novel için ayrıca: bölüm listesinde "Bu novel'ı DeepL ile oku".
   - Tek bir bölüm için: okurken "DeepL ile yeniden çevir".
   - Sonraki bölümlerin önceden hazırlanması ve toplu indirme varsayılan olarak Google ile yapılır; böylece kota sadece açtığın bölümlere gider.
@@ -87,6 +143,7 @@ DeepL sadece telefon uygulamasında vardır.
   - `chapters.js`: kayıt biçimi. İngilizce kaynak bir kez, çeviriler `motor:dil` anahtarıyla (`google:tr`, `deepl:tr`) saklanır.
   - `engines.js`: yedek zinciri. `translator.js` Google'ı, `deepl.js` DeepL'i yönetir.
   - `autobackup.js` otomatik yedeği yönetir (`DATA/yedek` ve isteğe bağlı `Belgeler/NovelCeviri`). Android'in bulut yedeğine sadece `yedek` klasörü girer.
+  - `epub.js` EPUB'ı bölümlere ayırır, `books.js` kitaplığa ekler. Kitabın içindeki kod ve stil hiç kullanılmaz.
   - `glossary.js` sözlüğü eşleştirir, `novels.js` bölüm listesini, yeni bölüm kontrolünü ve toplu indirmeyi yapar.
   - `network.js` internet bağlantısı olup olmadığını söyler.
 - Arayüz modülleri `public/ui/` içinde:
@@ -102,6 +159,12 @@ DeepL sadece telefon uygulamasında vardır.
 
 ## Notlar
 
-- Yalnızca `re-library.com` bağlantıları kabul edilir. Yeni site için `public/lib/parser.js` içindeki `ALLOWED_HOSTS` ve `parseChapter` güncellenmeli.
+- Bağlantı olarak yalnızca `re-library.com` kabul edilir. Sitenin şartları izinsiz içerik çekmeye izin vermiyor; izin istendi, yanıt bekleniyor. Bu özelliği kullanmadan önce sitenin şartlarına bak.
 - Testler: `npm test` (DeepL testleri sahte yanıtlarla çalışır; gerçek kota harcanmaz).
-- Geliştirme planı ve kararlar: `docs/plan.md`.
+- Bu proje Re:Library, Google ya da DeepL ile bağlantılı değildir. Okuduğun içeriğin haklarına uymak sana aittir.
+
+## Kullanılan açık kaynaklar
+
+[Capacitor](https://capacitorjs.com/) (MIT) · [fflate](https://github.com/101arrowz/fflate) (MIT) · [Literata](https://github.com/googlefonts/literata) ve [Manrope](https://github.com/sharanda/manrope) yazı tipleri (SIL OFL 1.1)
+
+Ekran görüntülerindeki kitaplar Project Gutenberg'den alınmıştır (ABD'de telifsiz).

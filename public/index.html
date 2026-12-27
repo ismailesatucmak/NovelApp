@@ -45,6 +45,12 @@
         <div class="shelf-chips" id="shelfChips" role="radiogroup" aria-label="Raf"></div>
         <ul id="libraryList" class="library"></ul>
         <p class="library-empty" id="shelfEmpty" hidden></p>
+        <h2 class="section-label">Telefondaki kitabı ekle</h2>
+        <div class="book-import">
+          <button type="button" class="btn btn-primary" id="bookImport">EPUB dosyası seç</button>
+          <input type="file" id="bookFile" accept=".epub,application/epub+zip,application/octet-stream" hidden />
+        </div>
+        <p class="form-note">Kitap telefonunda kalır. Başka dildeyse açtığın bölüm seçtiğin dile çevrilir; zaten o dildeyse olduğu gibi okunur.</p>
         <h2 class="section-label">Yeni novel ya da bölüm aç</h2>
         <form id="urlForm" class="url-form">
           <input id="urlInput" type="url" inputmode="url" required placeholder="https://re-library.com/translations/…" autocomplete="off" aria-label="Novel ya da bölüm bağlantısı" />
@@ -80,7 +86,7 @@
       </div>
       <label class="switch toc-engine" id="tocEngineRow" hidden>
         <input type="checkbox" id="tocDeepl">
-        <span>Bu novel'ı DeepL ile oku<br><small id="tocDeeplHint"></small></span>
+        <span><span id="tocDeeplLabel">Bu novel'ı DeepL ile oku</span><br><small id="tocDeeplHint"></small></span>
       </label>
       <div class="toc-download">
         <label for="tocDownloadCount">Çevrimdışı okumak için</label>

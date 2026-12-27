@@ -1,11 +1,11 @@
 // Novel düzeyindeki bilgiler: içindekiler (bölüm listesi), kapak, özet, yeni bölüm kontrolü ve toplu indirme.
 // Hepsi cihazda çalışır; sadece kaynak siteye ve Google Çeviri'ye istek atılır.
-import { parseNovelIndex } from './parser.js';
+import { parseNovelIndex, isBookUrl } from './parser.js';
 import { translateTexts } from './translator.js';
 import { fetchPage } from './http.js';
 import * as db from './db.js';
 import { prepareChapter, isChapterSaved, getChapterLangs } from './backend.js';
-import { getTargetLang } from './i18n.js';
+import { getTargetLang, sameLanguage } from './i18n.js';
 import { langsInclude } from './chapters.js';
 
 const INFO_PREFIX = 'novel:';
@@ -94,13 +94,14 @@ export function applyIndexTranslation(index, langData, plan, out) {
 async function translateIndex(index, langData, lang) {
   const plan = planIndexTranslation(index, langData);
   if (!plan.texts.length && langData) return langData;
-  const out = plan.texts.length ? await translateTexts(plan.texts, { target: lang }) : [];
+  const out = plan.texts.length ? await translateTexts(plan.texts, { target: lang, source: index.sourceLang || (isBookUrl(index.url) ? 'auto' : 'en') }) : [];
   return applyIndexTranslation(index, langData, plan, out);
 }
 
 // İçindekiler sayfasını çeker, seçili dile çevirir ve yeni bölümleri işaretler.
 // İlk çekişte tüm bölümler "bilinen" sayılır; rozet sadece sonradan eklenenler için çıkar.
 export async function refreshNovelInfo(novelUrl, lang = getTargetLang()) {
+  if (isBookUrl(novelUrl)) return loadNovelInfo(novelUrl, { lang }); // dosyadan gelen kitabın güncellenecek sayfası yok
   const previous = await readInfo(novelUrl);
   const index = parseNovelIndex(await fetchPage(novelUrl), novelUrl);
   // Boş liste genelde geçici bir sorundur (Cloudflare sayfası, site değişikliği): önceki listeyi silme,
@@ -126,9 +127,31 @@ export async function refreshNovelInfo(novelUrl, lang = getTargetLang()) {
   return novelView(info, lang);
 }
 
+// Kitabın bölüm adlarını çevirir; liste bunu beklemeden kendi dilinde açılır.
+// Yeni çeviri yoksa (hepsi hazır, aynı dil ya da internet yok) null döner.
+export async function translateBookInfo(novelUrl, lang = getTargetLang()) {
+  const info = await readInfo(novelUrl);
+  if (!info || sameLanguage(info.sourceLang, lang)) return null;
+  const current = info.i18n?.[lang] || null;
+  try {
+    const langData = await translateIndex(info, current, lang);
+    if (langData === current) return null;
+    const saved = { ...info, i18n: { ...info.i18n, [lang]: langData } };
+    await saveNovelInfo(saved);
+    return novelView(saved, lang);
+  } catch (err) {
+    console.warn(`[kitap] bölüm adları çevrilemedi: ${err.message}`);
+    return null;
+  }
+}
+
 // Liste kayıtlıysa sadece eksik başlıkları seçili dile çevirir (siteye gitmeden); yoksa siteden çeker
 export async function loadNovelInfo(novelUrl, { force = false, lang = getTargetLang() } = {}) {
   const info = await readInfo(novelUrl);
+  if (isBookUrl(novelUrl)) {
+    if (!info) throw new Error('Bu kitabın dosyası telefonda yok. Kitaplıktan EPUB dosyasını yeniden ekle.');
+    return novelView(info, lang);
+  }
   if (!info || force) return refreshNovelInfo(novelUrl, lang);
   const current = info.i18n?.[lang] || null;
   const langData = await translateIndex(info, current, lang);
@@ -151,7 +174,7 @@ export async function markNewSeen(novelUrl) {
 // Kitaplıktaki novel'ları sırayla kontrol eder (site Cloudflare arkasında; arka arkaya yüklenmemek için bekleyerek)
 export async function checkForUpdates(novelUrls, { force = false, onUpdate } = {}) {
   let first = true;
-  for (const url of novelUrls) {
+  for (const url of novelUrls.filter((u) => !isBookUrl(u))) {
     const info = await readInfo(url);
     const fresh = info?.checkedAt && Date.now() - new Date(info.checkedAt).getTime() < UPDATE_INTERVAL_MS;
     if (fresh && !force) continue;

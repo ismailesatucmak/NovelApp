@@ -1,6 +1,6 @@
 {
   "name": "novel-ceviri",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Web novel bölümlerini çekip Türkçeye çeviren, kişisel sözlüklü okuyucu",
   "type": "module",
   "main": "src/server.js",
@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
+    "fflate": "^0.8.4",
     "linkedom": "^0.18.13"
   }
 }

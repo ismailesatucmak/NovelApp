@@ -3,8 +3,14 @@
 
 export const ALLOWED_HOSTS = ['re-library.com'];
 
+// Telefondaki kitap dosyalarının adresi (bkz. books.js): kitap:<16 haneli parmak izi>/ ya da kitap:<parmak izi>/<sıra>/
+const BOOK_URL = /^kitap:[0-9a-f]{16}\/(\d+\/)?$/;
+export const isBookUrl = (url) => BOOK_URL.test(String(url || ''));
+export const bookUrl = (id, chapter) => `kitap:${id}/${chapter ? `${chapter}/` : ''}`;
+
 // URL'yi doğrular ve önbellek anahtarı olarak kullanılabilecek tek bir biçime getirir.
 export function normalizeChapterUrl(input) {
+  if (isBookUrl(input)) return String(input);
   let url;
   try {
     url = new URL(String(input || '').trim());

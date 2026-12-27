@@ -129,7 +129,17 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] Android bulut yedeğine ve telefon aktarımına sadece `yedek` klasörü girer (DeepL anahtarı ve veritabanı girmez). Emülatörde doğrulandı.
 - [x] Güvenlik kuralı (CSP): EPUB desteğinden önce şarttı.
 - [x] Sitelere dürüst uygulama kimliği (`NovelCeviri/1.1`).
-- [ ] Re:Library'ye izin e-postası (kullanıcı gönderecek).
+- [x] Re:Library'ye izin e-postası gönderildi (2026-12-27); yanıt bekleniyor. Yanıt gelene kadar bu kaynağa yeni özellik eklenmez.
+
+### Aşama 1 — Kendi kitapların (sürüyor)
+
+- [x] EPUB denemesi: *Savaş ve Barış* (369 bölüm) emülatörde ~3 sn'de ekleniyor.
+- [x] **Karar:** foliate-js yerine kendi ayrıştırıcımız (`epub.js` + fflate). foliate-js kitabı ayrı çerçevede çiziyor; çeviri, sözlük, vurgu, kaldığın yer ve sayfa modu kitaplar için yeniden yazılacaktı. Kitabın bölümleri web novel'larla aynı biçime çevrilir; kitaptaki kod ve stil hiç kullanılmaz. Bedeli: kitabın özel sayfa düzeni (tablo, şiir girintisi, italik) görünmez.
+- [x] Kitaplığa EPUB ekleme, kapak, içindekiler, resimler, silme; seçili dildeki kitap çevrilmeden okunur; kitaplarda varsayılan motor Google.
+- [ ] TXT dosyası açma.
+- [ ] Yer imi.
+- [ ] Dosya yöneticisinden "Birlikte aç".
+- [ ] İtalik/kalın yazı ve şiir satırları.
 
 ---
 

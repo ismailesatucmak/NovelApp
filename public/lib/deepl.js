@@ -123,7 +123,8 @@ export function createDeepL({ request, store }) {
     return Boolean(s.key && !s.exhausted && targetFor(lang, s.langs));
   }
 
-  async function translate(texts, lang) {
+  // source: metnin dili; 'auto' ise DeepL kendisi anlar
+  async function translate(texts, lang, source = 'en') {
     const s = await store.get();
     const target = targetFor(lang, s.langs);
     if (!s.key) throw new EngineError('DeepL anahtarı yok.', { reason: 'unavailable' });
@@ -132,7 +133,7 @@ export function createDeepL({ request, store }) {
     let used = 0;
     try {
       for (const chunk of chunkForDeepl(texts)) {
-        const body = { text: chunk, source_lang: 'EN', target_lang: target };
+        const body = { text: chunk, ...(source === 'auto' ? {} : { source_lang: source.toUpperCase() }), target_lang: target };
         const data = await call(s.key, 'POST', '/v2/translate', body);
         const got = (data?.translations || []).map((t) => t.text);
         if (got.length !== chunk.length) throw new EngineError('DeepL çevirisi eksik döndü.', { reason: 'bad-response' });

@@ -70,5 +70,15 @@ export async function putMany(storeName, items) {
   });
 }
 
+export const deleteByPrefix = (prefix) =>
+  run('kv', 'readwrite', (s) => s.delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`)));
+
+export async function deleteChaptersByNovel(novelUrl) {
+  const urls = await getChapterUrlsByNovel(novelUrl);
+  await run('chapters', 'readwrite', (s) => {
+    for (const url of urls) s.delete(url);
+  });
+}
+
 export const getChapterUrlsByNovel = (novelUrl) =>
   run('chapters', 'readonly', (s) => s.index('novelUrl').getAllKeys(novelUrl));

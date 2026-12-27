@@ -2,6 +2,8 @@
 import * as backend from '../lib/backend.js';
 import * as novels from '../lib/novels.js';
 import { getTargetLang } from '../lib/i18n.js';
+import { deleteBookData } from '../lib/books.js';
+import { isBookUrl } from '../lib/parser.js';
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -124,13 +126,16 @@ export function createLibrary(deps) {
     const remove = confirmButton('Kaldır', async () => {
       try {
         await backend.removeFromLibrary(novel.url);
+        await deleteBookData(novel.url);
         deps.toast(`“${novel.title}” kitaplıktan kaldırıldı`);
         render();
       } catch (err) {
         deps.toast(err.message);
       }
     });
-    remove.title = 'Kitaplıktan kaldır (çevrilmiş bölümler silinmez)';
+    remove.title = isBookUrl(novel.url)
+      ? 'Kitabı telefondaki kitaplıktan sil (notların ve kaldığın yer kalır)'
+      : 'Kitaplıktan kaldır (çevrilmiş bölümler silinmez)';
     meta.append(cont, badge, info);
 
     // Eylemler ayrı satırda: bilgi satırıyla aynı yerde sarılınca kart dağınık görünüyordu
@@ -166,10 +171,10 @@ export function createLibrary(deps) {
     const shown = filter === 'all' ? list : list.filter((n) => (n.shelf || 'reading') === filter);
     $('#libraryList').replaceChildren(...shown.map(card));
     $('#shelfEmpty').hidden = shown.length > 0 || list.length === 0;
-    $('#shelfEmpty').textContent = `“${SHELF_LABELS[filter] || ''}” rafında novel yok. Bir kartın raf menüsünden taşıyabilirsin.`;
+    $('#shelfEmpty').textContent = `“${SHELF_LABELS[filter] || ''}” rafında bir şey yok. Bir kartın raf menüsünden taşıyabilirsin.`;
     $('#librarySub').textContent = list.length
-      ? `${list.length} novel · birine dokunarak kaldığın bölümden devam et.`
-      : 'Henüz kitaplığın boş. Aşağıya bir bölümün ya da novel’ın bağlantısını yapıştırarak başla.';
+      ? `${list.length} eser · birine dokunarak kaldığın bölümden devam et.`
+      : 'Henüz kitaplığın boş. Aşağıdan bir kitap dosyası seç ya da bir novel bağlantısı yapıştır.';
   }
 
   function updateCardBadge(url, info) {
