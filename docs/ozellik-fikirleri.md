@@ -73,7 +73,7 @@ Zorluk mevcut koda göre tahmin edildi: **Kolay** birkaç saat, **Orta** yaklaş
 - [x] **DeepL**: anahtar, kalan kota, novel/bölüm bazında seçim; kota bitince Google'a geçiş.
 - ~~**Çevrimdışı yedek çeviri (ML Kit)**~~: 2026-10-14'te kaldırıldı (nedeni `docs/plan.md`, Faz 4). İnternetsiz okuma için bölümler önceden indirilir (O3).
 - [x] **İlk açılış kurulum sihirbazı** ve sadeleştirilmiş "Nasıl kullanılır?".
-- [ ] **Otomatik yerel yedek**: veritabanı bozulursa (WebView'in bozuk IndexedDB'yi silmesi) verileri geri getirmek için. Karar bekleniyor.
+- [x] **Otomatik yerel yedek** (2026-12-27): veritabanı bozulursa (WebView'in bozuk IndexedDB'yi silmesi) verileri geri getirir.
 
 ## Önerilen sıra
 

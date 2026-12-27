@@ -117,7 +117,19 @@ Mevcut 4 sayfalık karşılama ekranının yerine geçer. Bir kez sorulur, terci
 - [x] Okurken "Çevrimdışı çevir": internet varken de bölüm telefonda çevrilir.
 - [x] **Karar (kota en az):** DeepL novel'ında daha önce okunmuş bölümler mevcut çevirisiyle açılır; sadece hiç açılmamış bölümler DeepL'e gider.
 
-**Açık konu:** WebView bozuk IndexedDB'yi silebiliyor (emülatörde görüldü). Otomatik yerel yedek önerildi; kullanıcı kararı bekleniyor.
+---
+
+## Genel okuma uygulamasına geçiş (2026-12-27)
+
+Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritası.md`.
+
+### Aşama 0 — Sağlam zemin ✅
+
+- [x] Otomatik yerel yedek (WebView bozuk IndexedDB'yi silebiliyor): iç kopya + Belgeler/NovelCeviri, son 5 gün; boş veri yedeklenmez; veri kaybolursa açılışta sorulur.
+- [x] Android bulut yedeğine ve telefon aktarımına sadece `yedek` klasörü girer (DeepL anahtarı ve veritabanı girmez). Emülatörde doğrulandı.
+- [x] Güvenlik kuralı (CSP): EPUB desteğinden önce şarttı.
+- [x] Sitelere dürüst uygulama kimliği (`NovelCeviri/1.1`).
+- [ ] Re:Library'ye izin e-postası (kullanıcı gönderecek).
 
 ---
 

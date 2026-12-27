@@ -15,7 +15,8 @@ Uygulama tamamen telefonda çalışır; **sunucu gerekmez**.
 APK'yı yeniden derlemek için: `npm run apk` → `android/app/build/outputs/apk/debug/app-debug.apk`
 
 > Güncellemeyi bu bilgisayarda derlenen APK ile **üstüne kur**; böylece verilerin korunur.
-> Uygulamayı kaldırırsan sözlük, kitaplık, notlar ve çevrilmiş bölümler silinir. Önce **Ayarlar → Verilerim → Yedek al**.
+> Uygulamayı kaldırırsan içindeki veriler silinir. Otomatik yedeğin kopyası **Belgeler/NovelCeviri** klasöründe kalır; yeniden kurunca
+> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Çevrilmiş bölümler sadece elle alınan yedeğe (isteğe bağlı) girer.
 
 ## Çeviri yöntemleri
 
@@ -34,7 +35,7 @@ APK'yı yeniden derlemek için: `npm run apk` → `android/app/build/outputs/apk
   - Sonraki bölümlerin önceden hazırlanması ve toplu indirme varsayılan olarak Google ile yapılır; böylece kota sadece açtığın bölümlere gider.
   - Kota en az harcansın diye: DeepL novel'ında daha önce okuduğun bölümler mevcut çevirileriyle açılır (tekrar DeepL'e gönderilmez);
     önden hazırlanmış ama hiç açılmamış bölümler açılınca DeepL ile çevrilir. Tek bir bölümü istersen "DeepL ile yeniden çevir".
-- **DeepL anahtarı** sadece telefonda saklanır; yedek dosyasına girmez.
+- **DeepL anahtarı** sadece telefonda saklanır; yedek dosyasına ve Android'in bulut yedeğine girmez.
 - **Yeni bölüm çevirmek internet ister.** İnternetsiz okumak için bölümleri önceden indir (bölüm listesi → "İndir ve çevir").
 - Bir bölümün birden fazla çevirisi saklanabilir. Başlığın altında hangi yöntemle çevrildiği yazar
   ("· DeepL", "· Google Çeviri"); diğerine tek dokunuşla geçilir.
@@ -55,6 +56,7 @@ APK'yı yeniden derlemek için: `npm run apk` → `android/app/build/outputs/apk
   iki yana yaslama, okuma şekli (kaydırarak / sayfa sayfa). Üstte canlı önizleme vardır.
 - **Okuma yardımcıları:** ekranı açık tut, odak modu (aşağı kaydırınca üst çubuk gizlenir), otomatik kaydırma hızı.
 - **Verilerim:** yedek al / geri yükle. Geri yükleme mevcut verileri silmez, birleştirir.
+  **Otomatik yedek** açılışta ve uygulamadan çıkarken alınır (en fazla saatte bir), son 5 gün saklanır. Veriler kaybolursa açılışta geri yükleme önerilir.
 - **Yardım:** nasıl kullanılır, kurulumu yeniden yap.
 
 ## Okuma ve novel özellikleri
@@ -84,15 +86,18 @@ DeepL sadece telefon uygulamasında vardır.
   - `parser.js` bölümü ayrıştırır, `db.js` IndexedDB'de saklar, `backend.js` bölüm, kitaplık ve sözlüğü yönetir.
   - `chapters.js`: kayıt biçimi. İngilizce kaynak bir kez, çeviriler `motor:dil` anahtarıyla (`google:tr`, `deepl:tr`) saklanır.
   - `engines.js`: yedek zinciri. `translator.js` Google'ı, `deepl.js` DeepL'i yönetir.
+  - `autobackup.js` otomatik yedeği yönetir (`DATA/yedek` ve isteğe bağlı `Belgeler/NovelCeviri`). Android'in bulut yedeğine sadece `yedek` klasörü girer.
   - `glossary.js` sözlüğü eşleştirir, `novels.js` bölüm listesini, yeni bölüm kontrolünü ve toplu indirmeyi yapar.
   - `network.js` internet bağlantısı olup olmadığını söyler.
 - Arayüz modülleri `public/ui/` içinde:
   - Okuma: `toc.js`, `paged.js`, `autoscroll.js`, `highlights.js`.
-  - Ayarlar: `deepl-settings.js`.
+  - Ayarlar: `deepl-settings.js`, `backup-settings.js`.
   - Kurulum ve yardım: `setup.js` (kurulum sihirbazı), `onboarding.js` (nasıl kullanılır).
 - **Sözlük çeviri gösterilirken uygulanır.** Bu yüzden bir düzeltme yeniden çeviri gerektirmeden her yöntemin çevirisine anında yansır.
 - Telefonda sayfalar ve DeepL istekleri Capacitor'un yerel HTTP'si ile gider (tarayıcı kısıtı yoktur).
   Bilgisayarda Re:Library'ye `src/server.js` içindeki `/proxy` aracılık eder.
+- `index.html` içindeki güvenlik kuralı (CSP) sadece uygulamanın kendi kodunu çalıştırır; yeni bir adrese `fetch` atılacaksa oraya eklenmeli.
+- Sitelere tarayıcı gibi değil, `NovelCeviri` adıyla istek atılır.
 - Yazı tipleri `public/fonts/` içindedir; internetsiz de aynı görünür.
 
 ## Notlar

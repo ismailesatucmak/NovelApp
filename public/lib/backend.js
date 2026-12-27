@@ -9,6 +9,7 @@ import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, valid
 import { translateWithFallback, getEngines, withStored, registerEngine, EngineError } from './engines.js';
 import { createDeepL } from './deepl.js';
 import { getNetwork } from './network.js';
+import { createAutoBackup } from './autobackup.js';
 import { getTargetLang, safeLocale } from './i18n.js';
 
 const MAX_TERM_LENGTH = 200;
@@ -375,6 +376,14 @@ export async function exportData({ includeChapters = false, prefs = null } = {})
     stats,
   };
 }
+
+// Otomatik yedek (sadece telefonda). getPrefs: güncel tercihler; bölümler ve DeepL anahtarı yedeğe girmez.
+export const createBackups = (getPrefs) => createAutoBackup({
+  fs: isNativeApp() ? globalThis.Capacitor.Plugins?.Filesystem ?? null : null,
+  store: { get: db.getValue, set: db.setValue },
+  exportData: () => exportData({ prefs: getPrefs() }),
+  useDocuments: () => getPrefs().documentsBackup,
+});
 
 // Mevcut verilerle birleştirir; hiçbir şeyi silmez. Kaç kayıt geldiğini döndürür.
 export async function importData(raw) {

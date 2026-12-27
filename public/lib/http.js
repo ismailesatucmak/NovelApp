@@ -2,7 +2,8 @@
 // - Telefon uygulamasında (Capacitor): yerel HTTP ile doğrudan siteden çeker; tarayıcının CORS kısıtı yoktur.
 // - Bilgisayarda tarayıcıda: Re:Library CORS izni vermediği için yerel sunucunun /proxy uç noktasını kullanır.
 
-const USER_AGENT = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
+// Siteler uygulamayı tanıyabilsin: tarayıcı gibi davranılmaz
+const USER_AGENT = 'NovelCeviri/1.1 (personal Android reader)';
 const TIMEOUT_MS = 20000;
 
 const nativeHttp = () => {

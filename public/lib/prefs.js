@@ -14,6 +14,7 @@ export const DEFAULT_PREFS = Object.freeze({
   focusMode: true,
   showEn: false,
   backupChapters: false,
+  documentsBackup: true, // otomatik yedeğin bir kopyası telefonun Belgeler klasörüne de yazılsın
   wpm: 200,
   autoScrollSpeed: 18, // dakikada satır
   readingMode: 'scroll', // 'scroll' | 'paged'
@@ -67,6 +68,7 @@ export function sanitizePrefs(raw) {
     focusMode: p.focusMode !== false,
     showEn: p.showEn === true,
     backupChapters: p.backupChapters === true,
+    documentsBackup: p.documentsBackup !== false,
   };
 }
 
@@ -103,6 +105,7 @@ export function applyPrefs(prefs) {
 
 // ---------- Ayarlar paneli ----------
 const $ = (sel) => document.querySelector(sel);
+const TOGGLES = ['justify', 'keepAwake', 'focusMode', 'backupChapters', 'documentsBackup'];
 
 function syncControls(prefs) {
   for (const group of document.querySelectorAll('.segmented[data-pref]')) {
@@ -118,7 +121,7 @@ function syncControls(prefs) {
   $('#marginOut').textContent = `${prefs.margin}px`;
   $('#autoSpeed').value = prefs.autoScrollSpeed;
   $('#autoSpeedOut').textContent = `${prefs.autoScrollSpeed} satır/dk`;
-  for (const id of ['justify', 'keepAwake', 'focusMode', 'backupChapters']) $(`#${id}`).checked = prefs[id];
+  for (const id of TOGGLES) $(`#${id}`).checked = prefs[id];
 }
 
 // Ayarlar sayfası (tam ekran). Açma/kapama isteği uygulamaya iletilir; uygulama geçmiş kaydını yönetir
@@ -153,7 +156,7 @@ export function bindSettingsPanel({ getPrefs, update, requestOpen, requestClose 
   $('#lineHeight').addEventListener('input', (e) => set({ lineHeight: Number(e.target.value) }));
   $('#margin').addEventListener('input', (e) => set({ margin: Number(e.target.value) }));
   $('#autoSpeed').addEventListener('input', (e) => set({ autoScrollSpeed: Number(e.target.value) }));
-  for (const id of ['justify', 'keepAwake', 'focusMode', 'backupChapters']) {
+  for (const id of TOGGLES) {
     $(`#${id}`).addEventListener('change', (e) => set({ [id]: e.target.checked }));
   }
 

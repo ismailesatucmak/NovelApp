@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8" />
+  <!-- Sadece uygulamanın kendi kodu çalışır; dışarıdan gelen metin ya da kitap dosyası kod çalıştıramaz -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https://translate.googleapis.com; base-uri 'none'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f4ede1" />
   <title>Novel Çeviri</title>
@@ -358,6 +360,16 @@
             <button type="button" class="btn btn-primary" id="backupExport">Yedek al</button>
             <button type="button" class="btn btn-ghost" id="backupImport">Yedeği geri yükle</button>
             <input type="file" id="backupFile" hidden />
+          </div>
+        </div>
+        <div class="setting" id="autoBackupSetting" hidden>
+          <span class="setting-label">Otomatik yedek</span>
+          <p class="setting-hint">Uygulamayı kullandıkça kendiliğinden yedek alınır; son 5 günün yedeği saklanır. Çevrilmiş bölümler ve DeepL anahtarı bu yedeğe girmez.</p>
+          <p class="setting-hint" id="autoBackupStatus"></p>
+          <label class="switch"><input type="checkbox" id="documentsBackup" /><span>Belgeler klasörüne de kaydet <small>(uygulama silinse de kalır: Belgeler/NovelCeviri)</small></span></label>
+          <div class="deepl-key-row" id="autoBackupRestoreRow" hidden>
+            <select id="autoBackupList" aria-label="Geri dönülecek yedek"></select>
+            <button type="button" class="btn btn-ghost" id="autoBackupRestore">Bu yedekten dön</button>
           </div>
         </div>
       </section>

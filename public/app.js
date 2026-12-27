@@ -23,6 +23,7 @@ import { createLanguagePicker } from './ui/language.js';
 import { setupBackButton } from './ui/backbutton.js';
 import { ENGINE_LABELS, ENGINE_SHORT } from './lib/engines.js';
 import { createDeepLSettings } from './ui/deepl-settings.js';
+import { createBackupSettings, offerRestore } from './ui/backup-settings.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -41,6 +42,7 @@ const state = {
 };
 
 const isReading = () => !$('#readerView').hidden;
+const backups = backend.createBackups(() => state.prefs);
 
 // ---------- Tercihler ----------
 function savePrefs(patch) {
@@ -552,6 +554,7 @@ function bindEvents() {
     $('#settingsClose').setAttribute('aria-label', sub ? 'Ayarlara dön' : 'Kapat');
     $('#settingsPanel').scrollTop = 0;
     if (!sub) updateSettingsSummaries();
+    if (page === 'data') backupSettings.refresh().catch((err) => console.warn(`[otomatik yedek] ${err.message}`));
     if (page === 'translate') {
       // Anahtar kurulumdan da eklenmiş olabilir: DeepL'e bağlı ayarlar her açılışta güncellenir
       backend.deepl.getState().then((st) => setDeepLReady(Boolean(st.key))).catch(() => {});
@@ -572,6 +575,7 @@ function bindEvents() {
       toast(hasKey ? "DeepL hazır. Bölüm listesinden bir novel'ı DeepL ile okumayı açabilirsin." : 'DeepL anahtarı silindi');
     },
   });
+  const backupSettings = createBackupSettings({ backups, restore: restoreData, runBackup: autoBackup, toast });
   backend.deepl.getState().then((s) => setDeepLReady(Boolean(s.key))).catch(() => {});
   backend.setPrefetchEngine(state.prefs.prefetchEngine);
   backend.setDefaultEngine(state.prefs.defaultEngine);
@@ -722,16 +726,35 @@ async function importBackup(input) {
   input.value = '';
   if (!file) return;
   try {
-    const result = await backend.importData(await readBackupFile(file));
-    if (result.stats) await stats.importStats(result.stats);
-    if (result.prefs) savePrefs({ ...result.prefs, lastUrl: state.prefs.lastUrl });
-    state.highlights = await ann.getHighlights();
-    await glossaryUi.refresh();
-    if (!$('#home').hidden) renderHome(activeTab);
-    const extra = result.chapters ? `, ${result.chapters} yeni bölüm` : '';
-    toast(`Geri yüklendi: ${result.library} novel, ${result.glossary} sözlük, ${result.highlights} vurgu, ${result.vocab} kelime${extra}`);
+    await restoreData(await readBackupFile(file));
   } catch (err) {
     toast(err.message);
+  }
+}
+
+// Yedeği mevcut verilerle birleştirir ve ekranı tazeler (dosyadan ya da otomatik yedekten)
+async function restoreData(raw) {
+  const result = await backend.importData(raw);
+  if (result.stats) await stats.importStats(result.stats);
+  if (result.prefs) {
+    savePrefs({ ...result.prefs, lastUrl: state.prefs.lastUrl });
+    setTargetLang(state.prefs.targetLang);
+  }
+  state.highlights = await ann.getHighlights();
+  await glossaryUi.refresh();
+  if (!$('#home').hidden) renderHome(activeTab);
+  const extra = result.chapters ? `, ${result.chapters} yeni bölüm` : '';
+  toast(`Geri yüklendi: ${result.library} novel, ${result.glossary} sözlük, ${result.highlights} vurgu, ${result.vocab} kelime${extra}`);
+}
+
+// Açılışta ve uygulama arka plana geçerken çağrılır; son yedek yeniyse bir şey yapmaz
+async function autoBackup(options) {
+  try {
+    await stats.flush();
+    return await backups.run(options);
+  } catch (err) {
+    console.warn(`[otomatik yedek] ${err.message}`);
+    return { saved: false, reason: 'error' };
   }
 }
 
@@ -749,6 +772,17 @@ async function init() {
   if (state.prefs.lastUrl) $('#urlInput').value = state.prefs.lastUrl;
   const deepLink = /[?&](u|toc)=/.test(location.search);
   await route();
+  const restored = await offerRestore({ backups, restore: restoreData, toast });
+  if (restored) {
+    onboardingDone = true;
+    try {
+      localStorage.setItem(ONBOARDED_KEY, '1');
+    } catch { /* yoksay */ }
+  }
+  autoBackup();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autoBackup();
+  });
   // Karşılama: sadece ilk açılışta, kitaplık boşken ve bir bağlantıyla açılmadıysa
   if (!onboardingDone && !deepLink && (await backend.getLibrary().catch(() => [])).length === 0) setup.open();
 }

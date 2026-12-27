@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: bulut yedeğine ve yeni telefona aktarıma sadece otomatik yedek klasörü girer -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="yedek/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="yedek/" />
+    </device-transfer>
+</data-extraction-rules>
