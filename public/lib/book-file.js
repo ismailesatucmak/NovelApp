@@ -2,6 +2,7 @@
 // Dosya her EPUB okuyucuda açılır. İçindeki OWN_FILE kaydı sayesinde bu uygulamaya geri eklenince
 // bölümler birebir aynı olur: kaldığın yer, notlar ve yer imleri yerini bulur.
 import { zipSync, strToU8 } from '../vendor/fflate.js';
+import { readMarks, splitByMarks, withMarks } from './format.js';
 
 export const OWN_FILE = 'META-INF/novel-ceviri.json';
 const FORMAT = 1;
@@ -14,12 +15,29 @@ const esc = (s) => String(s ?? '').replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\ufff
   .replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const XML = '<?xml version="1.0" encoding="utf-8"?>\n';
 const page = (title, body, lang) =>
-  `${XML}<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"${lang ? ` xml:lang="${esc(lang)}"` : ''}><head><title>${esc(title)}</title></head><body>${body}</body></html>`;
+  `${XML}<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"${lang ? ` xml:lang="${esc(lang)}"` : ''}><head><title>${esc(title)}</title><style>.poem-line{margin:0 0 0 1.5em;text-indent:0}.poem-end{margin-bottom:1em}</style></head><body>${body}</body></html>`;
 
 function blockHtml(b) {
   if (b.type === 'hr') return '<hr/>';
   if (b.type === 'img') return `<div><img src="${esc(b.src.slice('kitap/'.length))}" alt=""/></div>`;
-  return b.heading ? `<h2>${esc(b.en)}</h2>` : `<p>${esc(b.en)}</p>`;
+  const html = splitByMarks(b.en, b.marks).map(runHtml).join('');
+  if (b.heading) return `<h2>${html}</h2>`;
+  return b.verse ? `<p class="poem-line${b.verse === 2 ? ' poem-end' : ''}">${html}</p>` : `<p>${html}</p>`;
+}
+
+function runHtml({ text, i, b }) {
+  const inner = b ? `<strong>${esc(text)}</strong>` : esc(text);
+  return i ? `<em>${inner}</em>` : inner;
+}
+
+// Paragrafın dosyada saklanan alanları; bozuk biçim bilgisi atılır, metin kalır
+function paragraph(b) {
+  const block = {
+    type: 'p', en: b.en,
+    ...(b.heading === true ? { heading: true } : {}),
+    ...(b.verse === 1 || b.verse === 2 ? { verse: b.verse } : {}),
+  };
+  return withMarks(block, readMarks(b.marks, b.en.length));
 }
 
 function packageXml({ id, book, images, now }) {
@@ -43,7 +61,7 @@ export function createBookFile(id, book, now = new Date()) {
   // Resmi bulunmayan blok da sırasını korur (çizgiyle): notlar blok sırasına bağlıdır
   const toBlock = (b) => {
     if (b.type === 'img') return names.has(b.src) ? { type: 'img', src: names.get(b.src) } : { type: 'hr' };
-    return b.type === 'hr' ? { type: 'hr' } : { type: 'p', en: b.en, ...(b.heading ? { heading: true } : {}) };
+    return b.type === 'hr' ? { type: 'hr' } : paragraph(b);
   };
   const own = { ...book, chapters: book.chapters.map((c) => ({ title: c.title, blocks: c.blocks.map(toBlock) })) };
   const nav = `<nav epub:type="toc"><ol>${own.chapters.map((c, i) => `<li><a href="b${i + 1}.xhtml">${esc(c.title)}</a></li>`).join('')}</ol></nav>`;
@@ -65,7 +83,7 @@ const text = (v) => (typeof v === 'string' && v ? v : null);
 function readBlock(b) {
   if (b?.type === 'hr') return { type: 'hr' };
   if (b?.type === 'img' && IMAGE_NAME.test(b.src)) return { type: 'img', src: b.src };
-  if (b?.type === 'p' && typeof b.en === 'string') return b.heading === true ? { type: 'p', en: b.en, heading: true } : { type: 'p', en: b.en };
+  if (b?.type === 'p' && typeof b.en === 'string') return paragraph(b);
   return null;
 }
 

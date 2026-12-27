@@ -100,3 +100,12 @@ test('guessLanguage emin değilse null döner', () => {
   assert.equal(guessLanguage('kısa metin'), null);
   assert.equal(guessLanguage('Он пришёл домой и открыл дверь. '.repeat(20)), null);
 });
+
+test('elle bölünmüş metindeki şiir satırları ve _italik_ tanınır; düz yazı etkilenmez', () => {
+  const prose = 'Bu uzun paragraf elle bölünmüş satırlardan oluşur ve her satırı\naşağı yukarı aynı uzunluktadır ki genişliği _doğru_ bulunabilsin\nve sonunda kısa biter.';
+  const { chapters } = parse([prose, prose, '_Bir kısa satır\n  iki kısa satır_', prose, 'Tek satır.', prose].join('\n\n'));
+  const blocks = chapters[0].blocks;
+  assert.deepEqual(blocks.map((b) => b.verse), [undefined, undefined, 1, 2, undefined, undefined, undefined]);
+  assert.deepEqual(blocks[2], { type: 'p', en: 'Bir kısa satır', verse: 1, marks: [[0, 14, 'i']] });
+  assert.equal(blocks[0].en.slice(...blocks[0].marks[0]), 'doğru');
+});

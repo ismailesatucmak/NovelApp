@@ -2,6 +2,7 @@
 // sadece metin ve resimler alınır. Böylece çeviri, sözlük, vurgu ve okuma modları kitaplarda da aynen çalışır.
 import { unzipSync, strFromU8 } from '../vendor/fflate.js';
 import { OWN_FILE, readOwnRecord } from './book-file.js';
+import { closeStanzas, joinRuns, splitByMarks, withMarks } from './format.js';
 
 const MAX_TEXT_BYTES = 100 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 300 * 1024 * 1024;
@@ -16,6 +17,12 @@ const BLOCK_TAGS = new Set(('address article aside blockquote body caption cente
   + 'form h1 h2 h3 h4 h5 h6 header li main nav ol p pre section summary table tbody td tfoot th thead tr ul').split(' '));
 const SKIP_TAGS = new Set('head script style template noscript audio video iframe object math'.split(' '));
 const HEADING = /^h[1-6]$/;
+const ITALIC_TAGS = new Set(['i', 'em', 'cite', 'dfn', 'var']);
+const BOLD_TAGS = new Set(['b', 'strong']);
+const POEM_NAME = /(^|[\s:_-])(poem|poetry|stanza|strophe|verse)s?($|[\s_-])/i;
+const MAX_POEM_LINE = 90; // kitap "şiir" dese de daha uzun satırlar düz yazıdır
+const MAX_SHORT_LINE = 60; // şiir olduğu yazmıyorsa: <br> ile elle bölünmüş düz yazı satırları bundan uzundur
+const ORNAMENT = /^[\s*·•⁂~=_\-–—#]+$/;
 
 const bookError = (message) => Object.assign(new Error(message), { isUserError: true });
 const localName = (el) => String(el.localName || el.tagName || '').split(':').pop().toLowerCase();
@@ -55,56 +62,104 @@ function parsePage(text, parse) {
   return broken ? parse(text, 'text/html') : doc;
 }
 
+// Eğik/kalın yazı ve şiir, etiketten ve sınıf adından anlaşılır; kitabın stil dosyası okunmaz
+function styleOf(el, tag, ctx) {
+  const names = `${el.getAttribute('class') || ''} ${el.getAttribute('epub:type') || ''}`;
+  const style = el.getAttribute('style') || '';
+  const poem = POEM_NAME.test(names);
+  const on = (tags, name, css, inherited) => {
+    const own = css.exec(style);
+    if (own) return !/normal|lighter|[1-5]00/.test(own[1]);
+    return inherited || tags.has(tag) || name.test(names);
+  };
+  return {
+    heading: ctx.heading || HEADING.test(tag),
+    i: on(ITALIC_TAGS, /(^|\s)italics?(\s|$)/i, /font-style\s*:\s*(\w+)/i, ctx.i),
+    b: on(BOLD_TAGS, /(^|\s)bold(\s|$)/i, /font-weight\s*:\s*(\w+)/i, ctx.b),
+    poem: ctx.poem || poem,
+    endsStanza: poem && (!/line/i.test(names) || /poem-end/.test(names)),
+  };
+}
+
+function splitLines(runs) {
+  const lines = [[]];
+  for (const run of runs) {
+    if (run.br) lines.push([]);
+    else lines.at(-1).push(run);
+  }
+  return lines;
+}
+
+// Bir paragrafın satırları (<br> ile ayrılmış) → bloklar
+function lineBlocks(lines, { heading, poem }) {
+  const full = lines.filter((l) => l.text);
+  if (!full.length) return [];
+  const long = full.some((l) => l.text.length > (poem ? MAX_POEM_LINE : MAX_SHORT_LINE));
+  if (heading || long || (full.length === 1 && !poem)) {
+    const { text, marks } = joinRuns(full.flatMap((l) => [{ text: ' ' }, ...splitByMarks(l.text, l.marks)]));
+    return [withMarks(heading ? { type: 'p', en: text, heading: true } : { type: 'p', en: text }, marks)];
+  }
+  if (full.length > 1 && full.every((l) => ORNAMENT.test(l.text))) return [{ type: 'hr' }];
+  // Boş satır kıtayı bitirir
+  return lines.flatMap((l, n) => {
+    if (!l.text) return [];
+    const isEnd = full.length > 1 && !lines[n + 1]?.text;
+    return [withMarks({ type: 'p', en: l.text, verse: isEnd ? 2 : 1 }, l.marks)];
+  });
+}
+
 // Sayfayı sırayla gezip blok üretir; id → blok numarası (içindekiler sayfa içindeki bir yeri gösterebilir)
 export function pageToBlocks(doc, resolveImage) {
   const blocks = [];
   const anchors = new Map();
-  let buffer = '';
+  let runs = []; // [{ text, i, b } | { br: true }]
 
-  const flush = (heading = false) => {
-    const text = clean(buffer);
-    buffer = '';
-    if (text) blocks.push(heading ? { type: 'p', en: text, heading: true } : { type: 'p', en: text });
+  const flush = (ctx) => {
+    const lines = splitLines(runs).map(joinRuns);
+    runs = [];
+    blocks.push(...lineBlocks(lines, ctx));
   };
-  const image = (el) => {
+  const image = (el, ctx) => {
     const alt = clean(el.getAttribute('alt'));
     // Süslü ilk harf resmi: cümlenin parçasıdır
     if (alt.length === 1) {
-      buffer += alt;
+      runs.push({ text: alt });
       return;
     }
     const src = resolveImage(attrNamed(el, 'src') || attrNamed(el, 'href') || '');
     if (!src) return;
-    flush();
+    flush({ ...ctx, heading: false });
     blocks.push({ type: 'img', src });
   };
-  const walk = (node, heading) => {
+  const walk = (node, ctx) => {
     for (const child of Array.from(node.childNodes)) {
       if (child.nodeType === 3 || child.nodeType === 4) {
-        buffer += child.nodeValue;
+        runs.push({ text: child.nodeValue, i: ctx.i, b: ctx.b });
         continue;
       }
       if (child.nodeType !== 1) continue;
       const tag = localName(child);
       if (SKIP_TAGS.has(tag) || child.getAttribute('hidden') != null || /pagebreak/.test(child.getAttribute('epub:type') || '')) continue;
       const isBlock = BLOCK_TAGS.has(tag);
-      const isHeading = heading || HEADING.test(tag);
-      if (isBlock) flush(heading);
+      const inner = styleOf(child, tag, ctx);
+      if (isBlock) flush(ctx);
       const id = child.getAttribute('id') || (tag === 'a' ? child.getAttribute('name') : null);
       if (id && !anchors.has(id)) anchors.set(id, blocks.length);
-      if (tag === 'br') buffer += ' ';
+      if (tag === 'br') runs.push({ br: true });
       else if (tag === 'hr') {
-        flush(heading);
+        flush(ctx);
         blocks.push({ type: 'hr' });
-      } else if (tag === 'img' || tag === 'image') image(child);
-      else walk(child, isHeading);
-      if (isBlock) flush(isHeading);
+      } else if (tag === 'img' || tag === 'image') image(child, ctx);
+      else walk(child, inner);
+      if (isBlock) flush(inner);
+      if (inner.endsStanza && blocks.at(-1)?.verse) blocks.push({ ...blocks.pop(), verse: 2 });
     }
   };
+  const start = { heading: false, i: false, b: false, poem: false };
   const body = byName(doc, 'body')[0];
-  if (body) walk(body, false);
-  flush();
-  return { blocks, anchors };
+  if (body) walk(body, start);
+  flush(start);
+  return { blocks: closeStanzas(blocks), anchors };
 }
 
 // İçindekiler: EPUB 3 nav belgesi, yoksa EPUB 2 NCX → [{ title, path, hash }]

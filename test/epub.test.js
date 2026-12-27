@@ -38,7 +38,7 @@ test('kitap içindekilere göre bölünür; aynı sayfadaki iki bölüm ayrılı
   assert.equal(book.title, 'Deneme Kitabı');
   assert.equal(book.author, 'Yazar');
   assert.equal(book.lang, 'en');
-  assert.deepEqual(book.chapters.map((c) => [c.title, texts(c)]), [['Bir', ['Birinci metin.']], ['İki', ['İkinci metin.']]]);
+  assert.deepEqual(book.chapters.map((c) => [c.title, texts(c)]), [['Bir', ['Birinci metin.']], ['İki', ['İkinci', 'metin.']]]);
 });
 
 test('içindekiler yoksa her sayfa bir bölüm olur ve adını ilk başlıktan alır', () => {
@@ -102,4 +102,27 @@ test('kaynak dil çeviri motoruna iletilir', async () => {
   const engines = { google: { isAvailable: () => true, translate: async (t, lang, source) => { seen = source; return t; } } };
   await translateWithFallback(['x'], 'tr', { engines, source: 'de' });
   assert.equal(seen, 'de');
+});
+
+const blocksOf = async (body) => (await parseEpub(epub({ 'a.xhtml': body }), { parse })).chapters[0].blocks;
+
+test('italik ve kalın yazının yeri saklanır, metin düz kalır', async () => {
+  const [a, b, c] = await blocksOf('<p>Bir\n <i> çok </i> <b>iri <em>söz</em></b>.</p><p><span style="font-style: italic">Eğik</span> <i style="font-style:normal">düz</i></p><p>Sade</p>');
+  assert.deepEqual(a, { type: 'p', en: 'Bir çok iri söz.', marks: [[4, 7, 'i'], [12, 15, 'i'], [8, 15, 'b']] });
+  assert.deepEqual(b, { type: 'p', en: 'Eğik düz', marks: [[0, 4, 'i']] });
+  assert.deepEqual(c, { type: 'p', en: 'Sade' });
+});
+
+test('şiir satır satır ayrılır, boş satır kıtayı bitirir', async () => {
+  const lines = (blocks) => blocks.map((b) => [b.en, b.verse]);
+  assert.deepEqual(lines(await blocksOf('<p class="poem">Bir<br/>\niki<br/><br/>üç<br/>dört</p><p>Düz</p>')),
+    [['Bir', 1], ['iki', 2], ['üç', 1], ['dört', 2], ['Düz', undefined]]);
+  assert.deepEqual(lines(await blocksOf('<div class="stanza"><p>Bir</p><p>iki</p></div><div class="stanza"><div class="line">üç</div></div>')),
+    [['Bir', 1], ['iki', 2], ['üç', 2]]);
+});
+
+test('başlıktaki satır sonu ve elle bölünmüş düz yazı şiir sayılmaz, süs satırları tek çizgi olur', async () => {
+  const long = 'Bu satır, elle bölünmüş düz yazının bir satırıdır ve altmış harften uzundur';
+  const blocks = await blocksOf(`<p>Giriş</p><h2>BİR<br/>Ad</h2><p>${long}<br/>${long}</p><p><br/></p><p>* *<br/><br/>* *</p><p>Son</p>`);
+  assert.deepEqual(blocks.slice(1), [{ type: 'p', en: 'BİR Ad', heading: true }, { type: 'p', en: `${long} ${long}` }, { type: 'hr' }, { type: 'p', en: 'Son' }]);
 });

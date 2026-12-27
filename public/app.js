@@ -9,6 +9,7 @@ import * as novels from './lib/novels.js';
 import { withBookImages } from './lib/books.js';
 import { isBookUrl } from './lib/parser.js';
 import * as ann from './lib/annotations.js';
+import { marksFor } from './lib/format.js';
 import { createStatsTracker } from './lib/stats.js';
 import { listenOpenedFiles } from './lib/open-with.js';
 import { createToc } from './ui/toc.js';
@@ -16,7 +17,7 @@ import { createAutoScroll } from './ui/autoscroll.js';
 import { createPager } from './ui/paged.js';
 import { createLibrary, spineColor } from './ui/library.js';
 import { createGlossaryUi } from './ui/glossary-ui.js';
-import { createHighlights } from './ui/highlights.js';
+import { createHighlights, wrapRange } from './ui/highlights.js';
 import { createNotebook } from './ui/notebook.js';
 import { createBookmarks } from './ui/bookmarks.js';
 import { createBookAdder } from './ui/add-book.js';
@@ -210,12 +211,24 @@ function renderText(target, text, matcher) {
   return parts;
 }
 
-function originalNode(text, bi) {
+// Kitaptaki italik ve kalın yazı (kaynak metindeki konumlar ekrandakine çevrilir)
+function renderMarks(target, block, text, parts) {
+  for (const [start, end, kind] of marksFor(block, text)) {
+    const from = ann.rawToRendered(parts, start, 'start');
+    const to = ann.rawToRendered(parts, end, 'end');
+    wrapRange(target, from, to, () => document.createElement(kind === 'b' ? 'strong' : 'em'));
+  }
+}
+
+const verseClass = (b) => (b.verse ? ` verse${b.verse === 2 ? ' verse-end' : ''}` : '');
+
+function originalNode(block, bi) {
   const en = document.createElement('p');
-  en.className = 'para-en';
+  en.className = `para-en${verseClass(block)}`;
   en.lang = 'en';
   en.dataset.of = String(bi);
-  en.textContent = text;
+  en.textContent = block.en;
+  renderMarks(en, block, block.en, [{ text: block.en }]);
   return en;
 }
 
@@ -230,7 +243,7 @@ function toggleOriginal(para) {
       existing.remove();
       state.openOriginals.delete(bi);
     } else {
-      para.after(originalNode(block.en, bi));
+      para.after(originalNode(block, bi));
       state.openOriginals.add(bi);
     }
   };
@@ -299,14 +312,15 @@ function renderChapter() {
       nodes.push(img);
     } else {
       const p = document.createElement('p');
-      p.className = b.heading ? 'para para-heading' : 'para';
+      p.className = b.heading ? 'para para-heading' : `para${verseClass(b)}`;
       p.dir = 'auto';
       p.dataset.bi = String(bi);
       p.dataset.words = String(countWordsFor(b.tr || b.en, lang()));
       const parts = renderText(p, b.tr || b.en, matcher);
-      highlights.decorate(p, bi, b, parts);
+      renderMarks(p, b, b.tr || b.en, parts);
+      highlights.decorate(p, bi, parts);
       nodes.push(p);
-      if (!ch.sourceOnly && (state.prefs.showEn || state.openOriginals.has(bi))) nodes.push(originalNode(b.en, bi));
+      if (!ch.sourceOnly && (state.prefs.showEn || state.openOriginals.has(bi))) nodes.push(originalNode(b, bi));
     }
   });
   $('#reader').replaceChildren(...nodes);
@@ -374,7 +388,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
     const saved = keep
       ? { bi: keep.bi, ratio: keep.ratio, pct: 0.5 }
       : at
-        ? { bi: at.bi, ratio: at.ratio, pct: 0.5 }
+        ? { bi: (at.hl && ann.locateHighlight(chapter.blocks, at.hl)?.bi) ?? at.bi, ratio: at.ratio, pct: 0.5 }
         : refresh
           ? null
           : await backend.getPosition(chapter.url).catch(() => null);
@@ -394,7 +408,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
   }
 }
 
-const openChapterAt = (url, bi, ratio = 0) => openChapter(url, { at: { bi, ratio } });
+const openChapterAt = (url, bi, ratio = 0, hl = null) => openChapter(url, { at: { bi, ratio, hl } });
 
 // Novel ana sayfası (/translations/<novel>/) mı, bölüm mü?
 function isNovelIndexUrl(raw) {

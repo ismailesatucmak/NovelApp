@@ -23,7 +23,7 @@ export function createNotebook(root, deps) {
     meta.append(el('span', { textContent: `${deps.glossed(hl.chapterTitleTr || hl.chapterTitle, hl.novelUrl, ann.itemLang(hl))} · ${date}` }));
     if (ann.itemLang(hl) !== getTargetLang()) meta.append(el('span', { className: 'item-lang', textContent: ann.itemLang(hl) }));
     const go = el('button', { type: 'button', className: 'tool', textContent: 'Git' });
-    go.addEventListener('click', () => deps.openChapterAt(hl.chapterUrl, hl.bi));
+    go.addEventListener('click', () => deps.openChapterAt(hl.chapterUrl, hl.bi, 0, hl));
     const edit = el('button', { type: 'button', className: 'tool', textContent: 'Düzenle' });
     edit.addEventListener('click', () => deps.openHighlight(hl));
     meta.append(go, edit);

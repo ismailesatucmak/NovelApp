@@ -134,15 +134,17 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 ### Aşama 1 — Kendi kitapların (sürüyor)
 
 - [x] EPUB denemesi: *Savaş ve Barış* (369 bölüm) emülatörde ~3 sn'de ekleniyor.
-- [x] **Karar:** foliate-js yerine kendi ayrıştırıcımız (`epub.js` + fflate). foliate-js kitabı ayrı çerçevede çiziyor; çeviri, sözlük, vurgu, kaldığın yer ve sayfa modu kitaplar için yeniden yazılacaktı. Kitabın bölümleri web novel'larla aynı biçime çevrilir; kitaptaki kod ve stil hiç kullanılmaz. Bedeli: kitabın özel sayfa düzeni (tablo, şiir girintisi, italik) görünmez.
+- [x] **Karar:** foliate-js yerine kendi ayrıştırıcımız (`epub.js` + fflate). foliate-js kitabı ayrı çerçevede çiziyor; çeviri, sözlük, vurgu, kaldığın yer ve sayfa modu kitaplar için yeniden yazılacaktı. Kitabın bölümleri web novel'larla aynı biçime çevrilir; kitaptaki kod ve stil hiç kullanılmaz. Bedeli: kitabın özel sayfa düzeni (tablo, süslemeler) görünmez.
 - [x] Kitaplığa EPUB ekleme, kapak, içindekiler, resimler, silme; seçili dildeki kitap çevrilmeden okunur; kitaplarda varsayılan motor Google.
 - [x] TXT dosyası açma (v1.3).
 - [x] Yer imi (v1.3).
 - [x] Dosya yöneticisinden "Birlikte aç" (v1.3).
 - [x] **Karar (kullanıcı, 2026-12-27):** uygulama kendiliğinden bir şey indirmez ve kitap dosyasının kopyasını kendiliğinden saklamaz. Sıradaki bölüm ve yeni bölüm kontrolü varsayılan olarak kapalı ("Kendiliğinden indir" ayarı). Yeni kaynaklar da (Vikikaynak, Gutenberg) sadece dokununca indirmeli.
 - [x] "Dosya olarak indir (EPUB)": geri eklenince kaldığın yer, notlar ve yer imleri yerini bulur (v1.4).
-- Bilinen risk: uygulama büyük bir yazmanın ortasında öldürülürse WebView veritabanını silebiliyor (emülatörde üretildi). Yedek kitaplığı, notları ve yer imlerini geri getirir; kitap dosyası, çevrilmiş bölümler ve DeepL anahtarı elle yeniden eklenir.
-- [ ] İtalik/kalın yazı ve şiir satırları.
+- Bilinen risk: uygulama büyük bir yazmanın ortasında öldürülürse WebView veritabanını silebiliyor (emülatörde üretildi). Bozulma ilk açılışta değil, sonraki açılışta da ortaya çıkabiliyor (v1.5 denemesinde bir kez; temiz veritabanında 14 büyük yazma + yenilemede hiç olmadı). Yedek kitaplığı, notları ve yer imlerini geri getirir; kitap dosyası, çevrilmiş bölümler ve DeepL anahtarı elle yeniden eklenir.
+- [x] İtalik/kalın yazı ve şiir satırları (v1.5): paragrafta `marks` (konumlar) ve `verse` (satır / kıta sonu); metin düz kaldığı için çeviriler geçerli kalır.
+  - **Karar:** çeviride sadece emin olunan vurgu gösterilir (tamamı italik paragraf/cümle, aynen kalan ad). Çeviri motoruna etiket gönderilmez. Kitabın CSS dosyası okunmaz; etiket, satır içi stil ve `italic`/`bold`/`poem` gibi sınıf adları yeter.
+  - Eski kitaplar yeniden eklenince görünür. Şiirler satırlara bölündüğü için blok sırası kayar: vurgular alıntıdan yeniden bulunur; yer imi ve kaldığın yer şiirli bölümde birkaç satır kayabilir.
 
 ---
 

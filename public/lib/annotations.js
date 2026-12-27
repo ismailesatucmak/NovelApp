@@ -61,6 +61,25 @@ export function resolveAnchor(raw, hl) {
   return best === -1 ? null : { start: best, end: best + hl.quote.length };
 }
 
+const MIN_MOVED_QUOTE = 12;
+
+// Vurgunun bölümdeki yeri: { bi, start, end }. Kitap yeniden eklenip paragraf sırası kaydıysa (ör. şiir artık
+// satır satır) alıntının geçtiği en yakın paragraf kullanılır; kısa alıntı yanlış yere düşmesin diye aranmaz.
+export function locateHighlight(blocks, hl) {
+  const at = (bi) => {
+    const block = blocks[bi];
+    const anchor = block?.type === 'p' ? resolveAnchor(block.tr || block.en, hl) : null;
+    return anchor && { bi, ...anchor };
+  };
+  const own = at(hl.bi);
+  if (own || !hl.quote || hl.quote.length < MIN_MOVED_QUOTE) return own;
+  for (let d = 1; d < blocks.length + hl.bi; d++) {
+    const near = at(hl.bi + d) || at(hl.bi - d);
+    if (near) return near;
+  }
+  return null;
+}
+
 // ---------- Cümle ayıklama (kelime defteri için) ----------
 const SENTENCE_END = /[.!?…。！？؟۔।]/;
 const CLOSERS = /["”’」』)\]]/;

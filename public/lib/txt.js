@@ -1,5 +1,6 @@
 // Düz metin (.txt) kitapları: yazı kodlamasını, paragrafları ve bölüm başlıklarını bulur.
 // Çıktı parseEpub ile aynı biçimdedir; bölümler aynı yoldan saklanır ve çevrilir.
+import { balanceUnderscores, readUnderscores, withMarks } from './format.js';
 import { buildChapters } from './epub.js';
 
 const MAX_PARAGRAPH_CHARS = 3000; // satır sonu olmayan dosyalarda paragraf cümle sonlarından bölünür
@@ -99,6 +100,20 @@ function groupLines(lines, width) {
   return groups;
 }
 
+// Boş satırla ayrılmış bir kümenin bütün satırları bilerek kısa bitirilmişse şiirdir (ya da adres, liste)
+function markVerse(groups, width) {
+  if (!width) return groups;
+  const starts = groups.flatMap((g, i) => (g.afterBlank ? [i] : []));
+  const verse = new Map();
+  starts.forEach((start, n) => {
+    const end = starts[n + 1] ?? groups.length;
+    if (end - start < 2 || groups.slice(start, end).some((g) => g.length > 1)) return;
+    balanceUnderscores(groups.slice(start, end).map(([line]) => line))
+      .forEach((line, i, all) => verse.set(start + i, { line, verse: i === all.length - 1 ? 2 : 1 }));
+  });
+  return groups.map((g, i) => (verse.has(i) ? Object.assign([verse.get(i).line], { afterBlank: g.afterBlank, verse: verse.get(i).verse }) : g));
+}
+
 function splitParagraph(text) {
   if (text.length <= MAX_PARAGRAPH_CHARS) return [text];
   const parts = [''];
@@ -116,7 +131,7 @@ function splitParagraph(text) {
 function toItems(text) {
   const lines = text.replace(/^\uFEFF/, '').replace(/\r\n?|[\u2028\f\v]/g, '\n').replace(/[\0\u00ad\u200b]/g, '').split('\n');
   const width = wrapWidth(lines);
-  const groups = groupLines(lines, width);
+  const groups = markVerse(groupLines(lines, width), width);
   const items = [];
   for (let i = 0; i < groups.length; i++) {
     const group = groups[i];
@@ -140,7 +155,7 @@ function toItems(text) {
       i++;
       continue;
     }
-    for (const part of splitParagraph(group.reduce(joinLines))) items.push({ text: part, heading: null });
+    for (const part of splitParagraph(group.reduce(joinLines))) items.push({ text: part, heading: null, verse: group.verse });
   }
   return items;
 }
@@ -210,9 +225,11 @@ export function parseTxt(bytes, { fileName = '' } = {}) {
 
   const blocks = items.map((it) => {
     if (it.rule) return { type: 'hr' };
-    return it.heading ? { type: 'p', en: it.text, heading: true } : { type: 'p', en: it.text };
+    const { text: en, marks } = readUnderscores(it.text);
+    if (it.heading) return { type: 'p', en, heading: true };
+    return withMarks({ type: 'p', en, ...(it.verse ? { verse: it.verse } : {}) }, marks);
   });
-  const starts = items.flatMap((it, at) => (it.heading ? [{ title: it.text, at }] : []));
+  const starts = items.flatMap((it, at) => (it.heading ? [{ title: blocks[at].en, at }] : []));
   return {
     title,
     author: field('Author'),

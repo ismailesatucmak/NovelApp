@@ -29,8 +29,8 @@ function offsetIn(root, node, offset) {
   return range.toString().length;
 }
 
-// [start, end) aralığını <mark> ile sarar; aralık birden çok metin düğümüne yayılabilir
-function wrapRange(root, start, end, make) {
+// [start, end) aralığını make() ile üretilen elemanla sarar; aralık birden çok metin düğümüne yayılabilir
+export function wrapRange(root, start, end, make) {
   let pos = 0;
   for (const node of textNodes(root)) {
     const len = node.data.length;
@@ -52,21 +52,31 @@ function wrapRange(root, start, end, make) {
 export function createHighlights(ctx) {
   const { state } = ctx;
   const partsByPara = new WeakMap(); // paragraf → applyGlossary parçaları (ham↔ekran konum dönüşümü için)
+  let located = {};
   let pending = null;
   let pressed = null; // düğmeye basıldığı andaki seçim (uzun basışta seçim silinse de kullanılır)
   let editing = null; // { hl } ya da { draft }
   let color = 'yellow';
 
   // ---------- Çizim ----------
-  function decorate(para, bi, block, parts) {
+  // Açık bölümün vurguları, paragraftaki yerleriyle (bölüm ya da vurgular değişene kadar bir kez hesaplanır)
+  function locatedHighlights() {
+    const { chapter, highlights } = state;
+    if (located.chapter !== chapter || located.highlights !== highlights) {
+      const lang = state.prefs.targetLang;
+      const items = (highlights || []).filter((h) => h.chapterUrl === chapter?.url && ann.itemLang(h) === lang)
+        .map((hl) => ({ hl, at: ann.locateHighlight(chapter.blocks, hl) }));
+      located = { chapter, highlights, items: items.filter((x) => x.at) }; // bulunamayan sadece Defter'de kalır
+    }
+    return located.items;
+  }
+
+  function decorate(para, bi, parts) {
     partsByPara.set(para, parts);
-    const lang = state.prefs.targetLang;
-    const list = (state.highlights || []).filter((h) => h.chapterUrl === state.chapter?.url && h.bi === bi && ann.itemLang(h) === lang);
-    for (const hl of list) {
-      const anchor = ann.resolveAnchor(block.tr || block.en, hl);
-      if (!anchor) continue; // bölüm yeniden çevrildi ve alıntı bulunamadı: sadece Defter'de kalır
-      const start = ann.rawToRendered(parts, anchor.start, 'start');
-      const end = ann.rawToRendered(parts, anchor.end, 'end');
+    for (const { hl, at } of locatedHighlights()) {
+      if (at.bi !== bi) continue;
+      const start = ann.rawToRendered(parts, at.start, 'start');
+      const end = ann.rawToRendered(parts, at.end, 'end');
       wrapRange(para, start, end, () => {
         const mark = document.createElement('mark');
         mark.className = `hl hl-${hl.color}${hl.note ? ' has-note' : ''}`;

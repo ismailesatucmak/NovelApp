@@ -239,6 +239,12 @@ main { padding: 0 var(--side) 120px; }
   font: italic 400 calc(var(--read-size) * 0.8)/1.6 var(--font-body);
   color: var(--ink-soft); margin: -0.55em 0 1.3em; padding-left: 12px; border-left: 2px solid var(--rule);
 }
+.para-en em { font-style: normal; }
+/* Şiir satırları: sık dizilir; uzun satırın devamı içeriden başlar */
+:root .para.verse { margin: 0 0 0.15em; padding-inline-start: 2.6em; text-indent: -1.2em; text-align: start; hyphens: manual; }
+:root .para.verse-end { margin-bottom: 1.05em; }
+:root .para-en.verse { margin: 0 0 0.5em 1.4em; }
+:root .para-en.verse-end { margin-bottom: 1.3em; }
 .scene-break { border: 0; text-align: center; margin: 2.2em 0; color: var(--ink-faint); }
 .scene-break::before { content: '⁂'; font-size: 18px; }
 .reader img { display: block; max-width: 100%; height: auto; margin: 1.5em auto; border-radius: 6px; }

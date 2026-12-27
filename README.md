@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.4](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.4-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.5](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.5-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -69,7 +69,7 @@ Proje, web novel okuyucusundan genel bir okuma uygulamasına dönüşüyor.
 
 - [x] EPUB, otomatik yedek
 - [x] TXT, yer imi, "Birlikte aç"
-- [ ] İtalik, kalın ve şiir satırları
+- [x] İtalik, kalın ve şiir satırları
 - [ ] Açık kitaplıklar: Vikikaynak ve Project Gutenberg
 - [ ] Sesli okuma, sözlük, metin arama
 - [ ] Çizgi roman, manga (CBZ) ve PDF
@@ -126,6 +126,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 - **Çevrimdışı indirme:** bölüm listesinde "sonraki 10 bölümü … İndir ve çevir". Uygulama açık kalmalıdır.
 - **Sayfa sayfa okuma** ve **otomatik kaydırma** (sol alttaki ▶, sadece kaydırmalı modda).
 - **Yer imi:** okurken üstteki yer imi düğmesi bulunduğun yeri işaretler; tekrar basınca kaldırır.
+- **İtalik, kalın ve şiir:** şiirler satır satır, kıtalar ayrı gösterilir. Çeviride hangi sözcüğün vurgulu olduğu bilinemediği için italik yalnızca emin olunan yerde görünür (tamamı italik paragraf ya da cümle, aynen kalan adlar); hepsi özgün metinde görünür. Daha önce eklenmiş kitapta görmek için kitabı kaldırıp yeniden ekle.
 - **TXT kitaplar:** bölüm başlıkları ("Bölüm 3", "Chapter IV") kendiliğinden bulunur; başlık yoksa metin eşit parçalara ayrılır.
 - **Defter, Kelimeler, İstatistik** sekmeleri: vurgular, notlar ve yer imleri, tekrar kartlı kelime defteri, günlük okuma süresi ve seri.
 - **Raflar:** Okuyorum, Okuyacağım, Beklemede, Bitti.
@@ -149,6 +150,7 @@ DeepL sadece telefon uygulamasında vardır.
   - `engines.js`: yedek zinciri. `translator.js` Google'ı, `deepl.js` DeepL'i yönetir.
   - `autobackup.js` otomatik yedeği yönetir (`DATA/yedek` ve isteğe bağlı `Belgeler/NovelCeviri`). Android'in bulut yedeğine sadece `yedek` klasörü girer.
   - `epub.js` EPUB'ı, `txt.js` düz metni bölümlere ayırır; `books.js` kitaplığa ekler. `book-file.js` kitabı EPUB dosyasına çevirir, `save-file.js` telefona kaydeder. `open-with.js` Android'in "Birlikte aç" menüsünden gelen dosyayı okur. Kitabın içindeki kod ve stil hiç kullanılmaz.
+  - `format.js` kitaptaki italik, kalın ve şiir bilgisini tutar ve çevirideki yerini bulur.
   - `glossary.js` sözlüğü eşleştirir, `novels.js` bölüm listesini, yeni bölüm kontrolünü ve toplu indirmeyi yapar.
   - `network.js` internet bağlantısı olup olmadığını söyler.
 - Arayüz modülleri `public/ui/` içinde:

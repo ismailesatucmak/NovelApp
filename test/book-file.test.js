@@ -77,3 +77,21 @@ test('kendiliğinden indirme açıkça seçilmedikçe kapalıdır', () => {
   assert.equal(sanitizePrefs({ autoDownload: 'evet' }).autoDownload, false);
   assert.equal(sanitizePrefs({ autoDownload: true }).autoDownload, true);
 });
+
+test('italik, kalın ve şiir satırları indirilen dosyada korunur (iç kayıt olmadan da)', () => {
+  const blocks = [
+    { type: 'p', en: 'Bir <iki> üç', marks: [[4, 9, 'i'], [0, 9, 'b']] },
+    { type: 'p', en: 'satır', verse: 1 },
+    { type: 'p', en: 'son', verse: 2, marks: [[0, 3, 'i']] },
+  ];
+  const bytes = createBookFile(ID, { ...book, chapters: [{ title: 'Bir', blocks }] });
+  assert.deepEqual(parseEpub(bytes, { parse }).chapters[0].blocks, blocks);
+  const files = unzipSync(bytes);
+  delete files[OWN_FILE];
+  const plain = parseEpub(zipSync(files), { parse }).chapters[0].blocks;
+  assert.deepEqual(plain.map((b) => [b.en, b.verse]), [['Bir <iki> üç', undefined], ['satır', 1], ['son', 2]]);
+  assert.deepEqual(plain[2].marks, [[0, 3, 'i']]);
+  // Bozuk biçim metni düşürmez
+  const own = { format: 1, id: ID, title: 'x', chapters: [{ title: 'a', blocks: [{ type: 'p', en: 'm', verse: 7, marks: [[0, 99, 'i']] }] }] };
+  assert.deepEqual(readOwnRecord(JSON.stringify(own)).chapters[0].blocks, [{ type: 'p', en: 'm' }]);
+});
