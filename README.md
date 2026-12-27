@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.5](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.5-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.6](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.6-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -21,11 +21,12 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 ## Ne yapar?
 
 - **EPUB ve TXT kitaplarını açar.** Uygulamadan seçebilir ya da dosya yöneticisinde kitaba dokunup "Novel Çeviri" ile açabilirsin. Kitap başka dildeyse açtığın bölümü çevirir, zaten senin dilindeyse olduğu gibi gösterir.
+- **Ücretsiz kitap bulur.** Kitaplık'tan Vikikaynak'ta (Türkçe) ve Project Gutenberg'de (çoğu İngilizce) arar; **İndir**'e basınca kitaplığına ekler.
 - **Çeviriyi sana göre düzeltir.** Beğenmediğin bir kelimeyi bir kez değiştirirsin; düzeltme sözlüğüne girer ve **bütün bölümlere** uygulanır.
 - **Aslını yanında tutar.** Bir paragrafa dokununca özgün metni altında açılır.
 - **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, yer imi, vurgu ve notlar, kelime defteri, istatistik, raflar.
 - **Kendiliğinden indirmez.** Bölüm ve kitap dosyaları sadece sen isteyince iner; sıradaki bölümü önceden hazırlamasını Ayarlar'dan açabilirsin.
-- **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider.
+- **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider. Kitap ararken yazdığın kelimeler sadece seçtiğin siteye gider.
 
 <details>
 <summary><b>In English</b></summary>
@@ -41,7 +42,7 @@ Novel Çeviri is a serverless Android reader that machine-translates EPUB and pl
 3. Listeden bir bölüme dokun. İlk açılışta çevrilir, sonra internetsiz de açılır.
 4. Bir kelimeyi basılı tut → **Değiştir** ile çeviriyi düzelt.
 
-Denemek için telifi dolmuş kitaplar: [Project Gutenberg](https://www.gutenberg.org/) ve [Standard Ebooks](https://standardebooks.org/) (İngilizce, ücretsiz EPUB).
+Dosyan yoksa **Kitaplık → Ücretsiz kitap bul** bölümünden arayabilirsin. Başka bir kaynak: [Standard Ebooks](https://standardebooks.org/) (İngilizce, ücretsiz EPUB).
 Kopya korumalı (DRM) kitaplar açılmaz.
 
 ## Kurulum (Android 7 ve üstü)
@@ -70,7 +71,7 @@ Proje, web novel okuyucusundan genel bir okuma uygulamasına dönüşüyor.
 - [x] EPUB, otomatik yedek
 - [x] TXT, yer imi, "Birlikte aç"
 - [x] İtalik, kalın ve şiir satırları
-- [ ] Açık kitaplıklar: Vikikaynak ve Project Gutenberg
+- [x] Açık kitaplıklar: Vikikaynak ve Project Gutenberg
 - [ ] Sesli okuma, sözlük, metin arama
 - [ ] Çizgi roman, manga (CBZ) ve PDF
 
@@ -127,6 +128,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 - **Sayfa sayfa okuma** ve **otomatik kaydırma** (sol alttaki ▶, sadece kaydırmalı modda).
 - **Yer imi:** okurken üstteki yer imi düğmesi bulunduğun yeri işaretler; tekrar basınca kaldırır.
 - **İtalik, kalın ve şiir:** şiirler satır satır, kıtalar ayrı gösterilir. Çeviride hangi sözcüğün vurgulu olduğu bilinemediği için italik yalnızca emin olunan yerde görünür (tamamı italik paragraf ya da cümle, aynen kalan adlar); hepsi özgün metinde görünür. Daha önce eklenmiş kitapta görmek için kitabı kaldırıp yeniden ekle.
+- **Ücretsiz kitap bul:** Vikikaynak'ta uzun eserler alt sayfalardan toplanıp tek kitap yapılır (*Nutuk* yaklaşık bir dakika sürer); geri tuşu vazgeçer. Vikikaynak'taki resimler alınmaz ve bazı eserler sitede eksiktir. Gutenberg'in telif bilgisi ABD'ye göredir; Türkiye'de durum farklı olabilir.
 - **TXT kitaplar:** bölüm başlıkları ("Bölüm 3", "Chapter IV") kendiliğinden bulunur; başlık yoksa metin eşit parçalara ayrılır.
 - **Defter, Kelimeler, İstatistik** sekmeleri: vurgular, notlar ve yer imleri, tekrar kartlı kelime defteri, günlük okuma süresi ve seri.
 - **Raflar:** Okuyorum, Okuyacağım, Beklemede, Bitti.
@@ -150,6 +152,7 @@ DeepL sadece telefon uygulamasında vardır.
   - `engines.js`: yedek zinciri. `translator.js` Google'ı, `deepl.js` DeepL'i yönetir.
   - `autobackup.js` otomatik yedeği yönetir (`DATA/yedek` ve isteğe bağlı `Belgeler/NovelCeviri`). Android'in bulut yedeğine sadece `yedek` klasörü girer.
   - `epub.js` EPUB'ı, `txt.js` düz metni bölümlere ayırır; `books.js` kitaplığa ekler. `book-file.js` kitabı EPUB dosyasına çevirir, `save-file.js` telefona kaydeder. `open-with.js` Android'in "Birlikte aç" menüsünden gelen dosyayı okur. Kitabın içindeki kod ve stil hiç kullanılmaz.
+  - `wikisource.js` ve `gutenberg.js` açık kitaplıklarda arar ve indirir. İki site de iletişim adresi istediği için isteklerde bu deponun adresi gönderilir (`http.js`).
   - `format.js` kitaptaki italik, kalın ve şiir bilgisini tutar ve çevirideki yerini bulur.
   - `glossary.js` sözlüğü eşleştirir, `novels.js` bölüm listesini, yeni bölüm kontrolünü ve toplu indirmeyi yapar.
   - `network.js` internet bağlantısı olup olmadığını söyler.

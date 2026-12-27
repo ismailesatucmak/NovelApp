@@ -109,7 +109,7 @@ function lineBlocks(lines, { heading, poem }) {
 }
 
 // Sayfayı sırayla gezip blok üretir; id → blok numarası (içindekiler sayfa içindeki bir yeri gösterebilir)
-export function pageToBlocks(doc, resolveImage) {
+export function pageToBlocks(doc, resolveImage, body = byName(doc, 'body')[0]) {
   const blocks = [];
   const anchors = new Map();
   let runs = []; // [{ text, i, b } | { br: true }]
@@ -156,7 +156,6 @@ export function pageToBlocks(doc, resolveImage) {
     }
   };
   const start = { heading: false, i: false, b: false, poem: false };
-  const body = byName(doc, 'body')[0];
   if (body) walk(body, start);
   flush(start);
   return { blocks: closeStanzas(blocks), anchors };

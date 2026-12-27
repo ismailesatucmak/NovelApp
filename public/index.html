@@ -54,6 +54,18 @@
           <input type="file" id="bookFile" accept=".epub,.txt,application/epub+zip,text/plain,application/octet-stream" hidden />
         </div>
         <p class="form-note">Dosya yöneticisinde ya da WhatsApp'ta bir kitaba dokunup “Novel Çeviri” ile de açabilirsin. Kitap telefonunda kalır. Başka dildeyse açtığın bölüm seçtiğin dile çevrilir; zaten o dildeyse olduğu gibi okunur.</p>
+        <section id="discover" hidden>
+          <h2 class="section-label">Ücretsiz kitap bul</h2>
+          <div class="shelf-chips" id="discoverSources" role="radiogroup" aria-label="Kitap kaynağı"></div>
+          <form id="discoverForm" class="url-form">
+            <input id="discoverInput" type="search" enterkeyhint="search" required maxlength="200" placeholder="Eser ya da yazar adı" autocomplete="off" aria-label="Eser ya da yazar adı" />
+            <button type="submit" class="btn btn-primary">Ara</button>
+          </form>
+          <p class="form-note" id="discoverNote"></p>
+          <p class="discover-status" id="discoverStatus" role="status" hidden></p>
+          <ul class="discover-list" id="discoverList"></ul>
+          <button type="button" class="btn btn-ghost" id="discoverMore" hidden>Daha fazla göster</button>
+        </section>
         <h2 class="section-label">Yeni novel ya da bölüm aç</h2>
         <form id="urlForm" class="url-form">
           <input id="urlInput" type="url" inputmode="url" required placeholder="https://re-library.com/translations/…" autocomplete="off" aria-label="Novel ya da bölüm bağlantısı" />

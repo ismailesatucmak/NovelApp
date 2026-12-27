@@ -131,7 +131,7 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] Sitelere dürüst uygulama kimliği (`NovelCeviri/1.1`).
 - [x] Re:Library'ye izin e-postası gönderildi (2026-12-27); yanıt bekleniyor. Yanıt gelene kadar bu kaynağa yeni özellik eklenmez.
 
-### Aşama 1 — Kendi kitapların (sürüyor)
+### Aşama 1 — Kendi kitapların ✅
 
 - [x] EPUB denemesi: *Savaş ve Barış* (369 bölüm) emülatörde ~3 sn'de ekleniyor.
 - [x] **Karar:** foliate-js yerine kendi ayrıştırıcımız (`epub.js` + fflate). foliate-js kitabı ayrı çerçevede çiziyor; çeviri, sözlük, vurgu, kaldığın yer ve sayfa modu kitaplar için yeniden yazılacaktı. Kitabın bölümleri web novel'larla aynı biçime çevrilir; kitaptaki kod ve stil hiç kullanılmaz. Bedeli: kitabın özel sayfa düzeni (tablo, süslemeler) görünmez.
@@ -145,6 +145,15 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] İtalik/kalın yazı ve şiir satırları (v1.5): paragrafta `marks` (konumlar) ve `verse` (satır / kıta sonu); metin düz kaldığı için çeviriler geçerli kalır.
   - **Karar:** çeviride sadece emin olunan vurgu gösterilir (tamamı italik paragraf/cümle, aynen kalan ad). Çeviri motoruna etiket gönderilmez. Kitabın CSS dosyası okunmaz; etiket, satır içi stil ve `italic`/`bold`/`poem` gibi sınıf adları yeter.
   - Eski kitaplar yeniden eklenince görünür. Şiirler satırlara bölündüğü için blok sırası kayar: vurgular alıntıdan yeniden bulunur; yer imi ve kaldığın yer şiirli bölümde birkaç satır kayabilir.
+
+### Aşama 2 — Açık kitaplıklar
+
+- [x] Vikikaynak ve Project Gutenberg'de arama ve indirme (v1.6). Arama da indirme de sadece dokununca yapılır; sonuçlarda kapak resmi istenmez.
+  - **Karar:** Gutenberg için yeni OPDS 2 (JSON) kataloğu kullanılır; eski XML yayını 2027'de kapanacak. Yeni katalog henüz "deneme" sayılıyor, değişirse `gutenberg.js` uyarlanır.
+  - **Karar:** Vikikaynak'ın EPUB aracı (WS Export) otomatik istekleri istemiyor; metin MediaWiki API'den alınır. Alt sayfalar 20'şer 20'şer tek istekte birleştirilir; içindekiler sayfaları tek tek alınır (göreli bağlantılar toplu istekte bozuluyor).
+  - **Karar (kullanıcı, 2026-12-27):** iki sitenin istediği iletişim adresi olarak GitHub sayfası gönderilir; Re:Library ve çeviri isteklerine eklenmez.
+  - Kitabın kimliği kaynaktaki adından üretilir: sitedeki metin yenilense de notlar ve kaldığın yer korunur.
+- [ ] İsteğe bağlı: İngilizce Vikikaynak, başka OPDS kitaplıkları (unglue.it).
 
 ---
 

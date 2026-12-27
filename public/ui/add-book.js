@@ -1,21 +1,27 @@
-// Kitap dosyası ekleme: hem kitaplıktaki dosya seçme düğmesi hem de telefonun "Birlikte aç" menüsü buradan geçer.
-import { importBook } from '../lib/books.js';
+// Kitap ekleme: dosya seçme düğmesi, telefonun "Birlikte aç" menüsü ve açık kitaplıklar buradan geçer.
 
-// deps: { prepare(), setStatus, openToc(url), goLibrary(), onAdded(), toast }
-export function createBookAdder({ prepare, setStatus, openToc, goLibrary, onAdded, toast }) {
-  // getFile: dosyayı (File) döndüren işlev; okuma hatası da burada bildirilir
-  return async function addBook(getFile) {
-    prepare();
-    setStatus('Kitap ekleniyor…');
+// deps: { prepare() → beklemenin numarası, setStatus, isWaiting(numara): bekleme ekranı hâlâ açık mı, onWaiting(sürüyor mu), openToc(url), goLibrary(), onAdded(), toast }
+export function createBookAdder({ prepare, setStatus, isWaiting, onWaiting, openToc, goLibrary, onAdded, toast }) {
+  // add({ isCancelled, onProgress }): kitabı ekleyip { url, title, … } döndürür; vazgeçildiyse null
+  return async function addBook(add, message = 'Kitap ekleniyor…') {
+    const waiting = prepare();
+    setStatus(message);
+    onWaiting(true);
+    // Kullanıcı beklerken geri tuşuyla başka ekrana geçtiyse vazgeçmiş sayılır
+    const isCancelled = () => !isWaiting(waiting);
+    const onProgress = (part) => { if (!isCancelled()) setStatus(`${message} %${Math.round(part * 100)} (vazgeçmek için geri tuşuna bas)`); };
     try {
-      const book = await importBook(await getFile());
+      const book = await add({ isCancelled, onProgress });
+      if (!book) return toast('İndirmeden vazgeçildi');
       toast(book.existed ? `“${book.title}” zaten kitaplığında` : `“${book.title}” eklendi: ${book.chapterCount} bölüm`);
-      await openToc(book.url);
+      if (!isCancelled()) await openToc(book.url);
       if (!book.existed) onAdded();
     } catch (err) {
       console.warn(`[kitap] ${err.stack || err.message}`);
-      await goLibrary();
+      if (!isCancelled()) await goLibrary();
       toast(err.isUserError ? err.message : 'Kitap eklenemedi; dosya bozuk olabilir.');
+    } finally {
+      onWaiting(false);
     }
   };
 }

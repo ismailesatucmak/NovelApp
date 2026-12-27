@@ -81,8 +81,21 @@ async function findExisting(url) {
   return { url, title: known.title, chapterCount: known.knownUrls.length, existed: true };
 }
 
+// Açık kitaplıktaki eserin kimliği adından üretilir: sitedeki dosya yenilense de notlar ve kaldığın yer korunur
+const sourceId = (key) => fingerprint(new TextEncoder().encode(key));
+
+// Açık kitaplıktan indirip ekler. Zaten kitaplıktaysa hiç indirilmez. Kullanıcı vazgeçtiyse null.
+export async function importFromSource(item, download, options = {}) {
+  const id = await sourceId(item.key);
+  const existing = await findExisting(bookUrl(id));
+  if (existing) return existing;
+  const result = await download(item, options);
+  if (!result || options.isCancelled?.()) return null;
+  return result.file ? importBook(result.file, { id }) : storeBook(id, result.book);
+}
+
 // Dosyayı kitaplığa ekler → { url, title, chapterCount, existed }
-export async function importBook(file) {
+export async function importBook(file, { id: givenId = null } = {}) {
   if (file.size > MAX_FILE_BYTES) throw userError('Dosya çok büyük (en fazla 300 MB).');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const fileId = await fingerprint(bytes);
@@ -90,10 +103,14 @@ export async function importBook(file) {
   if (existing) return existing;
   const book = await parseBook(bytes, file.name);
   // Bu uygulamadan indirilmiş dosya eski kimliğiyle döner: kaldığın yer ve notlar yerini bulur
-  const id = book.id || fileId;
-  const url = bookUrl(id);
-  const same = book.id ? await findExisting(url) : null;
+  const id = book.id || givenId || fileId;
+  const same = book.id ? await findExisting(bookUrl(id)) : null;
   if (same) return same;
+  return storeBook(id, book);
+}
+
+async function storeBook(id, book) {
+  const url = bookUrl(id);
   const { novel, chapters, info } = bookRecords(id, book, { cover: await coverDataUrl(book.cover) });
   await db.putMany('kv', Array.from(book.images, ([path, img]) => [`${IMAGE_PREFIX}${url}${path}`, new Blob([img.bytes], { type: img.type })]));
   await db.putMany('chapters', chapters);

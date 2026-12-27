@@ -6,7 +6,7 @@ import { setTargetLang, countWordsFor, htmlLang } from './lib/i18n.js';
 import { setKeepAwake } from './lib/wake.js';
 import { saveBackupFile, readBackupFile, backupFileName } from './lib/backup.js';
 import * as novels from './lib/novels.js';
-import { withBookImages } from './lib/books.js';
+import { importBook, withBookImages } from './lib/books.js';
 import { isBookUrl } from './lib/parser.js';
 import * as ann from './lib/annotations.js';
 import { marksFor } from './lib/format.js';
@@ -21,6 +21,7 @@ import { createHighlights, wrapRange } from './ui/highlights.js';
 import { createNotebook } from './ui/notebook.js';
 import { createBookmarks } from './ui/bookmarks.js';
 import { createBookAdder } from './ui/add-book.js';
+import { createDiscover } from './ui/discover.js';
 import { createFallbackNotice } from './ui/engine-notice.js';
 import { createVocab } from './ui/vocab.js';
 import { createStatsView } from './ui/stats.js';
@@ -519,22 +520,29 @@ const setup = createSetup({
 novels.onDownloadChange((job) => setKeepAwake(Boolean(job && !job.finished), 'download'));
 
 // Kitap eklenirken önceki iş kesilir: yüklenen bölüm iptal edilir, açık ayarlar ve pencereler kapanır (ilk kurulum hariç)
+let bookWaiting = null; // kitap eklenirken beklenen işin numarası
+const isBookWaiting = (token) => token !== null && token === loadToken && !$('#status').hidden;
 const addBook = createBookAdder({
   prepare: () => {
-    loadToken++;
+    const token = ++loadToken;
     autoScroll?.stop();
     glossaryUi.togglePanel(false);
     settingsPanel?.setOpen(false);
-    if (setup.isOpen()) return;
-    for (const dialog of $$('dialog[open]')) dialog.close();
+    if (!setup.isOpen()) for (const dialog of $$('dialog[open]')) dialog.close();
+    bookWaiting = token;
+    return token;
   },
   setStatus,
   openToc: (url) => toc.open(url),
+  isWaiting: isBookWaiting,
+  onWaiting: (on) => setKeepAwake(on, 'book'), // uzun eserler bir dakika sürebilir; ekran kapanıp yarıda kesmesin
   goLibrary: () => renderHome('library'),
   // Uygulama büyük bir yazma sırasında kapanırsa WebView veritabanını silebiliyor: kitaplık hemen yedeklensin
   onAdded: () => autoBackup({ force: true }),
   toast,
 });
+
+createDiscover({ addBook });
 
 // ---------- Olaylar ----------
 let settingsPanel = null;
@@ -564,7 +572,7 @@ function bindEvents() {
   $('#bookFile').addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (file) addBook(() => file);
+    if (file) addBook(() => importBook(file));
   });
   $('#homeBtn').addEventListener('click', goHome);
   for (const btn of $$('.home-tabs [data-tab]')) btn.addEventListener('click', () => renderHome(btn.dataset.tab, { push: true }));
@@ -715,6 +723,11 @@ function bindEvents() {
         dialog.close();
         return true;
       }
+      // Kitap inerken geri tuşu vazgeçmektir: aramanın bulunduğu Kitaplık'a dönülür
+      if (isBookWaiting(bookWaiting)) {
+        renderHome('library');
+        return true;
+      }
       if (settings.isOpen()) {
         closeSettings();
         return true;
@@ -828,7 +841,7 @@ async function init() {
   });
   // Karşılama: sadece ilk açılışta, kitaplık boşken ve bir bağlantıyla açılmadıysa
   if (!onboardingDone && !deepLink && (await backend.getLibrary().catch(() => [])).length === 0) setup.open();
-  listenOpenedFiles(addBook);
+  listenOpenedFiles((getFile) => addBook(async () => importBook(await getFile())));
 }
 
 init();

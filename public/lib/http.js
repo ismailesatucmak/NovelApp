@@ -3,7 +3,9 @@
 // - Bilgisayarda tarayıcıda: Re:Library CORS izni vermediği için yerel sunucunun /proxy uç noktasını kullanır.
 
 // Siteler uygulamayı tanıyabilsin: tarayıcı gibi davranılmaz
-const USER_AGENT = 'NovelCeviri/1.5 (personal Android reader)';
+const USER_AGENT = 'NovelCeviri/1.6 (personal Android reader)';
+// Açık kitaplıklar iletişim adresi de ister; Gutenberg adressiz uygulamayı engeller (kullanıcı onayladı, 2026-12-27)
+const LIBRARY_AGENT = 'NovelCeviri/1.6 (+https://github.com/ismailesatucmak/NovelApp)';
 const TIMEOUT_MS = 20000;
 
 const nativeHttp = () => {
@@ -33,6 +35,44 @@ export async function fetchPage(url) {
     throw new Error(msg || `Sayfa alınamadı (HTTP ${res.status}).`);
   }
   return res.text();
+}
+
+const userError = (message) => Object.assign(new Error(message), { isUserError: true });
+
+// Açık kitaplıklara (Gutenberg, Vikikaynak) istek; sadece kullanıcı arama ya da indirme düğmesine basınca çağrılır
+async function libraryRequest(url, responseType) {
+  const http = nativeHttp();
+  if (!http) throw userError('Kitap arama sadece telefon uygulamasında çalışır.');
+  let res;
+  try {
+    res = await http.request({
+      url, method: 'GET', headers: { 'User-Agent': LIBRARY_AGENT }, responseType, connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS * 3,
+    });
+  } catch (err) {
+    console.warn(`[kitaplık] ${url}: ${err.message}`);
+    throw userError('Siteye ulaşılamadı. İnternet bağlantını kontrol et.');
+  }
+  if (res.status === 429 || res.status === 403) throw userError('Site şu an daha fazla istek kabul etmiyor. Biraz sonra yeniden dene.');
+  if (res.status < 200 || res.status >= 300) throw userError(`Site yanıt vermedi (HTTP ${res.status}). Biraz sonra yeniden dene.`);
+  return res.data;
+}
+
+export async function fetchJson(url) {
+  const data = await libraryRequest(url, 'text');
+  if (typeof data !== 'string') return data;
+  try {
+    return JSON.parse(data);
+  } catch {
+    throw userError('Site beklenmeyen bir yanıt verdi. Biraz sonra yeniden dene.');
+  }
+}
+
+// Dosya köprüden base64 olarak gelir
+export async function fetchBytes(url) {
+  const binary = atob(String(await libraryRequest(url, 'arraybuffer')).replace(/\s+/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }
 
 // API istekleri (DeepL) için genel yerel HTTP: yanıt durum koduyla döner, hata kodunda fırlatmaz.
