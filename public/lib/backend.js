@@ -242,6 +242,13 @@ export async function isChapterSaved(url, lang = getTargetLang()) {
   return Boolean(record && viewFor(record, lang));
 }
 
+// Sesli okuma sonraki bölüme ancak bölüm hazırsa geçer: kendiliğinden indirme ya da çeviri başlamaz
+export async function isChapterReady(url, lang = getTargetLang()) {
+  if (autoDownload) return true;
+  const record = await readRecord(normalizeChapterUrl(url));
+  return Boolean(record && (sameLanguage(record.sourceLang, lang) || viewFor(record, lang)));
+}
+
 async function nextFromToc(novelUrl, url) {
   if (!novelUrl) return null;
   const info = await db.getValue(`novel:${novelUrl}`, null);

@@ -5,6 +5,7 @@ import * as ann from '../lib/annotations.js';
 const $ = (sel) => document.querySelector(sel);
 const MAX_SELECTION = 200;
 const MAX_HIGHLIGHT = 1000;
+const MAX_LOOKUP_WORDS = 4;
 const EDGE_CHAR = /[\s"“”'‘’.,;:!?…()「」『』-]/; // seçimin başından/sonundan atılan karakterler
 
 // Paragraf içindeki metin düğümleri (vurgu ve sözlük işaretlerinin içindekiler dahil)
@@ -48,7 +49,7 @@ export function wrapRange(root, start, end, make) {
   }
 }
 
-// ctx: { state, toast, rerenderChapter, openGlossary, stopAutoScroll, onVocabChanged }
+// ctx: { state, toast, rerenderChapter, openGlossary, lookUp, readFrom, stopAutoScroll, onVocabChanged }
 export function createHighlights(ctx) {
   const { state } = ctx;
   const partsByPara = new WeakMap(); // paragraf → applyGlossary parçaları (ham↔ekran konum dönüşümü için)
@@ -93,7 +94,12 @@ export function createHighlights(ctx) {
     const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
     const para = startEl?.closest('#reader .para[data-bi]');
     const text = sel.toString().replace(/\s+/g, ' ').trim();
-    if (!para) return { text, bi: null }; // başlık vb.: sadece sözlük işlemi
+    if (!para) {
+      const original = startEl?.closest('#reader .para-en[data-of]'); // paragrafın aslı: anlamına bakılabilir
+      if (!original) return { text, bi: null }; // başlık vb.
+      const at = offsetIn(original, range.startContainer, range.startOffset);
+      return { text, bi: null, originalOf: Number(original.dataset.of), sentence: ann.sentenceAround(original.textContent, at, at + text.length) };
+    }
     const bi = Number(para.dataset.bi);
     const block = state.chapter.blocks[bi];
     const parts = partsByPara.get(para) || [{ text: para.textContent }];
@@ -112,6 +118,7 @@ export function createHighlights(ctx) {
     return {
       text: rendered.slice(rStart, rEnd),
       bi,
+      rStart,
       start,
       end,
       quote: raw.slice(start, end),
@@ -127,7 +134,7 @@ export function createHighlights(ctx) {
   }
 
   function onSelectionChange() {
-    if ($('#termDialog').open || $('#hlDialog').open) return;
+    if ($('#termDialog').open || $('#hlDialog').open || $('#dicDialog').open) return;
     const sel = document.getSelection();
     const raw = sel ? sel.toString().trim() : '';
     const inReader = sel && sel.rangeCount > 0 && $('#reader').contains(sel.getRangeAt(0).commonAncestorContainer);
@@ -143,6 +150,10 @@ export function createHighlights(ctx) {
     bar.querySelector('[data-act="note"]').disabled = !inPara || captured.text.length > MAX_HIGHLIGHT;
     bar.querySelector('[data-act="vocab"]').disabled = !inPara || tooLong;
     bar.querySelector('[data-act="glossary"]').disabled = tooLong;
+    bar.querySelector('[data-act="meaning"]').disabled = !ann.isLookupText(captured.text, MAX_LOOKUP_WORDS);
+    const listen = bar.querySelector('[data-act="listen"]');
+    listen.hidden = !ctx.canRead;
+    listen.disabled = !inPara;
     bar.hidden = false;
   }
 
@@ -165,7 +176,7 @@ export function createHighlights(ctx) {
     hideBar();
     document.getSelection()?.removeAllRanges();
     if (!p) return;
-    if (p.clamped && action !== 'glossary') ctx.toast('Seçim paragrafın sonunda kesildi (vurgu tek paragrafta olur)');
+    if (p.clamped && ['highlight', 'note', 'vocab'].includes(action)) ctx.toast('Seçim paragrafın sonunda kesildi (vurgu tek paragrafta olur)');
     try {
       if (action === 'highlight') {
         await ann.saveHighlight({ ...chapterFields(), bi: p.bi, start: p.start, end: p.end, quote: p.quote, color });
@@ -177,6 +188,11 @@ export function createHighlights(ctx) {
         await ann.saveVocab({ ...chapterFields(), term: p.text, sentenceTr: p.sentence, paragraphEn: p.paragraphEn, bi: p.bi });
         ctx.onVocabChanged();
         ctx.toast(`“${p.text}” kelime defterine eklendi`);
+      } else if (action === 'meaning') {
+        const context = { ...chapterFields(), sentenceTr: p.sentence || '', paragraphEn: p.paragraphEn || '', bi: p.bi ?? p.originalOf ?? null };
+        ctx.lookUp({ text: p.text, isOriginal: p.originalOf !== undefined, context });
+      } else if (action === 'listen') {
+        ctx.readFrom(p.bi, p.rStart);
       } else if (action === 'glossary') {
         const context = p.bi === null ? null : { ...chapterFields(), sentenceTr: p.sentence, paragraphEn: p.paragraphEn, bi: p.bi };
         ctx.openGlossary({ from: p.text, context });

@@ -287,10 +287,10 @@ main { padding: 0 var(--side) 120px; }
 .selection-text { flex: 1; min-width: 0; font: italic 15px var(--font-read); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 12px); } }
 
-/* Seçim çubuğu eylemleri (telefonda iki satır: seçilen metin + 4 düğme) */
+/* Seçim çubuğu eylemleri (seçilen metin + 3'erli iki satır düğme) */
 .selection-bar { flex-wrap: wrap; padding: 10px; gap: 8px; }
 .selection-bar .selection-text { flex-basis: 100%; padding: 0 6px; }
-.sel-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+.sel-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
 .sel-actions button {
   display: grid; justify-items: center; gap: 4px; padding: 8px 2px; border-radius: 10px; border: 0; cursor: pointer;
   background: color-mix(in srgb, var(--paper) 14%, transparent); color: var(--paper); font: 700 12px var(--font-ui);
@@ -711,7 +711,41 @@ body.paged .chapter-title { break-after: avoid; }
 .as-speed { display: none; align-items: center; gap: 2px; }
 .autoscroll.is-running .as-speed { display: flex; }
 .as-speed output { min-width: 78px; text-align: center; font: 600 12px var(--font-ui); color: var(--ink-soft); }
-#selectionBar:not([hidden]) ~ .autoscroll { opacity: 0; pointer-events: none; }
+#selectionBar:not([hidden]) ~ :is(.autoscroll, .read-aloud) { opacity: 0; pointer-events: none; }
+
+/* Sesli okuma: otomatik kaydırmanın sağında; okurken bütün sol alt köşeyi kullanır */
+.read-aloud {
+  position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 9;
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--paper-raised) 92%, transparent); border: 1px solid var(--rule);
+  backdrop-filter: blur(8px); box-shadow: var(--shadow);
+}
+.read-aloud .as-btn { display: inline-grid; place-items: center; padding: 0; }
+.read-aloud:not(.is-open):has(~ .autoscroll:not([hidden])) { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
+.read-aloud:not(.is-open):has(~ .autoscroll.is-running) { display: none; }
+.read-aloud.is-open ~ .autoscroll { display: none; }
+.read-aloud:not(.is-open) :is(.ra-extra, .ra-play, .ra-pause), .read-aloud.is-open .ra-speaker,
+.read-aloud .is-playing .ra-play, .read-aloud.is-open .as-btn:not(.is-playing) .ra-pause { display: none; }
+.read-aloud .as-step { font-size: 20px; }
+.read-aloud .ra-rate { width: auto; min-width: 52px; font-size: 13px; }
+.read-aloud #readAloudStop { font-size: 14px; }
+::highlight(read-aloud) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+
+/* Kelimenin anlamı */
+.dic-dialog { max-height: min(640px, calc(100dvh - 48px)); }
+.dic-search { display: flex; gap: 8px; }
+.dic-search input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--rule);
+  background: var(--paper); color: var(--ink); font: 600 18px var(--font-read);
+}
+.dic-body { min-height: 96px; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; outline: none; }
+.dic-body p { margin: 0 0 10px; }
+.dic-translation { font: 600 22px/1.3 var(--font-read); }
+.dic-pos { margin: 12px 0 4px; font: 700 12px var(--font-ui); color: var(--accent); }
+.dic-section { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font: 700 13px var(--font-ui); color: var(--ink-soft); }
+.dic-items { margin: 0; padding-inline-start: 1.4em; font: 400 16px/1.5 var(--font-body); }
+.dic-items li { margin-bottom: 4px; }
+#dicSource a { color: var(--accent); }
 
 /* Ayarlar: tam sayfa. Kendi içinde kayar; açıkken arkadaki sayfa kaymaz (kaydırma zinciri kesilir). */
 .tool-gear { display: inline-grid; place-items: center; padding: 0 9px; }

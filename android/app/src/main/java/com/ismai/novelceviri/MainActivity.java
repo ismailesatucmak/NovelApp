@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         if (isRelaunch && intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
             setIntent(new Intent(Intent.ACTION_MAIN));
         }
+        registerPlugin(ReadAloudPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

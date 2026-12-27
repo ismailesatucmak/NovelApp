@@ -32,7 +32,7 @@ Zorluk mevcut koda göre tahmin edildi: **Kolay** birkaç saat, **Orta** yaklaş
   Google'ın istek sınırı yüzünden yavaş ve sıralı yapılmalı. _Orta_ · Kaynak: LNReader, Kindle
 - [x] **O4. Novel'a özel sözlük**: Her novel'ın kendi isim/terim sözlüğü olur; genel sözlük de durmaya devam eder.
   _Orta_ · Kaynak: Moon+ Reader (isim değiştirme)
-- [ ] **O5. Sesli okuma (Türkçe)**: Android'in kendi Türkçe sesiyle bölüm okunur; okunan paragraf vurgulanır.
+- [x] **O5. Sesli okuma (Türkçe)** (v1.7): Android'in kendi Türkçe sesiyle bölüm okunur; okunan paragraf vurgulanır.
   _Orta_ · Kaynak: Moon+ Reader, LNReader, Play Books
 - [x] **O6. Kapak resmi ve özet**: Novel'ın içindekiler sayfasından kapak ve kısa özet çekilir. _Orta_ · Kaynak: LNReader
 - [x] **O7. Sayfalı okuma modu**: Kaydırma yerine sayfa çevirme; ekranın sağına/soluna dokununca sayfa değişir.

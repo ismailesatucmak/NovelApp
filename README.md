@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.6](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.6-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.7](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.7-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -25,13 +25,15 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 - **Çeviriyi sana göre düzeltir.** Beğenmediğin bir kelimeyi bir kez değiştirirsin; düzeltme sözlüğüne girer ve **bütün bölümlere** uygulanır.
 - **Aslını yanında tutar.** Bir paragrafa dokununca özgün metni altında açılır.
 - **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, yer imi, vurgu ve notlar, kelime defteri, istatistik, raflar.
+- **Sesli okur.** Telefonun kendi sesiyle, internetsiz okur; okunan cümleyi işaretler ve sayfayı kendisi çevirir. Ekran kapanınca durur.
+- **Kelimenin anlamını gösterir.** Kelimeyi seçip **Anlamı**'na dokun: Türkçe kelimeler Vikisözlük'ten, yabancı kelimeler Google'dan gelir.
 - **Kendiliğinden indirmez.** Bölüm ve kitap dosyaları sadece sen isteyince iner; sıradaki bölümü önceden hazırlamasını Ayarlar'dan açabilirsin.
-- **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider. Kitap ararken yazdığın kelimeler sadece seçtiğin siteye gider.
+- **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider. Kitap ararken yazdığın kelimeler sadece seçtiğin siteye, anlamına baktığın kelime sadece Vikisözlük'e ya da Google'a gider.
 
 <details>
 <summary><b>In English</b></summary>
 
-Novel Çeviri is a serverless Android reader that machine-translates EPUB and plain-text books and web novels (Google Translate or your own DeepL key) and applies your personal glossary to every chapter. Everything is stored on the device. The interface is in Turkish; books can be translated into any language Google supports.
+Novel Çeviri is a serverless Android reader that machine-translates EPUB and plain-text books and web novels (Google Translate or your own DeepL key) and applies your personal glossary to every chapter. It also reads aloud with the phone's own offline voices and looks up words in Turkish Wiktionary or Google. Everything is stored on the device. The interface is in Turkish; books can be translated into any language Google supports.
 
 </details>
 
@@ -40,7 +42,8 @@ Novel Çeviri is a serverless Android reader that machine-translates EPUB and pl
 1. Uygulamayı kur (aşağıda) ve kısa kurulumda çeviri dilini seç.
 2. **Kitaplık → Dosya seç (EPUB ya da TXT)** ile telefonundaki bir kitabı ekle.
 3. Listeden bir bölüme dokun. İlk açılışta çevrilir, sonra internetsiz de açılır.
-4. Bir kelimeyi basılı tut → **Değiştir** ile çeviriyi düzelt.
+4. Bir kelimeyi basılı tut → **Değiştir** ile çeviriyi düzelt, **Anlamı** ile sözlüğe bak.
+5. Dinlemek için sol alttaki hoparlöre dokun. Dilinin sesi telefonda yoksa uygulama seni telefonun ses ayarlarına götürür.
 
 Dosyan yoksa **Kitaplık → Ücretsiz kitap bul** bölümünden arayabilirsin. Başka bir kaynak: [Standard Ebooks](https://standardebooks.org/) (İngilizce, ücretsiz EPUB).
 Kopya korumalı (DRM) kitaplar açılmaz.
@@ -154,10 +157,11 @@ DeepL sadece telefon uygulamasında vardır.
   - `epub.js` EPUB'ı, `txt.js` düz metni bölümlere ayırır; `books.js` kitaplığa ekler. `book-file.js` kitabı EPUB dosyasına çevirir, `save-file.js` telefona kaydeder. `open-with.js` Android'in "Birlikte aç" menüsünden gelen dosyayı okur. Kitabın içindeki kod ve stil hiç kullanılmaz.
   - `wikisource.js` ve `gutenberg.js` açık kitaplıklarda arar ve indirir. İki site de iletişim adresi istediği için isteklerde bu deponun adresi gönderilir (`http.js`).
   - `format.js` kitaptaki italik, kalın ve şiir bilgisini tutar ve çevirideki yerini bulur.
+  - `speech.js` metni cümlelere böler ve Android tarafındaki `ReadAloudPlugin.java` ile konuşur. `dictionary.js` kelimenin anlamını Vikisözlük'ten ya da Google'dan alır.
   - `glossary.js` sözlüğü eşleştirir, `novels.js` bölüm listesini, yeni bölüm kontrolünü ve toplu indirmeyi yapar.
   - `network.js` internet bağlantısı olup olmadığını söyler.
 - Arayüz modülleri `public/ui/` içinde:
-  - Okuma: `toc.js`, `paged.js`, `autoscroll.js`, `highlights.js`, `bookmarks.js`. Kitap ekleme: `add-book.js`.
+  - Okuma: `toc.js`, `paged.js`, `autoscroll.js`, `read-aloud.js`, `highlights.js`, `dictionary.js`, `bookmarks.js`. Kitap ekleme: `add-book.js`.
   - Ayarlar: `deepl-settings.js`, `backup-settings.js`.
   - Kurulum ve yardım: `setup.js` (kurulum sihirbazı), `onboarding.js` (nasıl kullanılır).
 - **Sözlük çeviri gösterilirken uygulanır.** Bu yüzden bir düzeltme yeniden çeviri gerektirmeden her yöntemin çevirisine anında yansır.

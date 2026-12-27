@@ -1,6 +1,6 @@
 import { applyGlossary, buildMatcher, entriesForNovel } from './lib/glossary.js';
 import * as backend from './lib/backend.js';
-import { loadPrefs, storePrefs, applyPrefs, sanitizePrefs, bindSettingsPanel } from './lib/prefs.js';
+import { loadPrefs, storePrefs, applyPrefs, sanitizePrefs, bindSettingsPanel, formatRate } from './lib/prefs.js';
 import { createProgress } from './lib/progress.js';
 import { setTargetLang, countWordsFor, htmlLang } from './lib/i18n.js';
 import { setKeepAwake } from './lib/wake.js';
@@ -10,10 +10,13 @@ import { importBook, withBookImages } from './lib/books.js';
 import { isBookUrl } from './lib/parser.js';
 import * as ann from './lib/annotations.js';
 import { marksFor } from './lib/format.js';
+import { isSpeechSupported, openVoiceSettings } from './lib/speech.js';
 import { createStatsTracker } from './lib/stats.js';
 import { listenOpenedFiles } from './lib/open-with.js';
 import { createToc } from './ui/toc.js';
 import { createAutoScroll } from './ui/autoscroll.js';
+import { createReadAloud } from './ui/read-aloud.js';
+import { createDictionary } from './ui/dictionary.js';
 import { createPager } from './ui/paged.js';
 import { createLibrary, spineColor } from './ui/library.js';
 import { createGlossaryUi } from './ui/glossary-ui.js';
@@ -85,7 +88,7 @@ const progress = createProgress({
   getPrefs: () => state.prefs,
   update: (patch) => savePrefs(patch),
   savePosition: backend.savePosition,
-  isAutoScrolling: () => Boolean(autoScroll?.isRunning()),
+  isAutoScrolling: () => Boolean(autoScroll?.isRunning() || readAloud?.isRunning()),
   onRead: (url, pos, info) => {
     stats.onRead(url, pos, info);
     bookmarks.refresh();
@@ -107,6 +110,12 @@ const pager = createPager({
 
 // O9: otomatik kaydırma (sadece kaydırmalı modda)
 let autoScroll = null;
+let readAloud = null;
+// Pencere ya da ayar açılınca kendiliğinden ilerleyen her şey durur
+const stopMotion = () => {
+  autoScroll?.stop();
+  readAloud?.pause();
+};
 
 function applyReadingMode() {
   const paged = state.prefs.readingMode === 'paged' && isReading();
@@ -132,6 +141,7 @@ function keepPosition(fn) {
 function show(view) {
   if (view !== 'reader') {
     autoScroll?.stop();
+    readAloud?.stop();
     progress.detach();
     pager.disable();
     progress.setPager(null);
@@ -143,6 +153,7 @@ function show(view) {
   $('#tocView').hidden = view !== 'toc';
   $('#readerView').hidden = view !== 'reader';
   $('#status').hidden = view !== 'status';
+  readAloud?.refresh();
   autoScroll?.refresh(); // otomatik kaydırma düğmesi sadece okuyucuda görünsün
   bookmarks.refresh();
 }
@@ -326,6 +337,7 @@ function renderChapter() {
   });
   $('#reader').replaceChildren(...nodes);
   if (pager.isEnabled()) pager.layout();
+  readAloud?.onRendered();
 
   for (const btn of $$('[data-nav="prev"]')) btn.disabled = !ch.prev;
   for (const btn of $$('[data-nav="next"]')) btn.disabled = !ch.next;
@@ -409,6 +421,24 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
   }
 }
 
+// Sesli okuma bölümü bitirince: hazır olan sonraki bölümü baştan açar ve adresini döndürür
+async function openNextToRead() {
+  const next = state.chapter?.next;
+  const token = loadToken;
+  if (!next) {
+    toast('Bu son bölüm; okunacak başka bölüm yok');
+    return null;
+  }
+  const ready = await backend.isChapterReady(next);
+  if (token !== loadToken) return null; // bu arada kullanıcı başka yere geçti
+  if (!ready) {
+    toast('Bölüm bitti. Sonraki bölüm telefonda hazır değil; açmak için “Sonraki”ye dokun.');
+    return null;
+  }
+  await openChapter(next, { push: false, keep: { bi: 0, ratio: 0 } });
+  return next;
+}
+
 const openChapterAt = (url, bi, ratio = 0, hl = null) => openChapter(url, { at: { bi, ratio, hl } });
 
 // Novel ana sayfası (/translations/<novel>/) mı, bölüm mü?
@@ -444,7 +474,7 @@ const glossaryUi = createGlossaryUi({
   state,
   toast,
   rerenderChapter,
-  stopAutoScroll: () => autoScroll?.stop(),
+  stopAutoScroll: stopMotion,
   currentNovel,
   onVocabChanged: () => activeTab === 'vocab' && !$('#home').hidden && vocab.render(),
 });
@@ -455,9 +485,21 @@ const highlights = createHighlights({
   glossed,
   rerenderChapter,
   openGlossary: (opts) => glossaryUi.open(opts),
-  stopAutoScroll: () => autoScroll?.stop(),
+  // Çeviride okuma dilinin, paragrafın aslında kaynak dilin sözlüğüne bakılır
+  lookUp: ({ text, isOriginal, context }) => dictionary.open({
+    text, context, to: lang(), from: isOriginal ? state.chapter.sourceLang || (isBookUrl(state.chapter.url) ? 'auto' : 'en') : lang(),
+  }),
+  canRead: isSpeechSupported(),
+  readFrom: (bi, offset) => readAloud.startAt(bi, offset),
+  stopAutoScroll: stopMotion,
   onVocabChanged: () => {},
   onHighlightsChanged: () => activeTab === 'notebook' && !$('#home').hidden && notebook.render(),
+});
+
+const dictionary = createDictionary({
+  toast,
+  onOpen: stopMotion,
+  saveWord: (term, note, context) => ann.saveVocab({ ...context, term, note }),
 });
 
 const notebook = createNotebook($('#tab-notebook'), {
@@ -473,6 +515,7 @@ const statsView = createStatsView($('#tab-stats'), { stats, toast });
 // Çeviri dili değişince: okurken aynı paragrafta yeni dile geç (gerekirse çevir); değilse ekranı yenile
 async function changeLanguage(code, recentLangs) {
   autoScroll?.stop();
+  readAloud?.stop();
   highlights.hideBar();
   const keep = state.chapter && isReading() ? progress.capture() : null;
   savePrefs({ targetLang: code, recentLangs });
@@ -487,7 +530,7 @@ async function changeLanguage(code, recentLangs) {
 const languagePicker = createLanguagePicker({
   getPrefs: () => state.prefs,
   onChange: changeLanguage,
-  stopAutoScroll: () => autoScroll?.stop(),
+  stopAutoScroll: stopMotion,
   getDeepLLangs: async () => {
     const s = await backend.deepl.getState();
     return s.key ? s.langs || [] : [];
@@ -525,7 +568,7 @@ const isBookWaiting = (token) => token !== null && token === loadToken && !$('#s
 const addBook = createBookAdder({
   prepare: () => {
     const token = ++loadToken;
-    autoScroll?.stop();
+    stopMotion();
     glossaryUi.togglePanel(false);
     settingsPanel?.setOpen(false);
     if (!setup.isOpen()) for (const dialog of $$('dialog[open]')) dialog.close();
@@ -590,7 +633,7 @@ function bindEvents() {
     const summaries = {
       translate: `${languagePicker.name(p.targetLang)} · ${state.deeplReady ? 'Google + DeepL' : 'Google Çeviri'}`,
       look: [THEME_LABELS[p.theme], FONT_LABELS[p.font], `${p.fontSize} px`, p.readingMode === 'paged' ? 'Sayfa sayfa' : 'Kaydırarak'].join(' · '),
-      helpers: [p.keepAwake ? 'Ekran açık kalır' : null, p.focusMode ? 'Odak modu' : null, `Kaydırma ${p.autoScrollSpeed} satır/dk`].filter(Boolean).join(' · '),
+      helpers: [p.keepAwake ? 'Ekran açık kalır' : null, p.focusMode ? 'Odak modu' : null, `Kaydırma ${p.autoScrollSpeed} satır/dk`, isSpeechSupported() ? `Ses hızı ${formatRate(p.ttsRate)}` : null].filter(Boolean).join(' · '),
     };
     for (const [key, text] of Object.entries(summaries)) $(`[data-summary="${key}"]`).textContent = text;
   };
@@ -630,7 +673,7 @@ function bindEvents() {
   backend.setAutoDownload(state.prefs.autoDownload);
   const openSettings = () => {
     if (settings.isOpen()) return;
-    autoScroll?.stop();
+    stopMotion();
     highlights.hideBar();
     history.pushState({ ...(history.state || {}), inApp: true, settings: 'home' }, '', location.href);
     settings.setOpen(true);
@@ -664,6 +707,20 @@ function bindEvents() {
     isReading,
     canRun: () => state.prefs.readingMode === 'scroll',
   });
+  readAloud = createReadAloud({
+    getPrefs: () => state.prefs,
+    update: savePrefs,
+    toast,
+    isReading,
+    pager,
+    getLang: lang,
+    getChapter: () => state.chapter,
+    languageName: (code) => languagePicker.name(code),
+    openNext: openNextToRead,
+    onStart: () => autoScroll.stop(),
+  });
+  $('#ttsSetting').hidden = !isSpeechSupported();
+  $('#ttsSettings').addEventListener('click', () => openVoiceSettings());
 
   // Ekran boyutu/yön değişince sayfaları yeniden diz
   let resizeTimer;

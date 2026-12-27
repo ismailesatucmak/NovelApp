@@ -3,9 +3,9 @@
 // - Bilgisayarda tarayıcıda: Re:Library CORS izni vermediği için yerel sunucunun /proxy uç noktasını kullanır.
 
 // Siteler uygulamayı tanıyabilsin: tarayıcı gibi davranılmaz
-const USER_AGENT = 'NovelCeviri/1.6 (personal Android reader)';
+const USER_AGENT = 'NovelCeviri/1.7 (personal Android reader)';
 // Açık kitaplıklar iletişim adresi de ister; Gutenberg adressiz uygulamayı engeller (kullanıcı onayladı, 2026-12-27)
-const LIBRARY_AGENT = 'NovelCeviri/1.6 (+https://github.com/ismailesatucmak/NovelApp)';
+const LIBRARY_AGENT = 'NovelCeviri/1.7 (+https://github.com/ismailesatucmak/NovelApp)';
 const TIMEOUT_MS = 20000;
 
 const nativeHttp = () => {
@@ -40,13 +40,13 @@ export async function fetchPage(url) {
 const userError = (message) => Object.assign(new Error(message), { isUserError: true });
 
 // Açık kitaplıklara (Gutenberg, Vikikaynak) istek; sadece kullanıcı arama ya da indirme düğmesine basınca çağrılır
-async function libraryRequest(url, responseType) {
+async function libraryRequest(url, responseType, agent = LIBRARY_AGENT) {
   const http = nativeHttp();
-  if (!http) throw userError('Kitap arama sadece telefon uygulamasında çalışır.');
+  if (!http) throw userError('Bu özellik sadece telefon uygulamasında çalışır.');
   let res;
   try {
     res = await http.request({
-      url, method: 'GET', headers: { 'User-Agent': LIBRARY_AGENT }, responseType, connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS * 3,
+      url, method: 'GET', headers: { 'User-Agent': agent }, responseType, connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS * 3,
     });
   } catch (err) {
     console.warn(`[kitaplık] ${url}: ${err.message}`);
@@ -57,8 +57,8 @@ async function libraryRequest(url, responseType) {
   return res.data;
 }
 
-export async function fetchJson(url) {
-  const data = await libraryRequest(url, 'text');
+async function requestJson(url, agent) {
+  const data = await libraryRequest(url, 'text', agent);
   if (typeof data !== 'string') return data;
   try {
     return JSON.parse(data);
@@ -66,6 +66,10 @@ export async function fetchJson(url) {
     throw userError('Site beklenmeyen bir yanıt verdi. Biraz sonra yeniden dene.');
   }
 }
+
+export const fetchJson = (url) => requestJson(url, LIBRARY_AGENT);
+// Sözlük: iletişim adresi gönderilmez (adres sadece kitap kaynakları için onaylandı)
+export const fetchDictionaryJson = (url) => requestJson(url, USER_AGENT);
 
 // Dosya köprüden base64 olarak gelir
 export async function fetchBytes(url) {

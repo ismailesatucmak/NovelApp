@@ -18,6 +18,7 @@ export const DEFAULT_PREFS = Object.freeze({
   autoDownload: false, // sonraki bölüm ve yeni bölüm listeleri kendiliğinden indirilsin mi
   wpm: 200,
   autoScrollSpeed: 18, // dakikada satır
+  ttsRate: 1, // sesli okuma hızı (1 = olağan)
   readingMode: 'scroll', // 'scroll' | 'paged'
   targetLang: 'tr', // çeviri dili (Google dil kodu)
   recentLangs: ['tr'], // dil seçicide üstte gösterilir
@@ -41,7 +42,14 @@ const LIMITS = {
   margin: [8, 48],
   wpm: [60, 800],
   autoScrollSpeed: [4, 60],
+  ttsRate: [0.5, 2.5],
 };
+
+// Sesli okuma hızı
+const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+export const formatRate = (rate) => `${String(rate).replace('.', ',')}×`;
+// Düğmeye basınca sıradaki hız; en hızlıdan sonra başa döner
+export const nextRate = (rate) => RATES.find((r) => r > rate + 0.01) ?? RATES[0];
 
 const clamp = (v, [min, max]) => Math.min(max, Math.max(min, v));
 
@@ -59,6 +67,7 @@ export function sanitizePrefs(raw) {
     margin: clamp(Number(p.margin) || DEFAULT_PREFS.margin, LIMITS.margin),
     wpm: clamp(Number(p.wpm) || DEFAULT_PREFS.wpm, LIMITS.wpm),
     autoScrollSpeed: clamp(Number(p.autoScrollSpeed) || DEFAULT_PREFS.autoScrollSpeed, LIMITS.autoScrollSpeed),
+    ttsRate: clamp(Number(p.ttsRate) || DEFAULT_PREFS.ttsRate, LIMITS.ttsRate),
     readingMode: p.readingMode === 'paged' ? 'paged' : 'scroll',
     prefetchEngine: p.prefetchEngine === 'deepl' ? 'deepl' : 'google',
     defaultEngine: p.defaultEngine === 'deepl' ? 'deepl' : 'google',
@@ -123,6 +132,8 @@ function syncControls(prefs) {
   $('#marginOut').textContent = `${prefs.margin}px`;
   $('#autoSpeed').value = prefs.autoScrollSpeed;
   $('#autoSpeedOut').textContent = `${prefs.autoScrollSpeed} satır/dk`;
+  $('#ttsRate').value = prefs.ttsRate;
+  $('#ttsRateOut').textContent = formatRate(prefs.ttsRate);
   for (const id of TOGGLES) $(`#${id}`).checked = prefs[id];
 }
 
@@ -157,6 +168,7 @@ export function bindSettingsPanel({ getPrefs, update, requestOpen, requestClose 
   $('#fontSize').addEventListener('input', (e) => set({ fontSize: Number(e.target.value) }));
   $('#lineHeight').addEventListener('input', (e) => set({ lineHeight: Number(e.target.value) }));
   $('#margin').addEventListener('input', (e) => set({ margin: Number(e.target.value) }));
+  $('#ttsRate').addEventListener('input', (e) => set({ ttsRate: Number(e.target.value) }));
   $('#autoSpeed').addEventListener('input', (e) => set({ autoScrollSpeed: Number(e.target.value) }));
   for (const id of TOGGLES) {
     $(`#${id}`).addEventListener('change', (e) => set({ [id]: e.target.checked }));

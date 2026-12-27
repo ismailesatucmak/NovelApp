@@ -155,6 +155,19 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
   - Kitabın kimliği kaynaktaki adından üretilir: sitedeki metin yenilense de notlar ve kaldığın yer korunur.
 - [ ] İsteğe bağlı: İngilizce Vikikaynak, başka OPDS kitaplıkları (unglue.it).
 
+### Aşama 3 — Okuma deneyimi
+
+- [x] Sesli okuma (v1.7): `ReadAloudPlugin.java` (Android TextToSpeech) + `speech.js` + `read-aloud.js`.
+  - **Karar:** hazır eklenti yerine kendi küçük eklentimiz; hazır eklentinin güncel sürümü Capacitor 9 istiyor. Ayrıca yalnızca telefonda kurulu, internetsiz sesin seçildiğinden emin olmak gerekiyordu. Ses yoksa indirilmez; telefonun ses ayarları önerilir.
+  - Okunan cümle CSS Custom Highlight ile işaretlenir; metnin yapısı değişmediği için seçim, vurgu ve sayfalar etkilenmez.
+  - Sonraki bölüme sadece bölüm telefonda hazırsa (ya da "Kendiliğinden indir" açıksa) geçer.
+  - Ekran kapanınca ya da uygulamadan çıkınca durur. Arka planda okuma için bildirimli bir Android hizmeti gerekir; yapılmadı.
+- [x] Kelime sözlüğü, "Anlamı" (v1.7): Türkçe → Türkçe Vikisözlük, diğerleri Google Çeviri'nin sözlük bilgisi. Sadece dokununca sorulur, sonuç saklanmaz.
+  - Çekimli kelimede asıl sözcük gösterilir; hiç yoksa en yakın kök "tahmin" olarak belirtilir.
+  - Bilinen sınır: Vikisözlük kısa sürede çok istek gelince (denemede bir dakikada ~10) reddediyor. İletişim adresi gönderilmiyor; onay sadece kitap kaynakları için verildi.
+- [ ] Kitap içinde metin arama, ses tuşlarıyla sayfa çevirme.
+- [ ] İsteğe bağlı: arka planda sesli okuma, uyku zamanlayıcısı.
+
 ---
 
 ## Riskler

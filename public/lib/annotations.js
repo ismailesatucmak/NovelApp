@@ -101,6 +101,9 @@ export function sentenceAround(text, start, end = start) {
   return text.slice(s, e).trim();
 }
 
+// Sözlükte aranabilecek kadar kısa bir seçim mi?
+export const isLookupText = (text, maxWords) => /\p{L}/u.test(text) && text.length <= 60 && text.trim().split(/\s+/).length <= maxWords;
+
 // ---------- Yerel tarih ve tekrar takvimi ----------
 const pad = (n) => String(n).padStart(2, '0');
 
