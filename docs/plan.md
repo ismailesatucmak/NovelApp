@@ -139,7 +139,7 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] TXT dosyası açma (v1.3).
 - [x] Yer imi (v1.3).
 - [x] Dosya yöneticisinden "Birlikte aç" (v1.3).
-- [ ] Kitap dosyasının kopyasını uygulama klasöründe sakla. Uygulama büyük bir yazmanın ortasında öldürülürse WebView veritabanını silebiliyor (emülatörde üretildi). Yedek kitaplığı, notları ve yer imlerini geri getiriyor, ama kitabın kendisi elle yeniden ekleniyor.
+- [ ] Kitap dosyasının kopyasını uygulama klasöründe sakla. Uygulama büyük bir yazmanın ortasında öldürülürse WebView veritabanını silebiliyor (emülatörde üretildi). Yedek kitaplığı, notları ve yer imlerini geri getiriyor, ama kitabın kendisi ve DeepL anahtarı elle yeniden ekleniyor, çevrilmiş bölümler kayboluyor. Kitap eklenmeden hemen önce de yedek alınmalı (şu an sadece eklendikten sonra alınıyor).
 - [ ] İtalik/kalın yazı ve şiir satırları.
 
 ---
