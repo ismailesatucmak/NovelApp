@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.2](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.2-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.3](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.3-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -20,23 +20,23 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
 ## Ne yapar?
 
-- **EPUB kitaplarını açar.** Kitap başka dildeyse açtığın bölümü çevirir, zaten senin dilindeyse olduğu gibi gösterir.
+- **EPUB ve TXT kitaplarını açar.** Uygulamadan seçebilir ya da dosya yöneticisinde kitaba dokunup "Novel Çeviri" ile açabilirsin. Kitap başka dildeyse açtığın bölümü çevirir, zaten senin dilindeyse olduğu gibi gösterir.
 - **Çeviriyi sana göre düzeltir.** Beğenmediğin bir kelimeyi bir kez değiştirirsin; düzeltme sözlüğüne girer ve **bütün bölümlere** uygulanır.
 - **Aslını yanında tutar.** Bir paragrafa dokununca özgün metni altında açılır.
-- **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, vurgu ve notlar, kelime defteri, istatistik, raflar.
+- **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, yer imi, vurgu ve notlar, kelime defteri, istatistik, raflar.
 - **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider.
 
 <details>
 <summary><b>In English</b></summary>
 
-Novel Çeviri is a serverless Android reader that machine-translates EPUB books and web novels (Google Translate or your own DeepL key) and applies your personal glossary to every chapter. Everything is stored on the device. The interface is in Turkish; books can be translated into any language Google supports.
+Novel Çeviri is a serverless Android reader that machine-translates EPUB and plain-text books and web novels (Google Translate or your own DeepL key) and applies your personal glossary to every chapter. Everything is stored on the device. The interface is in Turkish; books can be translated into any language Google supports.
 
 </details>
 
 ## Başla
 
 1. Uygulamayı kur (aşağıda) ve kısa kurulumda çeviri dilini seç.
-2. **Kitaplık → EPUB dosyası seç** ile telefonundaki bir kitabı ekle.
+2. **Kitaplık → Dosya seç (EPUB ya da TXT)** ile telefonundaki bir kitabı ekle.
 3. Listeden bir bölüme dokun. İlk açılışta çevrilir, sonra internetsiz de açılır.
 4. Bir kelimeyi basılı tut → **Değiştir** ile çeviriyi düzelt.
 
@@ -60,14 +60,15 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Telefona at, dokun ve 
 
 > Güncellerken aynı bilgisayarda derlenen APK'yı **üstüne kur**; verilerin korunur.
 > Uygulamayı kaldırırsan içindeki veriler silinir. Otomatik yedeğin kopyası **Belgeler/NovelCeviri** klasöründe kalır; yeniden kurunca
-> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Kitap dosyaları yedekte yoktur: aynı EPUB'ı yeniden ekleyince kaldığın yer ve notlar geri gelir.
+> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Kitap dosyaları yedekte yoktur: aynı dosyayı yeniden ekleyince kaldığın yer ve notlar geri gelir.
 
 ## Durum ve yol haritası
 
 Proje, web novel okuyucusundan genel bir okuma uygulamasına dönüşüyor.
 
 - [x] EPUB, otomatik yedek
-- [ ] TXT, yer imi, "Birlikte aç"
+- [x] TXT, yer imi, "Birlikte aç"
+- [ ] İtalik, kalın ve şiir satırları
 - [ ] Açık kitaplıklar: Vikikaynak ve Project Gutenberg
 - [ ] Sesli okuma, sözlük, metin arama
 - [ ] Çizgi roman, manga (CBZ) ve PDF
@@ -112,7 +113,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
   iki yana yaslama, okuma şekli (kaydırarak / sayfa sayfa). Üstte canlı önizleme vardır.
 - **Okuma yardımcıları:** ekranı açık tut, odak modu (aşağı kaydırınca üst çubuk gizlenir), otomatik kaydırma hızı.
 - **Verilerim:** yedek al / geri yükle. Geri yükleme mevcut verileri silmez, birleştirir.
-  **Otomatik yedek** açılışta ve uygulamadan çıkarken alınır (en fazla saatte bir), son 5 gün saklanır. Veriler kaybolursa açılışta geri yükleme önerilir.
+  **Otomatik yedek** açılışta ve uygulamadan çıkarken (en fazla saatte bir), ayrıca kitap eklenince hemen alınır, son 5 gün saklanır. Veriler kaybolursa açılışta geri yükleme önerilir.
 - **Yardım:** nasıl kullanılır, kurulumu yeniden yap.
 
 ## Okuma ve novel özellikleri
@@ -122,7 +123,9 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 - **Yeni bölüm kontrolü:** kitaplık açılınca en fazla 6 saatte bir; kartta "3 yeni" rozeti. **↻ Güncelle** hemen kontrol eder.
 - **Çevrimdışı indirme:** bölüm listesinde "sonraki 10 bölümü … İndir ve çevir". Uygulama açık kalmalıdır.
 - **Sayfa sayfa okuma** ve **otomatik kaydırma** (sol alttaki ▶, sadece kaydırmalı modda).
-- **Defter, Kelimeler, İstatistik** sekmeleri: vurgular ve notlar, tekrar kartlı kelime defteri, günlük okuma süresi ve seri.
+- **Yer imi:** okurken üstteki yer imi düğmesi bulunduğun yeri işaretler; tekrar basınca kaldırır.
+- **TXT kitaplar:** bölüm başlıkları ("Bölüm 3", "Chapter IV") kendiliğinden bulunur; başlık yoksa metin eşit parçalara ayrılır.
+- **Defter, Kelimeler, İstatistik** sekmeleri: vurgular, notlar ve yer imleri, tekrar kartlı kelime defteri, günlük okuma süresi ve seri.
 - **Raflar:** Okuyorum, Okuyacağım, Beklemede, Bitti.
 - **Android geri tuşu** önce açık pencereyi kapatır, sonra bir önceki ekrana döner; kitaplıkta iki kez basınca çıkar.
 
@@ -143,11 +146,11 @@ DeepL sadece telefon uygulamasında vardır.
   - `chapters.js`: kayıt biçimi. İngilizce kaynak bir kez, çeviriler `motor:dil` anahtarıyla (`google:tr`, `deepl:tr`) saklanır.
   - `engines.js`: yedek zinciri. `translator.js` Google'ı, `deepl.js` DeepL'i yönetir.
   - `autobackup.js` otomatik yedeği yönetir (`DATA/yedek` ve isteğe bağlı `Belgeler/NovelCeviri`). Android'in bulut yedeğine sadece `yedek` klasörü girer.
-  - `epub.js` EPUB'ı bölümlere ayırır, `books.js` kitaplığa ekler. Kitabın içindeki kod ve stil hiç kullanılmaz.
+  - `epub.js` EPUB'ı, `txt.js` düz metni bölümlere ayırır; `books.js` kitaplığa ekler. `open-with.js` Android'in "Birlikte aç" menüsünden gelen dosyayı okur. Kitabın içindeki kod ve stil hiç kullanılmaz.
   - `glossary.js` sözlüğü eşleştirir, `novels.js` bölüm listesini, yeni bölüm kontrolünü ve toplu indirmeyi yapar.
   - `network.js` internet bağlantısı olup olmadığını söyler.
 - Arayüz modülleri `public/ui/` içinde:
-  - Okuma: `toc.js`, `paged.js`, `autoscroll.js`, `highlights.js`.
+  - Okuma: `toc.js`, `paged.js`, `autoscroll.js`, `highlights.js`, `bookmarks.js`. Kitap ekleme: `add-book.js`.
   - Ayarlar: `deepl-settings.js`, `backup-settings.js`.
   - Kurulum ve yardım: `setup.js` (kurulum sihirbazı), `onboarding.js` (nasıl kullanılır).
 - **Sözlük çeviri gösterilirken uygulanır.** Bu yüzden bir düzeltme yeniden çeviri gerektirmeden her yöntemin çevirisine anında yansır.

@@ -122,6 +122,9 @@ body.chrome-hidden .topbar { transform: translateY(-100%); }
 .tool:hover { border-color: var(--ink-faint); }
 .tool:active { transform: scale(0.96); }
 .tool[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tool-mark { display: inline-grid; place-items: center; }
+.tool-mark[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tool-mark[aria-pressed='true'] path { fill: currentColor; }
 .tool-accent { display: inline-flex; gap: 6px; align-items: center; }
 .badge {
   min-width: 20px; padding: 3px 6px; border-radius: 999px;
@@ -442,6 +445,8 @@ mark.hl.has-note { text-decoration: underline dotted var(--ink-soft); text-under
 .nb-dot.nb-green { background: var(--hl-green); }
 .nb-dot.nb-blue { background: var(--hl-blue); }
 .nb-dot.nb-pink { background: var(--hl-pink); }
+.nb-item.nb-mark { border-left-color: var(--accent); }
+.nb-kinds { margin-bottom: 14px; }
 .nb-quote { margin: 0; font: 400 16px/1.55 var(--font-body); }
 .nb-note { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--paper); font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
 .nb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--ink-faint); }

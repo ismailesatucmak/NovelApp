@@ -149,7 +149,7 @@ export async function translateBookInfo(novelUrl, lang = getTargetLang()) {
 export async function loadNovelInfo(novelUrl, { force = false, lang = getTargetLang() } = {}) {
   const info = await readInfo(novelUrl);
   if (isBookUrl(novelUrl)) {
-    if (!info) throw new Error('Bu kitabın dosyası telefonda yok. Kitaplıktan EPUB dosyasını yeniden ekle.');
+    if (!info) throw new Error('Bu kitabın dosyası telefonda yok. Kitaplıktan dosyasını yeniden ekle.');
     return novelView(info, lang);
   }
   if (!info || force) return refreshNovelInfo(novelUrl, lang);

@@ -51,28 +51,29 @@ const readFilter = () => {
   }
 };
 
+// İlk dokunuşta "Emin misin?" diye sorar, ikincisinde işi yapar
+export function confirmButton(label, onConfirm, className = 'novel-remove') {
+  const btn = el('button', { type: 'button', className, textContent: label });
+  btn.addEventListener('click', () => {
+    if (!btn.classList.contains('confirm')) {
+      btn.classList.add('confirm');
+      btn.textContent = 'Emin misin?';
+      setTimeout(() => {
+        btn.classList.remove('confirm');
+        btn.textContent = label;
+      }, 3000);
+      return;
+    }
+    onConfirm();
+  });
+  return btn;
+}
+
 // deps: { openChapter, openToc, toast, glossed }
 export function createLibrary(deps) {
   let filter = readFilter();
   let list = [];
   let updateCheckRunning = false;
-
-  function confirmButton(label, onConfirm) {
-    const btn = el('button', { type: 'button', className: 'novel-remove', textContent: label });
-    btn.addEventListener('click', () => {
-      if (!btn.classList.contains('confirm')) {
-        btn.classList.add('confirm');
-        btn.textContent = 'Emin misin?';
-        setTimeout(() => {
-          btn.classList.remove('confirm');
-          btn.textContent = label;
-        }, 3000);
-        return;
-      }
-      onConfirm();
-    });
-    return btn;
-  }
 
   function card(novel) {
     const shelf = novel.shelf || 'reading';

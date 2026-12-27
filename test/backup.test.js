@@ -77,3 +77,10 @@ test('mergeGlossary farklı dillerdeki aynı ifadeyi ayrı tutar (sürüm 4)', (
   assert.equal(merged.length, 2);
   assert.doesNotThrow(() => validateBackup({ app: 'novel-ceviri', version: 4 }));
 });
+
+test('validateBackup yer imlerini alır, bozukları ve eski yedekteki eksikliği tolere eder', () => {
+  const base = { app: 'novel-ceviri', version: 5 };
+  const good = { id: 'a', chapterUrl: 'u', bi: 2 };
+  assert.deepEqual(validateBackup({ ...base, bookmarks: [good, null, { id: 'b', bi: 1 }] }).bookmarks, [good]);
+  assert.deepEqual(validateBackup({ ...base, version: 4 }).bookmarks, []);
+});

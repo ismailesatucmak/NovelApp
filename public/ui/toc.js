@@ -69,7 +69,8 @@ export function createToc(deps) {
     btn.style.setProperty('--pct', `${Math.round((st?.pct || 0) * 360)}deg`);
     if (isCurrent) btn.classList.add('is-current');
     const title = el('span', { className: 't-title', textContent: deps.glossed(chapter.titleTr || chapter.title, novelUrl) });
-    title.append(el('span', { className: 't-orig', textContent: chapter.title }));
+    // Kitap zaten okunan dildeyse iki ad aynıdır; ikinci satır gösterilmez
+    if (title.textContent !== chapter.title) title.append(el('span', { className: 't-orig', textContent: chapter.title }));
     const pct = Math.round((st?.pct || 0) * 100);
     const openedLabel = pct > 0 ? `%${pct}` : 'Başlandı';
     const badgeText = isNew ? 'Yeni' : st?.state === 'opened' ? openedLabel : STATE_LABEL[st?.state] || '';

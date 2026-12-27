@@ -9,6 +9,7 @@ const MIN_WPM = 60;
 const MAX_WPM = 1000;
 const FINISHED_PCT = 0.98;
 const FOCUS_THRESHOLD_PX = 10;
+const ROUNDING_PX = 3;
 const READ_LINE_PX = 72; // ekranın üstünden bu kadar aşağıdaki çizgi "okunan yer" sayılır
 
 export const countWords = (text) => (text ? text.trim().split(/\s+/).filter(Boolean).length : 0);
@@ -95,7 +96,8 @@ export function createProgress({ getPrefs, update, savePosition, isAutoScrolling
     let acc = 0;
     for (const r of rects) {
       acc += r.height;
-      if (acc >= target) return pager.pageOfRect(r);
+      // Parçanın tam bittiği yer sonraki sayfanın başıdır (kayıtlı oran yuvarlandığı için küçük pay bırakılır)
+      if (acc > target + ROUNDING_PX) return pager.pageOfRect(r);
     }
     return pager.pageOfRect(rects[rects.length - 1]);
   }
@@ -236,6 +238,18 @@ export function createProgress({ getPrefs, update, savePosition, isAutoScrolling
       for (const img of readerEl.querySelectorAll('img')) img.addEventListener('load', onResize, { once: true });
       render();
       return restored;
+    },
+
+    // Verilen yer ({ bi, ratio }) şu an ekranda mı? (yer imi düğmesi)
+    isOnScreen(pos) {
+      const block = active?.blocks.find((b) => b.bi === pos.bi);
+      if (!block) return false;
+      const now = position();
+      if (now.bi === pos.bi && Math.abs(now.ratio - pos.ratio) < 0.01) return true;
+      if (pager) return pageForPosition(block, pos.ratio) === pager.page();
+      const rect = block.el.getBoundingClientRect();
+      const y = rect.top + pos.ratio * rect.height;
+      return y >= READ_LINE_PX - ROUNDING_PX && y < window.innerHeight;
     },
 
     // Aynı bölüm yeniden çizilirken (sözlük ya da EN değişince) okunan yer kaybolmasın

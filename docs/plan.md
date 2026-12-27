@@ -136,9 +136,10 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] EPUB denemesi: *Savaş ve Barış* (369 bölüm) emülatörde ~3 sn'de ekleniyor.
 - [x] **Karar:** foliate-js yerine kendi ayrıştırıcımız (`epub.js` + fflate). foliate-js kitabı ayrı çerçevede çiziyor; çeviri, sözlük, vurgu, kaldığın yer ve sayfa modu kitaplar için yeniden yazılacaktı. Kitabın bölümleri web novel'larla aynı biçime çevrilir; kitaptaki kod ve stil hiç kullanılmaz. Bedeli: kitabın özel sayfa düzeni (tablo, şiir girintisi, italik) görünmez.
 - [x] Kitaplığa EPUB ekleme, kapak, içindekiler, resimler, silme; seçili dildeki kitap çevrilmeden okunur; kitaplarda varsayılan motor Google.
-- [ ] TXT dosyası açma.
-- [ ] Yer imi.
-- [ ] Dosya yöneticisinden "Birlikte aç".
+- [x] TXT dosyası açma (v1.3).
+- [x] Yer imi (v1.3).
+- [x] Dosya yöneticisinden "Birlikte aç" (v1.3).
+- [ ] Kitap dosyasının kopyasını uygulama klasöründe sakla. Uygulama büyük bir yazmanın ortasında öldürülürse WebView veritabanını silebiliyor (emülatörde üretildi). Yedek kitaplığı, notları ve yer imlerini geri getiriyor, ama kitabın kendisi elle yeniden ekleniyor.
 - [ ] İtalik/kalın yazı ve şiir satırları.
 
 ---

@@ -6,10 +6,11 @@ import { setTargetLang, countWordsFor, htmlLang } from './lib/i18n.js';
 import { setKeepAwake } from './lib/wake.js';
 import { saveBackupFile, readBackupFile, backupFileName } from './lib/backup.js';
 import * as novels from './lib/novels.js';
-import { importBook, withBookImages } from './lib/books.js';
+import { withBookImages } from './lib/books.js';
 import { isBookUrl } from './lib/parser.js';
 import * as ann from './lib/annotations.js';
 import { createStatsTracker } from './lib/stats.js';
+import { listenOpenedFiles } from './lib/open-with.js';
 import { createToc } from './ui/toc.js';
 import { createAutoScroll } from './ui/autoscroll.js';
 import { createPager } from './ui/paged.js';
@@ -17,6 +18,9 @@ import { createLibrary, spineColor } from './ui/library.js';
 import { createGlossaryUi } from './ui/glossary-ui.js';
 import { createHighlights } from './ui/highlights.js';
 import { createNotebook } from './ui/notebook.js';
+import { createBookmarks } from './ui/bookmarks.js';
+import { createBookAdder } from './ui/add-book.js';
+import { createFallbackNotice } from './ui/engine-notice.js';
 import { createVocab } from './ui/vocab.js';
 import { createStatsView } from './ui/stats.js';
 import { createOnboarding } from './ui/onboarding.js';
@@ -79,8 +83,13 @@ const progress = createProgress({
   update: (patch) => savePrefs(patch),
   savePosition: backend.savePosition,
   isAutoScrolling: () => Boolean(autoScroll?.isRunning()),
-  onRead: (url, pos, info) => stats.onRead(url, pos, info),
+  onRead: (url, pos, info) => {
+    stats.onRead(url, pos, info);
+    bookmarks.refresh();
+  },
 });
+
+const bookmarks = createBookmarks({ getChapter: () => state.chapter, isReading, progress, toast });
 
 // O7: sayfalı okuma. Son sayfadan ileri gidince sonraki bölüm, ilk sayfadan geri gidince önceki bölüm açılır.
 const pager = createPager({
@@ -132,6 +141,7 @@ function show(view) {
   $('#readerView').hidden = view !== 'reader';
   $('#status').hidden = view !== 'status';
   autoScroll?.refresh(); // otomatik kaydırma düğmesi sadece okuyucuda görünsün
+  bookmarks.refresh();
 }
 
 function setStatus(text, isError = false) {
@@ -310,31 +320,6 @@ function renderChapter() {
   document.title = `${ch.titleTr || ch.title} · Novel Çeviri`;
 }
 
-// Tercih edilen motor yerine başkası kullanıldıysa kısa bir açıklama (ör. DeepL kotası bitti → Google)
-const SKIP_REASONS = {
-  quota: 'kota bitti',
-  'rate-limit': 'istek sınırına takıldı',
-  network: 'internet yok',
-  unavailable: 'kullanılamıyor',
-  unsupported: 'bu dili desteklemiyor',
-  'bad-key': 'anahtarı kabul etmedi',
-};
-// Aynı neden oturumda bir kez bildirilir (kota bitince her bölümde tekrar uyarılmasın)
-const shownNotices = new Set();
-async function fallbackNotice(chapter) {
-  const first = chapter.skipped?.[0];
-  if (!first || first.engine === chapter.engine) return '';
-  // Kota bitmişse DeepL sonraki bölümlerde "kullanılamıyor" görünür; nedeni kota olarak bildirilir (oturumda bir kez)
-  const exhausted = first.engine === 'deepl' && first.reason === 'unavailable' && (await backend.deepl.getState().catch(() => ({}))).exhausted;
-  const reason = exhausted ? 'quota' : first.reason;
-  const id = `${first.engine}:${reason}`;
-  if (shownNotices.has(id)) return '';
-  shownNotices.add(id);
-  if (first.engine === 'deepl' && reason === 'quota') return 'DeepL kotan bitti; çeviriler Google ile devam ediyor';
-  const why = SKIP_REASONS[reason] || 'hata verdi';
-  return `${ENGINE_LABELS[first.engine] || first.engine} ${why}; ${ENGINE_LABELS[chapter.engine] || chapter.engine} ile çevrildi`;
-}
-
 // Bölüm başında: aynı bölümün diğer çevirisine geç / "DeepL ile yeniden çevir" (okunan yer korunur)
 function engineActions(ch) {
   const choices = (ch.otherEngines || []).map((e) => ({ engine: e, label: `${ENGINE_SHORT[e] || e} çevirisini göster` }));
@@ -358,6 +343,7 @@ function engineActions(ch) {
   return row;
 }
 
+const fallbackNotice = createFallbackNotice(backend.deepl);
 let loadToken = 0;
 let releaseImages = () => {};
 function loadingText(url, refresh) {
@@ -365,7 +351,7 @@ function loadingText(url, refresh) {
   if (isBookUrl(url)) return `Bölüm hazırlanıyor… (ilk açılışta ${target} diline çevrilir)`;
   return refresh ? 'Yeniden çekiliyor ve çevriliyor…' : `Bölüm çekiliyor ve ${target} diline çevriliyor… (ilk seferde birkaç saniye sürebilir)`;
 }
-// at: belirli bir paragrafa git (Defter / Kelimeler'den "Git")
+// at: belirli bir yere git ({ bi, ratio }; Defter / Kelimeler'den "Git")
 // keep: dil değişince okunan yerde kal ({ bi, ratio })
 async function openChapter(url, { refresh = false, push = true, at = null, keep = null, engine = 'auto', forceEngine = false } = {}) {
   const token = ++loadToken;
@@ -387,7 +373,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
     const saved = keep
       ? { bi: keep.bi, ratio: keep.ratio, pct: 0.5 }
       : at
-        ? { bi: at.bi, ratio: 0, pct: 0.5 }
+        ? { bi: at.bi, ratio: at.ratio, pct: 0.5 }
         : refresh
           ? null
           : await backend.getPosition(chapter.url).catch(() => null);
@@ -407,7 +393,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
   }
 }
 
-const openChapterAt = (url, bi) => openChapter(url, { at: { bi } });
+const openChapterAt = (url, bi, ratio = 0) => openChapter(url, { at: { bi, ratio } });
 
 // Novel ana sayfası (/translations/<novel>/) mı, bölüm mü?
 function isNovelIndexUrl(raw) {
@@ -462,6 +448,7 @@ const notebook = createNotebook($('#tab-notebook'), {
   glossed,
   openChapterAt,
   openHighlight: (hl) => highlights.openDialog({ hl }),
+  onBookmarksChanged: () => bookmarks.load(),
   toast,
 });
 const vocab = createVocab($('#tab-vocab'), { openChapterAt, toast });
@@ -516,7 +503,26 @@ const setup = createSetup({
 // Kitaplık yüklenmeden okuma ekranında kalan indirme için ekranı açık tut
 novels.onDownloadChange((job) => setKeepAwake(Boolean(job && !job.finished), 'download'));
 
+// Kitap eklenirken önceki iş kesilir: yüklenen bölüm iptal edilir, açık ayarlar ve pencereler kapanır (ilk kurulum hariç)
+const addBook = createBookAdder({
+  prepare: () => {
+    loadToken++;
+    autoScroll?.stop();
+    glossaryUi.togglePanel(false);
+    settingsPanel?.setOpen(false);
+    if (setup.isOpen()) return;
+    for (const dialog of $$('dialog[open]')) dialog.close();
+  },
+  setStatus,
+  openToc: (url) => toc.open(url),
+  goLibrary: () => renderHome('library'),
+  // Uygulama büyük bir yazma sırasında kapanırsa WebView veritabanını silebiliyor: kitaplık hemen yedeklensin
+  onAdded: () => autoBackup({ force: true }),
+  toast,
+});
+
 // ---------- Olaylar ----------
+let settingsPanel = null;
 // Okuyucuda dokunma önceliği: otomatik kaydırmayı durdurma > metin seçimi > vurgu > sözlük terimi > sayfa kenarı > paragraf aslı
 function onReaderClick(e) {
   if (autoScroll?.consumeClick()) return;
@@ -540,7 +546,11 @@ function bindEvents() {
     openLink($('#urlInput').value);
   });
   $('#bookImport').addEventListener('click', () => $('#bookFile').click());
-  $('#bookFile').addEventListener('change', (e) => addBook(e.target));
+  $('#bookFile').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) addBook(() => file);
+  });
   $('#homeBtn').addEventListener('click', goHome);
   for (const btn of $$('.home-tabs [data-tab]')) btn.addEventListener('click', () => renderHome(btn.dataset.tab, { push: true }));
   $('#enToggle').addEventListener('click', () => {
@@ -614,6 +624,7 @@ function bindEvents() {
     });
   }
   const settings = bindSettingsPanel({ getPrefs: () => state.prefs, update: savePrefs, requestOpen: openSettings, requestClose: closeSettings });
+  settingsPanel = settings;
   $('#showOnboarding').addEventListener('click', () => {
     closeSettings();
     onboarding.open();
@@ -718,23 +729,6 @@ function route() {
   else renderHome(params.get('tab') || 'library');
 }
 
-// ---------- Kitap dosyası ekleme ----------
-async function addBook(input) {
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  setStatus('Kitap ekleniyor…');
-  try {
-    const book = await importBook(file);
-    toast(book.existed ? `“${book.title}” zaten kitaplığında` : `“${book.title}” eklendi: ${book.chapterCount} bölüm`);
-    await toc.open(book.url);
-  } catch (err) {
-    console.warn(`[kitap] ${err.stack || err.message}`);
-    await renderHome('library');
-    toast(err.isUserError ? err.message : 'Kitap eklenemedi; dosya bozuk olabilir.');
-  }
-}
-
 // ---------- Yedekleme ----------
 async function exportBackup() {
   const btn = $('#backupExport');
@@ -744,7 +738,7 @@ async function exportBackup() {
     const data = await backend.exportData({ includeChapters: state.prefs.backupChapters, prefs: state.prefs });
     await saveBackupFile(JSON.stringify(data), backupFileName());
     const extra = data.chapters.length ? `, ${data.chapters.length} bölüm` : '';
-    toast(`Yedek hazır: ${data.library.length} novel, ${data.glossary.length} sözlük, ${data.highlights.length} vurgu, ${data.vocab.length} kelime${extra}`);
+    toast(`Yedek hazır: ${data.library.length} novel, ${data.glossary.length} sözlük, ${data.highlights.length} vurgu, ${data.vocab.length} kelime, ${data.bookmarks.length} yer imi${extra}`);
   } catch (err) {
     // Paylaşım menüsünü kapatmak hata sayılmaz
     if (!/cancel/i.test(err.message)) toast(`Yedek alınamadı: ${err.message}`);
@@ -773,10 +767,11 @@ async function restoreData(raw) {
     setTargetLang(state.prefs.targetLang);
   }
   state.highlights = await ann.getHighlights();
+  await bookmarks.load();
   await glossaryUi.refresh();
   if (!$('#home').hidden) renderHome(activeTab);
   const extra = result.chapters ? `, ${result.chapters} yeni bölüm` : '';
-  toast(`Geri yüklendi: ${result.library} novel, ${result.glossary} sözlük, ${result.highlights} vurgu, ${result.vocab} kelime${extra}`);
+  toast(`Geri yüklendi: ${result.library} novel, ${result.glossary} sözlük, ${result.highlights} vurgu, ${result.vocab} kelime, ${result.bookmarks} yer imi${extra}`);
 }
 
 // Açılışta ve uygulama arka plana geçerken çağrılır; son yedek yeniyse bir şey yapmaz
@@ -796,7 +791,7 @@ async function init() {
   $('#enToggle').setAttribute('aria-pressed', String(state.prefs.showEn));
   bindEvents();
   try {
-    [state.highlights] = await Promise.all([ann.getHighlights(), stats.load()]);
+    [state.highlights] = await Promise.all([ann.getHighlights(), stats.load(), bookmarks.load()]);
     await glossaryUi.refresh();
   } catch (err) {
     toast(`Veriler yüklenemedi: ${err.message}`);
@@ -817,6 +812,7 @@ async function init() {
   });
   // Karşılama: sadece ilk açılışta, kitaplık boşken ve bir bağlantıyla açılmadıysa
   if (!onboardingDone && !deepLink && (await backend.getLibrary().catch(() => [])).length === 0) setup.open();
+  listenOpenedFiles(addBook);
 }
 
 init();

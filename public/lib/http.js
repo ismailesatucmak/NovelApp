@@ -3,7 +3,7 @@
 // - Bilgisayarda tarayıcıda: Re:Library CORS izni vermediği için yerel sunucunun /proxy uç noktasını kullanır.
 
 // Siteler uygulamayı tanıyabilsin: tarayıcı gibi davranılmaz
-const USER_AGENT = 'NovelCeviri/1.2 (personal Android reader)';
+const USER_AGENT = 'NovelCeviri/1.3 (personal Android reader)';
 const TIMEOUT_MS = 20000;
 
 const nativeHttp = () => {

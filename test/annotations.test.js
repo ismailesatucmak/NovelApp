@@ -79,3 +79,18 @@ test('saveHighlight bölüm/paragraf bilgisi olmayan yeni vurguyu reddeder', asy
   const { saveHighlight } = await import('../public/lib/annotations.js');
   await assert.rejects(() => saveHighlight({ color: 'green', note: 'x' }), /paragrafa ait değil/);
 });
+
+test('bookmarkSnippet işaretli yerden başlar, resimde en yakın paragrafa bakar', async () => {
+  const { bookmarkSnippet } = await import('../public/lib/annotations.js');
+  const blocks = [{ type: 'p', en: 'one', tr: 'Baştaki paragraf' }, { type: 'img', src: 'x' }, { type: 'p', en: `${'kelime '.repeat(60)}son` }];
+  assert.equal(bookmarkSnippet(blocks, { bi: 0, ratio: 0 }), 'Baştaki paragraf');
+  assert.ok(bookmarkSnippet(blocks, { bi: 1, ratio: 0.9 }).startsWith('kelime kelime'));
+  assert.ok(/^…kelime .*…$/.test(bookmarkSnippet(blocks, { bi: 2, ratio: 0.3 })));
+  assert.equal(bookmarkSnippet([blocks[0], blocks[1]], { bi: 1 }), 'Baştaki paragraf');
+  assert.equal(bookmarkSnippet([{ type: 'hr' }], { bi: 0 }), '');
+});
+
+test('saveBookmark yeri belli olmayan yer imini reddeder', async () => {
+  const { saveBookmark } = await import('../public/lib/annotations.js');
+  await assert.rejects(saveBookmark({ chapterUrl: 'u' }), /okunan yer/);
+});

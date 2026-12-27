@@ -4,7 +4,7 @@ import { normalizeChapterUrl, parseChapter, novelFromIndexUrl, isBookUrl } from 
 import { fetchPage, nativeRequest, isNativeApp } from './http.js';
 import * as db from './db.js';
 import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
-import { getHighlights, getVocab, importAnnotations } from './annotations.js';
+import { getBookmarks, getHighlights, getVocab, importAnnotations } from './annotations.js';
 import { normalizeChapterRecord, viewFor, paragraphTexts, withTranslation, validLangs, availableEngines, storedTexts, pickView, sourceView, DEFAULT_ENGINE } from './chapters.js';
 import { translateWithFallback, getEngines, withStored, registerEngine, EngineError } from './engines.js';
 import { createDeepL } from './deepl.js';
@@ -200,7 +200,7 @@ function getOrBuild(url, refresh, lang = getTargetLang(), { engine = 'auto', for
 // Kitap bölümü: metin zaten telefonda, siteye gidilmez. "Yeniden çevir" aynı metni baştan çevirir.
 async function buildBookChapter(url, refresh, lang, { engine, forceEngine }) {
   const record = await readRecord(url);
-  if (!record) throw userError('Bu kitabın dosyası telefonda yok. Kitaplıktan EPUB dosyasını yeniden ekle; kaldığın yer korunur.');
+  if (!record) throw userError('Bu kitabın dosyası telefonda yok. Kitaplıktan dosyasını yeniden ekle; kaldığın yer korunur.');
   if (sameLanguage(record.sourceLang, lang)) return sourceView(record, lang);
   const preferred = await resolveEngine(engine, record);
   const wasRead = (await db.getValue(POSITION_PREFIX + url, null)) != null;
@@ -369,13 +369,14 @@ export function deleteGlossaryEntry(id) {
 
 // ---------- Yedekleme ----------
 export async function exportData({ includeChapters = false, prefs = null } = {}) {
-  const [glossary, library, positions, chapters, highlights, vocab, stats] = await Promise.all([
+  const [glossary, library, positions, chapters, highlights, vocab, bookmarks, stats] = await Promise.all([
     getGlossary(),
     db.getValue(LIBRARY_KEY, []),
     db.getEntriesByPrefix(POSITION_PREFIX),
     includeChapters ? db.getAllChapters() : Promise.resolve([]),
     getHighlights(),
     getVocab(),
+    getBookmarks(),
     db.getValue('stats', null),
   ]);
   return {
@@ -389,6 +390,7 @@ export async function exportData({ includeChapters = false, prefs = null } = {})
     prefs,
     highlights,
     vocab,
+    bookmarks,
     stats,
   };
 }
@@ -411,10 +413,11 @@ export async function importData(raw) {
   const missing = [];
   for (const c of data.chapters) if (!(await db.getChapter(c.url))) missing.push({ ...c, novelUrl: c.novel?.url || null });
   await db.putMany('chapters', missing);
-  await importAnnotations({ highlights: data.highlights, vocab: data.vocab });
+  await importAnnotations({ highlights: data.highlights, vocab: data.vocab, bookmarks: data.bookmarks });
   return {
     highlights: data.highlights.length,
     vocab: data.vocab.length,
+    bookmarks: data.bookmarks.length,
     stats: data.stats, // istatistikler bellekteki sayaçla birleştirilsin diye uygulamaya bırakılır
     glossary: data.glossary.length,
     library: data.library.length,

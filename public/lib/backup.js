@@ -2,7 +2,7 @@
 // Geri yükleme mevcut verileri silmez; birleştirir.
 
 export const BACKUP_APP = 'novel-ceviri';
-export const BACKUP_VERSION = 4; // 2: novel'a özel sözlük · 3: vurgular, kelime, istatistik · 4: çeviri dilleri
+export const BACKUP_VERSION = 5; // 2: novel'a özel sözlük · 3: vurgular, kelime, istatistik · 4: çeviri dilleri · 5: yer imleri
 
 // Sözlük: aynı dilde ve aynı kapsamda (genel ya da aynı novel) aynı ifade varsa daha yeni güncellenen kazanır
 export function mergeGlossary(current, incoming) {
@@ -54,6 +54,9 @@ export function validateBackup(data) {
     prefs: data.prefs && typeof data.prefs === 'object' ? data.prefs : null,
     highlights: Array.isArray(data.highlights) ? data.highlights : [],
     vocab: Array.isArray(data.vocab) ? data.vocab : [],
+    bookmarks: Array.isArray(data.bookmarks)
+      ? data.bookmarks.filter((b) => b && typeof b.chapterUrl === 'string' && Number.isInteger(b.bi))
+      : [],
     stats: data.stats && typeof data.stats === 'object' ? data.stats : null,
   };
 }

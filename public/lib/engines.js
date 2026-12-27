@@ -75,7 +75,8 @@ async function googleTranslate(texts, lang, source) {
   } catch (err) {
     if (/istek sınırı/i.test(err.message)) throw new EngineError(err.message, { reason: 'rate-limit' });
     if (err.name === 'TypeError' || err.name === 'TimeoutError' || err.name === 'AbortError') {
-      throw new EngineError('İnternete bağlanılamadı.', { reason: 'network' });
+      // Google çok istek alınca da yanıtı tarayıcının okuyamayacağı biçimde keser; ikisi buradan ayırt edilemez
+      throw new EngineError('Çeviri alınamadı: bağlantın zayıf ya da Google istekleri kısa süreliğine sınırladı. Birkaç dakika sonra yeniden dene.', { reason: 'network' });
     }
     throw new EngineError(err.message, { reason: 'error' });
   }

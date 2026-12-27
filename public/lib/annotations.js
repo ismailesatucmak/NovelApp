@@ -113,6 +113,8 @@ export const dueCards = (cards, today = dayKey(), limit = 20) =>
 // ---------- Saklama ----------
 const HIGHLIGHTS_KEY = 'highlights';
 const VOCAB_KEY = 'vocab';
+const BOOKMARKS_KEY = 'bookmarks';
+const MAX_SNIPPET = 160;
 export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink'];
 const MAX_NOTE = 2000;
 const MAX_TEXT = 1000;
@@ -212,6 +214,44 @@ export async function saveVocab(input) {
 export const replaceVocab = (card) => updateList(VOCAB_KEY, (list) => list.map((v) => (v.id === card.id ? card : v)));
 export const deleteVocab = (id) => updateList(VOCAB_KEY, (list) => list.filter((v) => v.id !== id));
 
+// ---------- Yer imleri ----------
+export const getBookmarks = () => db.getValue(BOOKMARKS_KEY, []);
+
+// Yer iminin listede görünen metni: işaretli yerden (resimse en yakın paragraftan) başlayan kısa alıntı
+export function bookmarkSnippet(blocks, { bi, ratio = 0 }) {
+  const textOf = (b) => (b?.type === 'p' ? b.tr || b.en || '' : '');
+  const own = textOf(blocks[bi]);
+  const text = own || blocks.slice(bi + 1).map(textOf).find(Boolean) || blocks.slice(0, bi).map(textOf).findLast(Boolean) || '';
+  const from = own ? Math.floor(own.length * ratio) : 0;
+  const space = from > 0 ? text.indexOf(' ', from) : -1;
+  const start = space > 0 && space < text.length - 20 ? space + 1 : 0;
+  const part = text.slice(start, start + MAX_SNIPPET);
+  return `${start ? '…' : ''}${part}${start + MAX_SNIPPET < text.length ? '…' : ''}`;
+}
+
+export async function saveBookmark(input) {
+  if (typeof input.chapterUrl !== 'string' || !Number.isInteger(input.bi)) throw new Error('okunan yer bulunamadı.');
+  const now = new Date().toISOString();
+  const saved = {
+    id: newId(),
+    chapterUrl: input.chapterUrl,
+    chapterTitle: clip(input.chapterTitle, 300),
+    chapterTitleTr: clip(input.chapterTitleTr, 300),
+    novelUrl: input.novelUrl || null,
+    novelTitle: clip(input.novelTitle, 300),
+    bi: input.bi,
+    ratio: Number((input.ratio || 0).toFixed(3)),
+    snippet: clip(input.snippet, MAX_SNIPPET + 2) || '',
+    lang: input.lang || getTargetLang(),
+    createdAt: now,
+    updatedAt: now,
+  };
+  await updateList(BOOKMARKS_KEY, (list) => [...list, saved]);
+  return saved;
+}
+
+export const deleteBookmarks = (ids) => updateList(BOOKMARKS_KEY, (list) => list.filter((b) => !ids.includes(b.id)));
+
 // Yedekten geri yüklerken: aynı kimlikte daha yeni olan kazanır
 export function mergeById(current, incoming) {
   const map = new Map(current.map((x) => [x.id, x]));
@@ -223,7 +263,8 @@ export function mergeById(current, incoming) {
   return Array.from(map.values());
 }
 
-export async function importAnnotations({ highlights = [], vocab = [] }) {
+export async function importAnnotations({ highlights = [], vocab = [], bookmarks = [] }) {
   await updateList(HIGHLIGHTS_KEY, (list) => mergeById(list, highlights));
   await updateList(VOCAB_KEY, (list) => mergeById(list, vocab));
+  await updateList(BOOKMARKS_KEY, (list) => mergeById(list, bookmarks));
 }

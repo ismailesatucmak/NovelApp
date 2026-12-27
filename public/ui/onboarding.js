@@ -6,8 +6,8 @@ const svg = (paths) =>
 const SLIDES = [
   {
     icon: svg('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
-    title: 'Bölüm aç',
-    body: `Re:Library'de bir bölümün bağlantısını kopyala. Kitaplıktaki kutuya yapıştır ve "Aç"a bas. Bölüm senin dilinde açılır, novel de kitaplığına eklenir.`,
+    title: 'Kitap ya da bölüm aç',
+    body: `Telefonundaki EPUB ve TXT kitaplarını Kitaplık'taki "Dosya seç" düğmesiyle ekle ya da dosyaya dokunup "Novel Çeviri" ile aç. Web novel için Re:Library'de bir bölümün bağlantısını kopyala. Kitaplık'taki kutuya yapıştır.`,
   },
   {
     icon: svg('<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>'),
@@ -17,7 +17,7 @@ const SLIDES = [
   {
     icon: svg('<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>'),
     title: 'Not al, kelime biriktir',
-    body: `Seçtiğin yeri vurgulayabilir, not ekleyebilir ya da kelime defterine atabilirsin. Hepsini Defter ve Kelimeler sekmelerinde bulursun.`,
+    body: `Seçtiğin yeri vurgulayabilir, not ekleyebilir ya da kelime defterine atabilirsin. Üstteki yer imi düğmesi okuduğun yeri işaretler. Hepsini Defter ve Kelimeler sekmelerinde bulursun.`,
   },
   {
     icon: svg('<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>'),

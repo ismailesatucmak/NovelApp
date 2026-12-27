@@ -58,6 +58,7 @@ test('boş veri yedeklenmez ve eski yedeklerin yerini almaz', async () => {
   assert.deepEqual(await auto.run({ force: true }), { saved: false, reason: 'empty' });
   assert.equal(files.size, 1);
   assert.equal(hasUserData(EMPTY), false);
+  assert.equal(hasUserData({ ...EMPTY, bookmarks: [{ id: 'a' }] }), true);
 });
 
 test('bir saat dolmadan yeniden yedek alınmaz; saat geri alınırsa yine de alınır', async () => {

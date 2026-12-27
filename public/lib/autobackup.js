@@ -42,7 +42,7 @@ export function backupsToDelete(names, keepDays = KEEP_DAYS) {
 
 // Boş veri yedeklenmez: silinmiş bir veritabanı iyi yedeklerin yerini almasın
 export const hasUserData = (data) =>
-  ['library', 'glossary', 'highlights', 'vocab', 'positions'].some((key) => (data?.[key]?.length || 0) > 0);
+  ['library', 'glossary', 'highlights', 'vocab', 'bookmarks', 'positions'].some((key) => (data?.[key]?.length || 0) > 0);
 
 // deps: { fs: Capacitor Filesystem | null, store: { get, set }, exportData(): Promise, useDocuments(): boolean, now(): Date }
 export function createAutoBackup({ fs, store, exportData, useDocuments = () => false, now = () => new Date() }) {

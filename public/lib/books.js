@@ -1,4 +1,4 @@
-// Telefondaki kitap dosyaları: EPUB'ı kitaplığa ekler. Bölümler web novel'larla aynı biçimde saklanır.
+// Telefondaki kitap dosyaları: EPUB ve düz metin (TXT) kitaplarını kitaplığa ekler. Bölümler web novel'larla aynı biçimde saklanır.
 //   Kitap adresi:  kitap:<dosya parmak izi>/      Bölüm adresi: kitap:<parmak izi>/<sıra>/
 // Adres dosyanın içeriğinden üretilir: aynı kitap yeniden eklenince kaldığın yer ve notlar yerinde durur.
 import * as db from './db.js';
@@ -67,6 +67,12 @@ export function bookRecords(id, book, { cover = null, now = new Date().toISOStri
   return { novel, chapters, info };
 }
 
+// Biçim dosyanın adından değil içeriğinden anlaşılır: EPUB bir ZIP dosyasıdır ("PK" ile başlar)
+async function parseBook(bytes, fileName) {
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4) return (await import('./epub.js')).parseEpub(bytes);
+  return (await import('./txt.js')).parseTxt(bytes, { fileName });
+}
+
 // Dosyayı kitaplığa ekler → { url, title, chapterCount, existed }
 export async function importBook(file) {
   if (file.size > MAX_FILE_BYTES) throw userError('Dosya çok büyük (en fazla 300 MB).');
@@ -78,8 +84,7 @@ export async function importBook(file) {
     await addToLibrary({ url, title: known.title });
     return { url, title: known.title, chapterCount: known.knownUrls.length, existed: true };
   }
-  const { parseEpub } = await import('./epub.js');
-  const book = parseEpub(bytes);
+  const book = await parseBook(bytes, file.name);
   const { novel, chapters, info } = bookRecords(id, book, { cover: await coverDataUrl(book.cover) });
   await db.putMany('kv', Array.from(book.images, ([path, img]) => [`${IMAGE_PREFIX}${url}${path}`, new Blob([img.bytes], { type: img.type })]));
   await db.putMany('chapters', chapters);
