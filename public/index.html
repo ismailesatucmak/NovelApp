@@ -49,13 +49,15 @@
         <div class="shelf-chips" id="shelfChips" role="radiogroup" aria-label="Raf"></div>
         <ul id="libraryList" class="library"></ul>
         <p class="library-empty" id="shelfEmpty" hidden></p>
-        <div data-kind="book">
-        <h2 class="section-label">Telefondaki kitabı ekle</h2>
+        <div data-kind="book comic">
+        <h2 class="section-label" id="importTitle">Telefondaki kitabı ekle</h2>
         <div class="book-import">
-          <button type="button" class="btn btn-primary" id="bookImport">Dosya seç (EPUB ya da TXT)</button>
-          <input type="file" id="bookFile" accept=".epub,.txt,application/epub+zip,text/plain,application/octet-stream" hidden />
+          <button type="button" class="btn btn-primary" id="bookImport">Dosya seç</button>
+          <input type="file" id="bookFile" accept=".epub,.txt,.cbz,.zip,application/epub+zip,text/plain,application/vnd.comicbook+zip,application/x-cbz,application/zip,application/octet-stream" hidden />
         </div>
-        <p class="form-note">Dosya yöneticisinde ya da WhatsApp'ta bir kitaba dokunup “Novel Çeviri” ile de açabilirsin. Kitap telefonunda kalır. Başka dildeyse açtığın bölüm seçtiğin dile çevrilir; zaten o dildeyse olduğu gibi okunur.</p>
+        <p class="form-note" id="importNote">Dosya yöneticisinde ya da WhatsApp'ta bir kitaba dokunup “Novel Çeviri” ile de açabilirsin. Kitap telefonunda kalır. Başka dildeyse açtığın bölüm seçtiğin dile çevrilir; zaten o dildeyse olduğu gibi okunur.</p>
+        </div>
+        <div data-kind="book">
         <section id="discover" hidden>
           <h2 class="section-label">Ücretsiz kitap bul</h2>
           <div class="shelf-chips" id="discoverSources" role="radiogroup" aria-label="Kitap kaynağı"></div>
@@ -105,7 +107,7 @@
         <button class="btn btn-ghost" id="tocAddLibrary" type="button">+ Kitaplığa ekle (Okuyacağım)</button>
       </div>
       <div class="toc-actions" id="tocFileRow" hidden>
-        <button class="btn btn-ghost" id="tocSaveFile" type="button">Dosya olarak indir (EPUB)</button>
+        <button class="btn btn-ghost" id="tocSaveFile" type="button">Dosya olarak indir</button>
       </div>
       <label class="switch toc-engine" id="tocEngineRow" hidden>
         <input type="checkbox" id="tocDeepl">
@@ -171,6 +173,40 @@
       <button type="button" data-act="listen"><span class="sel-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M4 9v6h4l5 5V4L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></span>Dinle</button>
     </div>
   </div>
+
+  <section id="comicView" class="comic" hidden aria-label="Çizgi roman okuma ekranı">
+    <div class="comic-stage" id="comicStage">
+      <div class="comic-track" id="comicTrack"></div>
+      <button type="button" class="btn btn-primary comic-end" id="comicEnd" hidden>Sonraki bölüm</button>
+    </div>
+    <div class="comic-bar comic-top">
+      <button type="button" class="comic-btn" id="comicBack" aria-label="Geri">‹</button>
+      <div class="comic-names"><p id="comicTitle"></p><p id="comicChapter"></p></div>
+      <button type="button" class="comic-btn" id="comicMark" aria-pressed="false" aria-label="Yer imi"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.6L5 21V4.5a1 1 0 0 1 1-1z"/></svg></button>
+      <button type="button" class="comic-btn comic-text" id="comicLook" aria-expanded="false" aria-controls="comicSheet">Görünüm</button>
+    </div>
+    <div class="comic-sheet" id="comicSheet" hidden>
+      <span class="setting-label">Okuma şekli</span>
+      <div class="segmented" role="radiogroup" aria-label="Okuma şekli">
+        <button type="button" role="radio" data-mode="paged">Sayfa sayfa</button>
+        <button type="button" role="radio" data-mode="strip">Uzun şerit</button>
+      </div>
+      <div id="comicDirection">
+        <span class="setting-label">Okuma yönü</span>
+        <div class="segmented" role="radiogroup" aria-label="Okuma yönü">
+          <button type="button" role="radio" data-rtl="0">Soldan sağa</button>
+          <button type="button" role="radio" data-rtl="1">Sağdan sola (manga)</button>
+        </div>
+      </div>
+      <p class="setting-hint">Bu seçim sadece bu eser için hatırlanır. Yakınlaştırmak için iki parmağını aç ya da ortaya çift dokun.</p>
+    </div>
+    <div class="comic-bar comic-bottom">
+      <button type="button" class="comic-btn comic-text" id="comicPrev">Önceki</button>
+      <input type="range" id="comicSlider" min="1" max="1" step="1" aria-label="Sayfa" />
+      <button type="button" class="comic-btn comic-text" id="comicNext">Sonraki</button>
+    </div>
+    <output class="comic-count" id="comicCount"></output>
+  </section>
 
   <dialog id="langDialog" class="dialog lang-dialog">
     <div class="dialog-body">

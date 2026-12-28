@@ -6,8 +6,9 @@ import { setTargetLang, countWordsFor, htmlLang } from './lib/i18n.js';
 import { setKeepAwake } from './lib/wake.js';
 import { saveBackupFile, readBackupFile, backupFileName } from './lib/backup.js';
 import * as novels from './lib/novels.js';
-import { importBook, withBookImages } from './lib/books.js';
-import { isBookUrl } from './lib/parser.js';
+import { importBook, loadBookImage, withBookImages } from './lib/books.js';
+import { cleanUnfinished, getComicLook, saveComicLook } from './lib/comics.js';
+import { isBookUrl, isComicUrl, isLocalUrl } from './lib/parser.js';
 import * as ann from './lib/annotations.js';
 import { marksFor } from './lib/format.js';
 import { isSpeechSupported, openVoiceSettings } from './lib/speech.js';
@@ -19,6 +20,7 @@ import { createReadAloud } from './ui/read-aloud.js';
 import { createBookSearch, clearHits, markHits } from './ui/book-search.js';
 import { createVolumeKeys, hasVolumeKeys } from './ui/volume-keys.js';
 import { createDictionary } from './ui/dictionary.js';
+import { createComic } from './ui/comic.js';
 import { createPager } from './ui/paged.js';
 import { createLibrary, spineColor } from './ui/library.js';
 import { createGlossaryUi } from './ui/glossary-ui.js';
@@ -41,6 +43,7 @@ import { createBackupSettings, offerRestore } from './ui/backup-settings.js';
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+const SCREEN_SHARE = 0.85; // kaydırmalı okumada ses tuşu ekranın bu kadarını ilerletir
 const LAYOUT_PREFS = ['fontSize', 'lineHeight', 'margin', 'font', 'justify'];
 const TABS = ['library', 'notebook', 'vocab', 'stats'];
 const ONBOARDED_KEY = 'novel-ceviri-onboarded';
@@ -73,7 +76,7 @@ function savePrefs(patch) {
   backend.setDefaultEngine(state.prefs.defaultEngine);
   backend.setAutoDownload(state.prefs.autoDownload);
   $('#enToggle').setAttribute('aria-pressed', String(state.prefs.showEn));
-  if (before.keepAwake !== state.prefs.keepAwake) setKeepAwake(state.prefs.keepAwake && isReading());
+  if (before.keepAwake !== state.prefs.keepAwake) setKeepAwake(state.prefs.keepAwake && (isReading() || comic.isOpen()));
   if (!state.prefs.focusMode) document.body.classList.remove('chrome-hidden');
   if (keep) {
     if (modeChanged) applyReadingMode();
@@ -98,7 +101,32 @@ const progress = createProgress({
   },
 });
 
-const bookmarks = createBookmarks({ getChapter: () => state.chapter, isReading, progress, toast });
+// Yer imi çizgi romanda sayfayı, metinde paragrafı işaretler
+const readingPlace = () => (comic.isOpen() ? comic : progress);
+const bookmarks = createBookmarks({
+  getChapter: () => state.chapter,
+  isReading: () => isReading() || comic.isOpen(),
+  progress: { capture: () => readingPlace().capture(), isOnScreen: (pos) => readingPlace().isOnScreen(pos) },
+  toast,
+});
+
+const comic = createComic({
+  loadImage: loadBookImage,
+  savePosition: backend.savePosition,
+  saveView: saveComicLook,
+  onRead: stats.onRead,
+  onLeave: () => (history.state?.inApp ? history.back() : renderHome('library')),
+  onChapter: (direction) => {
+    const target = direction > 0 ? state.chapter?.next : state.chapter?.prev;
+    if (target) openChapter(target, { push: false, keep: { bi: direction > 0 ? 0 : Infinity } });
+    return Boolean(target);
+  },
+  onChange: () => {
+    bookmarks.refresh();
+    volumeKeys?.refresh();
+  },
+  toast,
+});
 
 // O7: sayfalı okuma. Son sayfadan ileri gidince sonraki bölüm, ilk sayfadan geri gidince önceki bölüm açılır.
 const pager = createPager({
@@ -143,6 +171,10 @@ function keepPosition(fn) {
 
 // ---------- Görünümler ----------
 function show(view) {
+  if (view !== 'comic') {
+    comic.close();
+    setSystemBarsDark(false);
+  }
   if (view !== 'reader') {
     autoScroll?.stop();
     readAloud?.stop();
@@ -161,6 +193,15 @@ function show(view) {
   volumeKeys?.refresh();
   autoScroll?.refresh(); // otomatik kaydırma düğmesi sadece okuyucuda görünsün
   bookmarks.refresh();
+}
+
+// Çizgi roman ekranı siyahtır: saat ve pil simgeleri açık renk olur
+let areBarsDark = false;
+function setSystemBarsDark(on) {
+  if (on === areBarsDark) return;
+  areBarsDark = on;
+  const bars = globalThis.Capacitor?.isNativePlatform?.() ? globalThis.Capacitor.Plugins?.SystemBars : null;
+  bars?.setStyle({ style: on ? 'DARK' : 'DEFAULT' }).catch((err) => console.warn(`[durum çubuğu] ${err.message}`));
 }
 
 function setStatus(text, isError = false) {
@@ -380,10 +421,23 @@ const fallbackNotice = createFallbackNotice(backend.deepl);
 let loadToken = 0;
 let releaseImages = () => {};
 function loadingText(url, refresh) {
+  if (isComicUrl(url)) return 'Açılıyor…';
   const target = languagePicker.name(lang());
   if (isBookUrl(url)) return `Bölüm hazırlanıyor… (ilk açılışta ${target} diline çevrilir)`;
   return refresh ? 'Yeniden çekiliyor ve çevriliyor…' : `Bölüm çekiliyor ve ${target} diline çevriliyor… (ilk seferde birkaç saniye sürebilir)`;
 }
+// Çizgi roman kendi ekranında açılır: metin, çeviri ve sözlük araçları orada yoktur
+async function showComic(chapter, { token, at, keep }) {
+  const [saved, savedLook] = await Promise.all([backend.getPosition(chapter.url).catch(() => null), getComicLook(chapter.novel.url)]);
+  if (token !== loadToken) return;
+  show('comic');
+  setSystemBarsDark(true);
+  if (comic.open(chapter, { saved, target: keep || at, savedLook })) toast('Kaldığın yerden devam ediliyor');
+  document.title = `${chapter.title} · Novel Çeviri`;
+  setKeepAwake(state.prefs.keepAwake);
+  volumeKeys?.refresh();
+}
+
 // at: belirli bir yere git ({ bi, ratio }; Defter / Kelimeler'den "Git")
 // keep: dil değişince okunan yerde kal ({ bi, ratio })
 async function openChapter(url, { refresh = false, push = true, at = null, keep = null, engine = 'auto', forceEngine = false } = {}) {
@@ -391,9 +445,10 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
   highlights.hideBar();
   clearHits();
   if (forceEngine) setStatus(`${ENGINE_LABELS[engine] || engine} ile çevriliyor…`);
-  else setStatus(loadingText(url, refresh));
+  else if (!comic.isOpen()) setStatus(loadingText(url, refresh)); // çizgi romanda bölüm geçişi anlıktır, ekran kararmasın
   try {
-    const { chapter, release } = await withBookImages(await backend.openChapter(url, { refresh, record: !at, engine, forceEngine }));
+    const opened = await backend.openChapter(url, { refresh, record: !at, engine, forceEngine });
+    const { chapter, release } = isComicUrl(opened.url) ? { chapter: opened, release: () => {} } : await withBookImages(opened);
     if (token !== loadToken) return release();
     releaseImages();
     releaseImages = release;
@@ -405,6 +460,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
     const target = `${location.pathname}?u=${encodeURIComponent(chapter.url)}`;
     if (push) history.pushState({ inApp: true }, '', target);
     else history.replaceState(history.state, '', target);
+    if (isComicUrl(chapter.url)) return await showComic(chapter, { token, at, keep });
     const saved = keep
       ? { bi: keep.bi, ratio: keep.ratio, pct: 0.5 }
       : at
@@ -615,6 +671,13 @@ const addBook = createBookAdder({
   toast,
 });
 
+// Büyük dosya eklemek uzun bir yazmadır; uygulama yarıda kapanırsa diye kitaplık önce yedeklenir
+const LONG_IMPORT_BYTES = 20 * 1024 * 1024;
+async function importFile(file, options) {
+  if (file.size > LONG_IMPORT_BYTES) await autoBackup({ force: true });
+  return importBook(file, options);
+}
+
 createDiscover({ addBook });
 
 // ---------- Olaylar ----------
@@ -645,7 +708,7 @@ function bindEvents() {
   $('#bookFile').addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (file) addBook(() => importBook(file));
+    if (file) addBook((options) => importFile(file, options));
   });
   $('#homeBtn').addEventListener('click', goHome);
   for (const btn of $$('.home-tabs [data-tab]')) btn.addEventListener('click', () => renderHome(btn.dataset.tab, { push: true }));
@@ -751,8 +814,12 @@ function bindEvents() {
     onModeChange: () => volumeKeys?.refresh(),
   });
   volumeKeys = createVolumeKeys({
-    pager,
-    isWanted: () => state.prefs.volumeKeys && isReading() && !settings.isOpen() && !readAloud.isRunning() && !document.querySelector('dialog[open]'),
+    turn: (direction) => {
+      if (comic.isOpen()) comic.turn(direction);
+      else if (pager.isEnabled()) pager[direction > 0 ? 'next' : 'prev']();
+      else window.scrollBy({ top: direction * window.innerHeight * SCREEN_SHARE, behavior: 'smooth' });
+    },
+    isWanted: () => state.prefs.volumeKeys && (isReading() || (comic.isOpen() && !comic.isSheetOpen())) && !settings.isOpen() && !readAloud.isRunning() && !document.querySelector('dialog[open]'),
   });
   $('#volumeKeysSetting').hidden = !hasVolumeKeys();
   $('#ttsSetting').hidden = !isSpeechSupported();
@@ -825,6 +892,7 @@ function bindEvents() {
         closeSettings();
         return true;
       }
+      if (comic.closeSheet()) return true;
       if (!$('#glossaryPanel').hidden) {
         glossaryUi.togglePanel(false);
         return true;
@@ -836,7 +904,7 @@ function bindEvents() {
       }
       return false;
     },
-    currentView: () => ['home', 'tocView', 'readerView', 'status'].find((id) => !$(`#${id}`).hidden)?.replace('View', '') || 'home',
+    currentView: () => ['home', 'tocView', 'readerView', 'comicView', 'status'].find((id) => !$(`#${id}`).hidden)?.replace('View', '') || 'home',
     activeTab: () => activeTab,
     showLibraryTab: () => renderHome('library'),
     goHome: () => renderHome('library'),
@@ -918,7 +986,7 @@ async function init() {
   } catch (err) {
     toast(`Veriler yüklenemedi: ${err.message}`);
   }
-  if (state.prefs.lastUrl && !isBookUrl(state.prefs.lastUrl)) $('#urlInput').value = state.prefs.lastUrl;
+  if (state.prefs.lastUrl && !isLocalUrl(state.prefs.lastUrl)) $('#urlInput').value = state.prefs.lastUrl;
   const deepLink = /[?&](u|toc)=/.test(location.search);
   await route();
   const restored = await offerRestore({ backups, restore: restoreData, toast });
@@ -934,7 +1002,8 @@ async function init() {
   });
   // Karşılama: sadece ilk açılışta, kitaplık boşken ve bir bağlantıyla açılmadıysa
   if (!onboardingDone && !deepLink && (await backend.getLibrary().catch(() => [])).length === 0) setup.open();
-  listenOpenedFiles((getFile) => addBook(async () => importBook(await getFile())));
+  cleanUnfinished().catch((err) => console.warn(`[çizgi roman] ${err.message}`));
+  listenOpenedFiles((getFile) => addBook(async (options) => importFile(await getFile(), options)));
 }
 
 init();

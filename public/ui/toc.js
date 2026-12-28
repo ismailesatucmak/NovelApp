@@ -2,8 +2,9 @@
 import * as novels from '../lib/novels.js';
 import { addToLibrary, getNovelEngine, setNovelEngine, deepl, averageChapterChars } from '../lib/backend.js';
 import { quotaText } from './deepl-settings.js';
-import { isBookUrl } from '../lib/parser.js';
+import { isComicUrl, isLocalUrl } from '../lib/parser.js';
 import { downloadBook } from '../lib/books.js';
+import { downloadComic } from '../lib/comics.js';
 import { getTargetLang, sameLanguage } from '../lib/i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +55,7 @@ export function createToc(deps) {
     const state = await deepl.getState();
     $('#tocEngineRow').hidden = !state.key || isReadable;
     if (!state.key || isReadable) return;
-    $('#tocDeeplLabel').textContent = isBookUrl(novelUrl) ? 'Bu kitabı DeepL ile oku' : "Bu novel'ı DeepL ile oku";
+    $('#tocDeeplLabel').textContent = isLocalUrl(novelUrl) ? 'Bu kitabı DeepL ile oku' : "Bu novel'ı DeepL ile oku";
     $('#tocDeepl').checked = (await getNovelEngine(novelUrl)) === 'deepl';
     const hint = $('#tocDeeplHint');
     if (state.exhausted) hint.textContent = 'DeepL kotan bitti; bu novel Google ile çevrilir.';
@@ -74,7 +75,7 @@ export function createToc(deps) {
     if (title.textContent !== chapter.title) title.append(el('span', { className: 't-orig', textContent: chapter.title }));
     const pct = Math.round((st?.pct || 0) * 100);
     const openedLabel = pct > 0 ? `%${pct}` : 'Başlandı';
-    const badgeText = isNew ? 'Yeni' : st?.state === 'opened' ? openedLabel : STATE_LABEL[st?.state] || '';
+    const badgeText = isNew ? 'Yeni' : st?.state === 'opened' ? openedLabel : (chapter.pages && st?.state !== 'finished' ? `${chapter.pages} sayfa` : STATE_LABEL[st?.state] || '');
     const badge = el('span', { className: `t-badge${isNew ? ' new' : ''}`, textContent: badgeText });
     btn.append(el('span', { className: 't-dot' }), title, badge);
     btn.addEventListener('click', () => deps.openChapter(chapter.url));
@@ -87,8 +88,11 @@ export function createToc(deps) {
     const flat = novels.flattenToc(info);
     const newSet = new Set(info?.newUrls || []);
     const current = entry?.lastChapterUrl;
-    const isBook = isBookUrl(novelUrl);
-    isReadable = isBook && sameLanguage(info?.sourceLang, getTargetLang());
+    const isBook = isLocalUrl(novelUrl);
+    const isComic = isComicUrl(novelUrl);
+    isReadable = isComic || (isBook && sameLanguage(info?.sourceLang, getTargetLang()));
+    $('#bookSearchForm').hidden = isComic;
+    $('#tocSaveFile').textContent = `Dosya olarak indir (${isComic ? 'CBZ' : 'EPUB'})`;
     $('#tocRefresh').hidden = isBook;
     $('#tocFileRow').hidden = !isBook;
     $('.toc-download').hidden = isReadable;
@@ -99,7 +103,7 @@ export function createToc(deps) {
     const finished = flat.filter((c) => states.get(c.url)?.state === 'finished').length;
     const saved = flat.filter((c) => states.has(c.url)).length;
     $('#tocMeta').textContent = flat.length
-      ? [info?.author, `${flat.length} bölüm`, `${finished} okundu`, isReadable ? null : `${saved} ${isBook ? 'çevrildi' : 'cihazda'}`].filter(Boolean).join(' · ')
+      ? [info?.author, isComic ? `${flat.reduce((sum, c) => sum + (c.pages || 0), 0)} sayfa` : null, `${flat.length} bölüm`, `${finished} okundu`, isReadable ? null : `${saved} ${isBook ? 'çevrildi' : 'cihazda'}`].filter(Boolean).join(' · ')
       : 'Bölüm listesi bulunamadı';
     const summary = info?.summaryTr || info?.summary;
     $('#tocSummary').hidden = !summary;
@@ -180,7 +184,7 @@ export function createToc(deps) {
     const btn = e.currentTarget;
     btn.disabled = true;
     try {
-      const { where, name } = await downloadBook(novelUrl);
+      const { where, name } = await (isComicUrl(novelUrl) ? downloadComic : downloadBook)(novelUrl);
       if (where === 'documents') deps.toast(`İndirildi: Belgeler/NovelCeviri/Kitaplar/${name}`);
     } catch (err) {
       // Paylaşım menüsünü kapatmak hata sayılmaz
@@ -226,7 +230,8 @@ export function createToc(deps) {
         currentRow.scrollIntoView({ block: 'center' });
       }
       deps.onRendered();
-      if (isBookUrl(url)) {
+      if (isComicUrl(url)) return;
+      if (isLocalUrl(url)) {
         const translated = await novels.translateBookInfo(url);
         if (translated && token === loadToken && !$('#tocView').hidden) await render(translated);
         return;

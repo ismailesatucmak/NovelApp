@@ -12,8 +12,8 @@ export function createBookAdder({ prepare, setStatus, isWaiting, onWaiting, open
     const onProgress = (part) => { if (!isCancelled()) setStatus(`${message} %${Math.round(part * 100)} (vazgeçmek için geri tuşuna bas)`); };
     try {
       const book = await add({ isCancelled, onProgress });
-      if (!book) return toast('İndirmeden vazgeçildi');
-      toast(book.existed ? `“${book.title}” zaten kitaplığında` : `“${book.title}” eklendi: ${book.chapterCount} bölüm`);
+      if (!book) return toast('Vazgeçildi');
+      toast(book.existed ? `“${book.title}” zaten kitaplığında` : `“${book.title}” eklendi: ${book.pageCount ? `${book.pageCount} sayfa` : `${book.chapterCount} bölüm`}`);
       if (!isCancelled()) await openToc(book.url);
       if (!book.existed) onAdded();
     } catch (err) {

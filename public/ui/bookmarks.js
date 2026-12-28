@@ -7,7 +7,7 @@ const $ = (sel) => document.querySelector(sel);
 
 // deps: { getChapter(), isReading(), progress, toast }
 export function createBookmarks({ getChapter, isReading, progress, toast }) {
-  const button = $('#bookmarkBtn');
+  const buttons = [$('#bookmarkBtn'), $('#comicMark')]; // okuyucuda ve çizgi roman ekranında
   let list = [];
 
   // Şu an ekranda görünen yer imleri
@@ -18,11 +18,13 @@ export function createBookmarks({ getChapter, isReading, progress, toast }) {
 
   // Kaydırdıkça ve sayfa çevrildikçe çağrılır
   function refresh() {
-    button.hidden = !isReading();
-    if (button.hidden) return;
+    for (const button of buttons) button.hidden = !isReading();
+    if (!isReading()) return;
     const on = visible().length > 0;
-    button.setAttribute('aria-pressed', String(on));
-    button.title = on ? 'Yer imini kaldır' : 'Yer imi koy';
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(on));
+      button.title = on ? 'Yer imini kaldır' : 'Yer imi koy';
+    }
   }
 
   async function load() {
@@ -34,7 +36,7 @@ export function createBookmarks({ getChapter, isReading, progress, toast }) {
     const chapter = getChapter();
     const pos = progress.capture();
     if (!chapter || !pos) return;
-    button.disabled = true;
+    for (const button of buttons) button.disabled = true;
     try {
       const marked = visible();
       if (marked.length) await ann.deleteBookmarks(marked.map((b) => b.id));
@@ -56,10 +58,10 @@ export function createBookmarks({ getChapter, isReading, progress, toast }) {
     } catch (err) {
       toast(`Yer imi kaydedilemedi: ${err.message}`);
     } finally {
-      button.disabled = false;
+      for (const button of buttons) button.disabled = false;
     }
   }
 
-  button.addEventListener('click', toggle);
+  for (const button of buttons) button.addEventListener('click', toggle);
   return { load, refresh };
 }

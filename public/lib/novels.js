@@ -1,6 +1,6 @@
 // Novel düzeyindeki bilgiler: içindekiler (bölüm listesi), kapak, özet, yeni bölüm kontrolü ve toplu indirme.
 // Hepsi cihazda çalışır; sadece kaynak siteye ve Google Çeviri'ye istek atılır.
-import { parseNovelIndex, isBookUrl } from './parser.js';
+import { parseNovelIndex, isBookUrl, isComicUrl, isLocalUrl } from './parser.js';
 import { translateTexts } from './translator.js';
 import { fetchPage } from './http.js';
 import * as db from './db.js';
@@ -101,7 +101,7 @@ async function translateIndex(index, langData, lang) {
 // İçindekiler sayfasını çeker, seçili dile çevirir ve yeni bölümleri işaretler.
 // İlk çekişte tüm bölümler "bilinen" sayılır; rozet sadece sonradan eklenenler için çıkar.
 export async function refreshNovelInfo(novelUrl, lang = getTargetLang()) {
-  if (isBookUrl(novelUrl)) return loadNovelInfo(novelUrl, { lang }); // dosyadan gelen kitabın güncellenecek sayfası yok
+  if (isLocalUrl(novelUrl)) return loadNovelInfo(novelUrl, { lang }); // dosyadan gelen kitabın güncellenecek sayfası yok
   const previous = await readInfo(novelUrl);
   const index = parseNovelIndex(await fetchPage(novelUrl), novelUrl);
   // Boş liste genelde geçici bir sorundur (Cloudflare sayfası, site değişikliği): önceki listeyi silme,
@@ -131,7 +131,7 @@ export async function refreshNovelInfo(novelUrl, lang = getTargetLang()) {
 // Yeni çeviri yoksa (hepsi hazır, aynı dil ya da internet yok) null döner.
 export async function translateBookInfo(novelUrl, lang = getTargetLang()) {
   const info = await readInfo(novelUrl);
-  if (!info || sameLanguage(info.sourceLang, lang)) return null;
+  if (!info || isComicUrl(novelUrl) || sameLanguage(info.sourceLang, lang)) return null;
   const current = info.i18n?.[lang] || null;
   try {
     const langData = await translateIndex(info, current, lang);
@@ -148,7 +148,7 @@ export async function translateBookInfo(novelUrl, lang = getTargetLang()) {
 // Liste kayıtlıysa sadece eksik başlıkları seçili dile çevirir (siteye gitmeden); yoksa siteden çeker
 export async function loadNovelInfo(novelUrl, { force = false, lang = getTargetLang() } = {}) {
   const info = await readInfo(novelUrl);
-  if (isBookUrl(novelUrl)) {
+  if (isLocalUrl(novelUrl)) {
     if (!info) throw new Error('Bu kitabın dosyası telefonda yok. Kitaplıktan dosyasını yeniden ekle.');
     return novelView(info, lang);
   }
@@ -174,7 +174,7 @@ export async function markNewSeen(novelUrl) {
 // Kitaplıktaki novel'ları sırayla kontrol eder (site Cloudflare arkasında; arka arkaya yüklenmemek için bekleyerek)
 export async function checkForUpdates(novelUrls, { force = false, onUpdate } = {}) {
   let first = true;
-  for (const url of novelUrls.filter((u) => !isBookUrl(u))) {
+  for (const url of novelUrls.filter((u) => !isLocalUrl(u))) {
     const info = await readInfo(url);
     const fresh = info?.checkedAt && Date.now() - new Date(info.checkedAt).getTime() < UPDATE_INTERVAL_MS;
     if (fresh && !force) continue;

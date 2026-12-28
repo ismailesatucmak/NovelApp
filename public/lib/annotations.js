@@ -241,6 +241,7 @@ export const getBookmarks = () => db.getValue(BOOKMARKS_KEY, []);
 
 // Yer iminin listede görünen metni: işaretli yerden (resimse en yakın paragraftan) başlayan kısa alıntı
 export function bookmarkSnippet(blocks, { bi, ratio = 0 }) {
+  if (blocks.length && blocks.every((b) => b.type === 'img')) return `Sayfa ${bi + 1}`; // çizgi roman
   const textOf = (b) => (b?.type === 'p' ? b.tr || b.en || '' : '');
   const own = textOf(blocks[bi]);
   const text = own || blocks.slice(bi + 1).map(textOf).find(Boolean) || blocks.slice(0, bi).map(textOf).findLast(Boolean) || '';

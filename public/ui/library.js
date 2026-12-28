@@ -1,9 +1,9 @@
-// Kitaplık sekmesi: Kitaplar ve Novel'lar bölümleri, eser kartları, raflar (Okuyorum / Okuyacağım / Beklemede / Bitti) ve yeni bölüm kontrolü.
+// Kitaplık sekmesi: Kitaplar, Çizgi romanlar ve Novel'lar bölümleri, eser kartları, raflar (Okuyorum / Okuyacağım / Beklemede / Bitti) ve yeni bölüm kontrolü.
 import * as backend from '../lib/backend.js';
 import * as novels from '../lib/novels.js';
 import { getTargetLang } from '../lib/i18n.js';
 import { deleteBookData } from '../lib/books.js';
-import { isBookUrl } from '../lib/parser.js';
+import { isComicUrl, isLocalUrl } from '../lib/parser.js';
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -13,12 +13,17 @@ const FILTERS = ['all', ...backend.SHELVES];
 const FILTER_KEY = 'novel-ceviri-shelf';
 const KIND_KEY = 'novel-ceviri-kitaplik-bolumu';
 
-// Kitaplar (dosyadan ya da açık kitaplıktan) ve web novel'lar ayrı listelenir
+// Kitaplar (dosyadan ya da açık kitaplıktan), çizgi romanlar ve web novel'lar ayrı listelenir
 const KINDS = {
-  book: { label: 'Kitaplar', count: 'kitap', empty: 'Henüz kitap yok. Aşağıdan telefonundaki bir dosyayı seç ya da ücretsiz kitap ara.' },
+  book: { label: 'Kitaplar', count: 'kitap', empty: 'Henüz kitap yok. Aşağıdan telefonundaki bir dosyayı seç ya da ücretsiz kitap ara.',
+    importTitle: 'Telefondaki kitabı ekle (EPUB, TXT)',
+    importNote: 'Dosya yöneticisinde ya da WhatsApp’ta bir kitaba dokunup “Novel Çeviri” ile de açabilirsin. Kitap telefonunda kalır. Başka dildeyse açtığın bölüm seçtiğin dile çevrilir; zaten o dildeyse olduğu gibi okunur.' },
+  comic: { label: 'Çizgi roman', count: 'çizgi roman', empty: 'Henüz çizgi roman ya da manga yok. Aşağıdan telefonundaki bir CBZ dosyasını seç.',
+    importTitle: 'Çizgi roman ya da manga ekle (CBZ)',
+    importNote: 'Sayfaları telefonuna kopyalanır, yani dosyanın boyu kadar yer kaplar; ekledikten sonra asıl dosyayı silebilirsin. Resimlerdeki yazılar çevrilmez.' },
   novel: { label: "Novel'lar", count: 'novel', empty: 'Henüz novel yok. Aşağıya bir novel ya da bölüm bağlantısı yapıştır.' },
 };
-export const kindOf = (url) => (isBookUrl(url) ? 'book' : 'novel');
+export const kindOf = (url) => (isComicUrl(url) ? 'comic' : isLocalUrl(url) ? 'book' : 'novel');
 
 // Novel adından sabit bir kapak rengi üretir
 export function spineColor(title) {
@@ -125,7 +130,8 @@ export function createLibrary(deps) {
     const cont = el('span', { className: 'continue', textContent: novel.lastChapterUrl ? 'Devam et →' : 'Bölümler →' });
     const badge = el('span', { className: 'novel-new', textContent: `${novel.newCount || 0} yeni` });
     badge.hidden = !novel.newCount;
-    const info = el('span', { textContent: `${novel.savedChapters} bölüm · ${relativeDate(novel.readAt)}` });
+    const amount = novel.pageCount ? `${novel.pageCount} sayfa` : `${novel.savedChapters} bölüm`;
+    const info = el('span', { textContent: `${amount} · ${relativeDate(novel.readAt)}` });
 
     const select = el('select', { className: 'shelf-select', title: 'Raf' });
     select.setAttribute('aria-label', `${novel.title} rafı`);
@@ -153,7 +159,7 @@ export function createLibrary(deps) {
         deps.toast(err.message);
       }
     });
-    remove.title = isBookUrl(novel.url)
+    remove.title = isLocalUrl(novel.url)
       ? 'Kitabı telefondaki kitaplıktan sil (notların ve kaldığın yer kalır)'
       : 'Kitaplıktan kaldır (çevrilmiş bölümler silinmez)';
     meta.append(cont, badge, info);
@@ -187,7 +193,11 @@ export function createLibrary(deps) {
       });
       return btn;
     }));
-    for (const part of document.querySelectorAll('#tab-library [data-kind]')) part.hidden = part.dataset.kind !== kind;
+    for (const part of document.querySelectorAll('#tab-library [data-kind]')) part.hidden = !part.dataset.kind.split(' ').includes(kind);
+    if (KINDS[kind].importTitle) {
+      $('#importTitle').textContent = KINDS[kind].importTitle;
+      $('#importNote').textContent = KINDS[kind].importNote;
+    }
   }
 
   function renderChips() {
@@ -255,7 +265,8 @@ export function createLibrary(deps) {
     try {
       const raw = await backend.getLibrary();
       const infos = await Promise.all(raw.map((n) => novels.getNovelInfo(n.url).catch(() => null)));
-      all = raw.map((n, i) => ({ ...n, cover: infos[i]?.cover || null, newCount: infos[i]?.newUrls?.length || 0 }));
+      const pagesOf = (info) => novels.flattenToc(info).reduce((sum, c) => sum + (c.pages || 0), 0);
+      all = raw.map((n, i) => ({ ...n, pageCount: pagesOf(infos[i]), cover: infos[i]?.cover || null, newCount: infos[i]?.newUrls?.length || 0 }));
       renderList();
       checkUpdates();
     } catch (err) {

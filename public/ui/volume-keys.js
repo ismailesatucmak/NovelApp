@@ -1,5 +1,4 @@
 // Ses tuşlarıyla sayfa çevirme (Ayarlar → Okuma yardımcıları). Tuşlar sadece okurken yakalanır; diğer her yerde ses ayarıdır.
-const SCREEN_SHARE = 0.85; // kaydırmalı okumada bir basış ekranın bu kadarını ilerletir
 
 const plugin = () => {
   const cap = globalThis.Capacitor;
@@ -8,8 +7,8 @@ const plugin = () => {
 
 export const hasVolumeKeys = () => plugin() != null;
 
-// deps: { isWanted() → tuşlar şu an sayfa çevirsin mi, pager }
-export function createVolumeKeys({ isWanted, pager }) {
+// deps: { isWanted() → tuşlar şu an sayfa çevirsin mi, turn(yön: 1 ileri, -1 geri) }
+export function createVolumeKeys({ isWanted, turn }) {
   const keys = plugin();
   if (!keys) return { refresh() {} };
   let capturing = null;
@@ -22,9 +21,7 @@ export function createVolumeKeys({ isWanted, pager }) {
   }
 
   keys.addListener('press', ({ direction }) => {
-    if (!isWanted()) return;
-    if (pager.isEnabled()) pager[direction]();
-    else window.scrollBy({ top: (direction === 'next' ? 1 : -1) * window.innerHeight * SCREEN_SHARE, behavior: 'smooth' });
+    if (isWanted()) turn(direction === 'next' ? 1 : -1);
   });
   // Açılan ya da kapanan pencere: pencere açıkken tuşlar ses ayarıdır
   new MutationObserver(refresh).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });

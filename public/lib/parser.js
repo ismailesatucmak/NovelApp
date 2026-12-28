@@ -7,10 +7,16 @@ export const ALLOWED_HOSTS = ['re-library.com'];
 const BOOK_URL = /^kitap:[0-9a-f]{16}\/(\d+\/)?$/;
 export const isBookUrl = (url) => BOOK_URL.test(String(url || ''));
 export const bookUrl = (id, chapter) => `kitap:${id}/${chapter ? `${chapter}/` : ''}`;
+// Çizgi romanlar (bkz. comics.js) aynı biçimde ama ayrı adresle saklanır
+const COMIC_URL = /^cizgi:[0-9a-f]{16}\/(\d+\/)?$/;
+export const isComicUrl = (url) => COMIC_URL.test(String(url || ''));
+export const comicUrl = (id, chapter) => `cizgi:${id}/${chapter ? `${chapter}/` : ''}`;
+// Dosyadan eklenmiş eser: güncellenecek bir internet sayfası yoktur
+export const isLocalUrl = (url) => isBookUrl(url) || isComicUrl(url);
 
 // URL'yi doğrular ve önbellek anahtarı olarak kullanılabilecek tek bir biçime getirir.
 export function normalizeChapterUrl(input) {
-  if (isBookUrl(input)) return String(input);
+  if (isLocalUrl(input)) return String(input);
   let url;
   try {
     url = new URL(String(input || '').trim());

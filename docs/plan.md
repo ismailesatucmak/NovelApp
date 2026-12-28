@@ -173,6 +173,17 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] Ses tuşlarıyla sayfa çevirme (v1.8): başta kapalı. Tuşlar yalnızca okuma ekranında, ayar ve pencereler kapalıyken, sesli okuma çalmıyorken yakalanır.
 - [ ] İsteğe bağlı: arka planda sesli okuma, uyku zamanlayıcısı.
 
+### Aşama 4 — Çizgi roman, manga ve PDF
+
+- [x] CBZ (v1.9): sayfa sayfa ve şerit görünüm, sağdan sola okuma, yakınlaştırma, yer imi, ses tuşları, "Birlikte aç", CBZ olarak indirme.
+  - **Karar:** dosya bütün olarak belleğe alınmaz; ZIP'in dizini okunur, sayfalar tek tek IndexedDB'ye yazılır. 220 MB'lık dosya emülatörde yaklaşık bir dakikada eklendi, uygulama 154 MB bellek kullandı.
+  - **Karar:** sayfalar telefona kopyalanır, asıl dosyaya bağlanılmaz: dosya taşınınca eser açılmaz olurdu.
+  - Yazma sırasında uygulama öldürülürse WebView veritabanı zarar görebiliyor; bu yüzden 20 MB'tan büyük dosyadan önce yedek alınır. Üç kez öldürme denemesinde kitaplık sağlam kaldı, yarım kalan sayfalar sonraki açılışta silindi.
+  - Kimlik ZIP dizininin özetinden üretilir. İndirilen CBZ'de `novel-ceviri.json` bulunur: yeniden eklenince kaldığın yer ve yer imleri geri gelir.
+  - **Karar:** çizgi romanlar çevrilmez, hiçbir yere gönderilmez. CBR/CB7 açılmaz; kullanıcıya CBZ'ye çevirmesi söylenir.
+- [ ] PDF.
+- [ ] İsteğe bağlı: iki sayfa yan yana, açık lisanslı çevrimiçi çizgi romanlar (ör. Pepper&Carrot).
+
 ---
 
 ## Riskler

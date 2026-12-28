@@ -3,21 +3,21 @@
 // Adres dosyanın içeriğinden üretilir: aynı kitap yeniden eklenince kaldığın yer ve notlar yerinde durur.
 import * as db from './db.js';
 import { addToLibrary } from './backend.js';
-import { bookUrl, isBookUrl } from './parser.js';
+import { bookUrl, isLocalUrl } from './parser.js';
 import { saveUserFile } from './save-file.js';
 
 const MAX_FILE_BYTES = 300 * 1024 * 1024;
 const COVER_WIDTH = 400;
-const IMAGE_PREFIX = 'img:';
+export const IMAGE_PREFIX = 'img:';
 const userError = (message) => Object.assign(new Error(message), { isUserError: true });
 
-async function fingerprint(bytes) {
+export async function fingerprint(bytes) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   return Array.from(hash.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 // Kapak kitaplık kartında ve bölüm listesinde kullanılır: küçültülmüş hali kayda gömülür
-async function coverDataUrl(cover) {
+export async function coverDataUrl(cover) {
   if (!cover) return null;
   try {
     const bitmap = await createImageBitmap(new Blob([cover.bytes], { type: cover.type }));
@@ -68,13 +68,27 @@ export function bookRecords(id, book, { cover = null, now = new Date().toISOStri
   return { novel, chapters, info };
 }
 
-// Biçim dosyanın adından değil içeriğinden anlaşılır: EPUB bir ZIP dosyasıdır ("PK" ile başlar)
+// Biçim dosyanın adından değil içeriğinden anlaşılır
+const UNSUPPORTED = {
+  rar: 'CBR (RAR) dosyaları açılamıyor. Dosyayı bilgisayarda CBZ’ye (ZIP) çevirip yeniden ekle.',
+  '7z': 'CB7 (7z) dosyaları açılamıyor. Dosyayı bilgisayarda CBZ’ye (ZIP) çevirip yeniden ekle.',
+  pdf: 'PDF dosyaları henüz desteklenmiyor.',
+};
+export async function sniffFormat(file) {
+  const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 6).arrayBuffer()));
+  if (head.startsWith('PK\x03\x04')) return 'zip';
+  if (head.startsWith('Rar!')) return 'rar';
+  if (head.startsWith('7z\xbc\xaf')) return '7z';
+  return head.startsWith('%PDF') ? 'pdf' : 'text';
+}
+
 async function parseBook(bytes, fileName) {
-  if (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4) return (await import('./epub.js')).parseEpub(bytes);
+  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
+  if (isZip) return (await import('./epub.js')).parseEpub(bytes);
   return (await import('./txt.js')).parseTxt(bytes, { fileName });
 }
 
-async function findExisting(url) {
+export async function findExisting(url) {
   const known = await db.getValue(`novel:${url}`, null);
   if (!known || (await db.countChaptersByNovel(url)) !== known.knownUrls.length) return null;
   await addToLibrary({ url, title: known.title });
@@ -91,11 +105,17 @@ export async function importFromSource(item, download, options = {}) {
   if (existing) return existing;
   const result = await download(item, options);
   if (!result || options.isCancelled?.()) return null;
-  return result.file ? importBook(result.file, { id }) : storeBook(id, result.book);
+  return result.file ? importBook(result.file, { ...options, id }) : storeBook(id, result.book);
 }
 
 // Dosyayı kitaplığa ekler → { url, title, chapterCount, existed }
-export async function importBook(file, { id: givenId = null } = {}) {
+// ZIP dosyası EPUB değilse sayfa resimlerinden oluşan bir çizgi romandır (CBZ); o, bütünüyle belleğe alınmadan eklenir.
+export async function importBook(file, { id: givenId = null, ...options } = {}) {
+  const format = await sniffFormat(file);
+  if (format === 'zip') {
+    const index = await (await import('./zip.js')).readZipIndex(file);
+    if (!(await import('./cbz.js')).isEpubIndex(index.entries)) return (await import('./comics.js')).importComic(file, index, options);
+  } else if (UNSUPPORTED[format]) throw userError(UNSUPPORTED[format]);
   if (file.size > MAX_FILE_BYTES) throw userError('Dosya çok büyük (en fazla 300 MB).');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const fileId = await fingerprint(bytes);
@@ -143,10 +163,13 @@ export async function downloadBook(url) {
 
 // Kitabın bölüm ve resimlerini siler (kaldığın yer, notlar ve vurgular kalır)
 export async function deleteBookData(url) {
-  if (!isBookUrl(url)) return;
+  if (!isLocalUrl(url)) return;
   await db.deleteChaptersByNovel(url);
   for (const prefix of [IMAGE_PREFIX, 'novel:', 'tl:']) await db.deleteByPrefix(prefix + url);
 }
+
+// Çizgi roman sayfası → Blob ya da null
+export const loadBookImage = (src) => db.getValue(src, null);
 
 // Bölümdeki kitap resimlerini ekranda gösterilebilir geçici adreslere çevirir; release() belleği boşaltır
 export async function withBookImages(chapter) {

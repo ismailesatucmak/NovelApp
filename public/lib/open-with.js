@@ -1,4 +1,4 @@
-// Android "Birlikte aç": dosya yöneticisinde ya da WhatsApp'ta dokunulan EPUB/TXT dosyası uygulamaya content:// adresiyle gelir.
+// Android "Birlikte aç": dosya yöneticisinde ya da WhatsApp'ta dokunulan EPUB, TXT ya da CBZ dosyası uygulamaya content:// adresiyle gelir.
 const cannotRead = () => Object.assign(new Error('Dosya okunamadı. Kitaplıktan “Dosya seç” ile eklemeyi dene.'), { isUserError: true });
 
 // content:// adresi → adı da olan dosya
