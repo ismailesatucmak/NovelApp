@@ -3,6 +3,7 @@
 import { readPageItems } from './pdf-lines.js';
 
 const VENDOR = new URL('../vendor/pdfjs/', import.meta.url).href;
+const MIN_CHROME = 125; // pdf.js 6 legacy derlemesinin istediği en eski sürüm
 const CHUNK_BYTES = 4 * 1024 * 1024; // seçiciden gelen dosyada her okuma ~150 ms sürer: az sayıda büyük parça okunur
 const CHUNKS_IN_MEMORY = 4;
 export const PARALLEL_READS = 4;
@@ -13,15 +14,20 @@ const MAX_OUTLINE = 400;
 const BLANK_SAMPLE = 48;
 const userError = (message) => Object.assign(new Error(message), { isUserError: true });
 
+const oldWebView = () => userError('Bu telefonda PDF açılamıyor. Google Play’den “Android System WebView” ve Chrome’u güncelleyip yeniden dene.');
+// Eski WebView'de pdf.js anlaşılmaz hatalar verir ya da takılır: hiç denenmez
+export const isWebViewTooOld = (userAgent) => Number(/Chrome\/(\d+)/.exec(userAgent)?.[1] ?? Infinity) < MIN_CHROME;
+
 let library = null;
 function loadLibrary() {
+  if (isWebViewTooOld(navigator.userAgent)) return Promise.reject(oldWebView());
   library ||= import('../vendor/pdfjs/pdf.min.mjs').then((lib) => {
     lib.GlobalWorkerOptions.workerSrc = `${VENDOR}pdf.worker.min.mjs`;
     return lib;
   }).catch((err) => {
     library = null;
     console.warn(`[pdf] pdf.js yüklenemedi: ${err.message}`);
-    throw userError('Bu telefonda PDF açılamıyor. Google Play’den “Android System WebView” ve Chrome’u güncelleyip yeniden dene.');
+    throw oldWebView();
   });
   return library;
 }

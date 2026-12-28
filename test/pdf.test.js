@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dropFurniture, pageLines, readPageItems } from '../public/lib/pdf-lines.js';
 import { buildPdfBook, hasUsableText } from '../public/lib/pdf-text.js';
-import { chunkReader } from '../public/lib/pdf.js';
+import { chunkReader, isWebViewTooOld } from '../public/lib/pdf.js';
 import { pageChapters, pdfTitle } from '../public/lib/pdf-import.js';
 import { isBookUrl, isComicUrl, isLocalUrl, isPagedUrl, isPdfUrl, pdfUrl } from '../public/lib/parser.js';
 import { comicRecords } from '../public/lib/comics.js';
@@ -165,4 +165,10 @@ test('sayfa olarak eklenen PDF çizgi romandan ve metin kitaptan ayrı durur', (
 test('pdf.js kopyasında yumuşak tire değişikliği duruyor', () => {
   const worker = readFileSync(new URL('../public/vendor/pdfjs/pdf.worker.min.mjs', import.meta.url), 'utf8');
   assert.ok(worker.includes(String.raw`([^\P{Cf}\u00ad]+)`));
+});
+
+test('eski WebView anlaşılır bir mesajla ayrılır', () => {
+  assert.equal(isWebViewTooOld('Mozilla/5.0 (Linux; Android 7.0; wv) Chrome/119.0.6045.194 Mobile'), true);
+  assert.equal(isWebViewTooOld('Mozilla/5.0 (Linux; Android 14; wv) Chrome/125.0.1.2 Mobile'), false);
+  assert.equal(isWebViewTooOld('Node.js/22'), false);
 });

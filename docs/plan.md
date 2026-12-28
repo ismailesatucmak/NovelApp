@@ -190,10 +190,11 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] PDF (v1.11): metin olarak (sıradan kitap: çeviri, arama, sesli okuma) ya da sayfa olarak (sayfa okuyucu); ekleme sırasında sorulur.
   - **Karar:** tek yol seçilmedi. Metin çıkarma romanda iyi, tablolu ve formüllü dosyada kötü; sayfa görünümü telefonda küçük ama her dosyada doğru. Taranmış dosya soru sorulmadan sayfa olarak açılır.
   - **Karar:** sayfa olarak eklenen PDF'te sayfa resimleri değil dosyanın kendisi saklanır (4 MB'lık parçalar), sayfa açılınca çizilir. Adresi `sayfa:`; kitaplıkta "Kitaplar"dadır, çizgi romana karışmaz.
-  - **Karar:** pdf.js 6 (legacy) yalnızca PDF açılırken yüklenir; WebView 125+ ister. Daha eskisinde yalnızca PDF açılmaz, uygulama çalışır. APK ~2,8 MB büyüdü.
+  - **Karar:** pdf.js 6 (legacy) yalnızca PDF açılırken yüklenir; WebView 125+ ister. Daha eskisinde yalnızca PDF açılmaz ve WebView'i güncellemesi söylenir (eski bir cihazda denenmedi). APK ~2,8 MB büyüdü.
   - pdf.js yumuşak tireyi (U+00AD) siliyordu, satır sonunda bölünen kelimeler birleşmiyordu: `public/vendor/pdfjs/README.md`'deki tek değişiklik bunun için.
   - WebView'de `canvas.toBlob` 4 sn bekliyor; `toDataURL` 0,2 sn. Seçiciden aynı anda 4 parça okumak tek tek okumaktan 4 kat hızlı.
-  - Emülatörde: 193 sayfalık roman ~7 sn, 106 MB'lık tarama ~25 sn'de ekleniyor. Yazılı sayfa ~0,3 sn, büyük taranmış (JPEG 2000) sayfa 1–3 sn'de çiziliyor.
+  - Emülatörde: 193 sayfalık roman ~7 sn, 106 MB'lık tarama gerçek dosya seçicisinden 12–16 sn'de ekleniyor. Yazılı sayfa ~0,3 sn'de çiziliyor. Büyük taranmış (JPEG 2000) dosyada ilk sayfa ve uzağa atlama 5–6 sn, sıradaki sayfa ~1 sn.
+  - Büyük bir eklemeden sonra üstüne kurulumda bir kez bütün veritabanı silindi (yedekten dönüldü). 8 tam tur, 3 yarıda kesme ve dolu diskte 4 ani kapatmada tekrarlanmadı; nedeni bulunamadı.
   - Bilinen eksik: yazı arasındaki resimler, italik/kalın ve şiir düzeni metin görünümüne alınmıyor; tarayıcının (OCR) yanlışları düzeltilmiyor.
 - [ ] İsteğe bağlı: iki sayfa yan yana, açık lisanslı çevrimiçi çizgi romanlar (ör. Pepper&Carrot).
 
