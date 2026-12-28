@@ -1,6 +1,6 @@
 {
   "name": "novel-ceviri",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Web novel bölümlerini çekip Türkçeye çeviren, kişisel sözlüklü okuyucu",
   "license": "MIT",
   "type": "module",

@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.10](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.10-b5442a) [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-555)](LICENSE) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.11](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.11-b5442a) [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-555)](LICENSE) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -22,7 +22,8 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
 ## Ne yapar?
 
-- **EPUB ve TXT kitaplarını açar.** Uygulamadan seçebilir ya da dosya yöneticisinde kitaba dokunup "Novel Çeviri" ile açabilirsin. Kitap başka dildeyse açtığın bölümü çevirir, zaten senin dilindeyse olduğu gibi gösterir.
+- **EPUB, PDF ve TXT kitaplarını açar.** Uygulamadan seçebilir ya da dosya yöneticisinde kitaba dokunup "Novel Çeviri" ile açabilirsin. Kitap başka dildeyse açtığın bölümü çevirir, zaten senin dilindeyse olduğu gibi gösterir.
+- **PDF'i iki biçimde gösterir.** *Metin olarak* açınca yazı ekrana göre dizilir, çevrilir, aranır ve sesli okunur. *Sayfa olarak* açınca sayfalar özgün haliyle görünür; tablolu, resimli ve taranmış dosyalar için.
 - **Çizgi roman ve manga okur.** CBZ dosyalarını sayfa sayfa ya da aşağı kayan şerit olarak gösterir; manga için sağdan sola çevirir, iki parmakla yakınlaştırır. Resimlerin içindeki yazılar çevrilmez.
 - **Ücretsiz kitap bulur.** Kitaplık'tan Vikikaynak'ta (Türkçe) ve Project Gutenberg'de (çoğu İngilizce) arar. Kitabın adına dokununca kapağını ve ilk bölümlerini görürsün; **İndir**'e basınca kitaplığına eklenir.
 - **Türleri ayrı tutar.** Kitaplık'ta **Kitaplar**, **Çizgi roman** ve **Novel'lar** ayrı bölümlerdir.
@@ -39,14 +40,14 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 <details>
 <summary><b>In English</b></summary>
 
-Novel Çeviri is a serverless Android reader that machine-translates EPUB and plain-text books and web novels (Google Translate or your own DeepL key) and applies your personal glossary to every chapter. It also reads aloud with the phone's own offline voices and looks up words in Turkish Wiktionary or Google. Free books from Turkish Wikisource and Project Gutenberg can be previewed before downloading, and any book can be searched offline. Comics and manga in CBZ files open in a page-by-page or vertical-strip viewer (their text is not translated). Everything is stored on the device. The interface is in Turkish; books can be translated into any language Google supports.
+Novel Çeviri is a serverless Android reader that machine-translates EPUB, PDF and plain-text books and web novels (Google Translate or your own DeepL key) and applies your personal glossary to every chapter. It also reads aloud with the phone's own offline voices and looks up words in Turkish Wiktionary or Google. Free books from Turkish Wikisource and Project Gutenberg can be previewed before downloading, and any book can be searched offline. Comics and manga in CBZ files open in a page-by-page or vertical-strip viewer (their text is not translated). Everything is stored on the device. The interface is in Turkish; books can be translated into any language Google supports.
 
 </details>
 
 ## Başla
 
 1. Uygulamayı kur (aşağıda) ve kısa kurulumda çeviri dilini seç.
-2. **Kitaplık → Dosya seç (EPUB ya da TXT)** ile telefonundaki bir kitabı ekle.
+2. **Kitaplık → Dosya seç (EPUB, PDF ya da TXT)** ile telefonundaki bir kitabı ekle.
 3. Listeden bir bölüme dokun. İlk açılışta çevrilir, sonra internetsiz de açılır.
 4. Bir kelimeyi basılı tut → **Değiştir** ile çeviriyi düzelt, **Anlamı** ile sözlüğe bak.
 5. Dinlemek için sol alttaki hoparlöre dokun. Dilinin sesi telefonda yoksa uygulama seni telefonun ses ayarlarına götürür.
@@ -76,7 +77,7 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Telefona at, dokun ve 
 
 > Kendi derlediğin APK başka bir anahtarla imzalanır: yayımlanan sürümün üstüne kurulmaz ve oradan güncellenmez.
 > Uygulamayı kaldırırsan içindeki veriler silinir. Otomatik yedeğin kopyası **Belgeler/NovelCeviri** klasöründe kalır; yeniden kurunca
-> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Kitap dosyaları yedekte yoktur: aynı dosyayı (ya da kitabın sayfasından **Dosya olarak indir** ile aldığın EPUB ya da CBZ dosyasını) yeniden ekleyince kaldığın yer ve notlar geri gelir.
+> **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Kitap dosyaları yedekte yoktur: aynı dosyayı (ya da kitabın sayfasından **Dosya olarak indir** ile aldığın EPUB, PDF ya da CBZ dosyasını) yeniden ekleyince kaldığın yer ve notlar geri gelir.
 
 ## Durum ve yol haritası
 
@@ -90,7 +91,7 @@ Proje, web novel okuyucusundan genel bir okuma uygulamasına dönüşüyor.
 - [x] Ön gösterim, kitap içinde arama, ses tuşlarıyla sayfa çevirme
 - [x] Çizgi roman ve manga (CBZ)
 - [x] Kendiliğinden güncelleme
-- [ ] PDF
+- [x] PDF
 
 Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%20yol%20haritası.md) · Ayrıntılı durum: [docs/plan.md](docs/plan.md)
 
@@ -140,7 +141,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 - **Kaldığın yer** her bölümde hatırlanır; üstte ilerleme çizgisi, sağ altta "%42 · ~6 dk kaldı".
 - **Bölüm listesi:** kapak, özet, bölüm adları ve her bölümün durumu (okundu, yüzde kaç, cihazda).
 - **Yeni bölüm kontrolü:** bölüm listesinde **↻ Güncelle**. Ayarlar → Okuma yardımcıları → **Kendiliğinden indir** açıksa kitaplık açılınca da kontrol edilir (en fazla 6 saatte bir) ve kartta "3 yeni" rozeti çıkar.
-- **Kitabı dosya olarak indir:** kitabın sayfasındaki düğme kitabı EPUB, çizgi romanı CBZ olarak Belgeler/NovelCeviri/Kitaplar klasörüne kaydeder (özgün metin ve resimler; çeviri girmez).
+- **Kitabı dosya olarak indir:** kitabın sayfasındaki düğme kitabı EPUB, çizgi romanı CBZ, sayfa olarak eklenmiş PDF'i PDF olarak Belgeler/NovelCeviri/Kitaplar klasörüne kaydeder (özgün metin ve resimler; çeviri girmez).
 - **Çevrimdışı indirme:** bölüm listesinde "sonraki 10 bölümü … İndir ve çevir". Uygulama açık kalmalıdır.
 - **Sayfa sayfa okuma** ve **otomatik kaydırma** (sol alttaki ▶, sadece kaydırmalı modda).
 - **Yer imi:** okurken üstteki yer imi düğmesi bulunduğun yeri işaretler; tekrar basınca kaldırır.
@@ -148,6 +149,11 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 - **Ücretsiz kitap bul:** Vikikaynak'ta uzun eserler alt sayfalardan toplanıp tek kitap yapılır (*Nutuk* yaklaşık bir dakika sürer); geri tuşu vazgeçer. Vikikaynak'taki resimler alınmaz ve bazı eserler sitede eksiktir. Gutenberg'in telif bilgisi ABD'ye göredir; Türkiye'de durum farklı olabilir.
 - **Ön gösterim:** Gutenberg'de kitabın sadece baş kısmı, Vikikaynak'ta ilk bölümler getirilir. Telefona kaydedilmez, çevrilmez; özgün dilinde gösterilir.
 - **Kitap içinde arama:** ekranda görünen metinde arar (çevrilmiş bölümde çeviride, çevrilmemişte aslında; öyle bir sonuca dokununca bölüm çevrilir ve paragraf işaretlenir). Büyük/küçük harf ve şapka fark etmez. Novel'larda yalnızca telefondaki bölümler aranır; en fazla 200 sonuç gösterilir.
+- **PDF:** **Kitaplık → Kitaplar → Dosya seç** ile eklenir; uygulama nasıl açılacağını sorar.
+  - *Metin olarak:* paragraflar birleştirilir, üst bilgiler ve sayfa numaraları ayıklanır, bölümler dosyanın içindekiler listesinden ya da başlıklardan bulunur. Yazı arasındaki resimler alınmaz; formül ve tablolar düzgün çıkmayabilir.
+  - *Sayfa olarak:* sayfalar özgün haliyle, sayfa sayfa ya da uzun şerit olarak okunur; çevrilmez. Dosya telefona kopyalanır, yani boyu kadar yer kaplar.
+  - İkisi ayrı eserdir: aynı dosyayı yeniden ekleyip öbür biçimi seçersen iki kart olur. Taranmış dosyada yazı olmadığı için soru sorulmaz, sayfa olarak açılır.
+  - Parola isteyen PDF açılmaz. PDF için Android System WebView 125 ya da üstü gerekir (Play Store'dan kendiliğinden güncellenir).
 - **Çizgi roman ve manga (CBZ):** **Kitaplık → Çizgi roman → Dosya seç** ile eklenir. Sayfalar telefona kopyalanır, yani dosyanın boyu kadar yer kaplar; ekledikten sonra asıl dosyayı silebilirsin. Dosyadaki klasörler bölüm olur.
   - Sayfayı kaydırarak ya da kenara dokunarak çevir, ortaya dokunarak çubukları gizle, iki kez dokunarak ya da iki parmakla yakınlaştır.
   - **Görünüm** düğmesinden sayfa sayfa / şerit ve soldan sağa / sağdan sola seçilir; seçim o esere özeldir. Dosya manga olduğunu belirtiyorsa yön kendiliğinden ayarlanır.
@@ -175,6 +181,7 @@ DeepL sadece telefon uygulamasında vardır.
   - `engines.js`: yedek zinciri. `translator.js` Google'ı, `deepl.js` DeepL'i yönetir.
   - `autobackup.js` otomatik yedeği yönetir (`DATA/yedek` ve isteğe bağlı `Belgeler/NovelCeviri`). Android'in bulut yedeğine sadece `yedek` klasörü girer.
   - `epub.js` EPUB'ı, `txt.js` düz metni bölümlere ayırır; `books.js` kitaplığa ekler. `book-file.js` kitabı EPUB dosyasına çevirir, `save-file.js` telefona kaydeder. `open-with.js` Android'in "Birlikte aç" menüsünden gelen dosyayı okur. Kitabın içindeki kod ve stil hiç kullanılmaz.
+  - `pdf.js` PDF'i pdf.js kitaplığıyla parça parça okur ve sayfa çizer; `pdf-lines.js` yazı parçalarını satırlara, `pdf-text.js` satırları paragraf ve bölümlere çevirir. `pdf-import.js` kitaplığa ekler, `pdf-pages.js` sayfaları okurken çizer.
   - `cbz.js` çizgi roman dosyasındaki sayfaları ve bölümleri bulur, `zip.js` dosyayı belleğe almadan parça parça okur, `image-info.js` resmin türünü ve boyutunu anlar; `comics.js` kitaplığa ekler ve CBZ olarak geri verir.
   - `wikisource.js` ve `gutenberg.js` açık kitaplıklarda arar ve indirir. İki site de iletişim adresi istediği için isteklerde bu deponun adresi gönderilir (`http.js`). `preview.js` ön gösterimdeki ilk bölümleri seçer.
   - `format.js` kitaptaki italik, kalın ve şiir bilgisini tutar ve çevirideki yerini bulur.
@@ -207,6 +214,6 @@ DeepL sadece telefon uygulamasında vardır.
 
 ## Kullanılan açık kaynaklar
 
-[Capacitor](https://capacitorjs.com/) (MIT) · [fflate](https://github.com/101arrowz/fflate) (MIT) · [Literata](https://github.com/googlefonts/literata) ve [Manrope](https://github.com/sharanda/manrope) yazı tipleri (SIL OFL 1.1)
+[Capacitor](https://capacitorjs.com/) (MIT) · [fflate](https://github.com/101arrowz/fflate) (MIT) · [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0; içindeki yazı tipleri ve resim çözücüleri kendi lisanslarıyla, bkz. [public/vendor/pdfjs](public/vendor/pdfjs/README.md)) · [Literata](https://github.com/googlefonts/literata) ve [Manrope](https://github.com/sharanda/manrope) yazı tipleri (SIL OFL 1.1)
 
 Ekran görüntülerindeki kitaplar Project Gutenberg'den alınmıştır (ABD'de telifsiz). Çizgi roman sayfası bu proje için çizilmiş bir örnektir.

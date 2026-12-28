@@ -18,7 +18,7 @@ export function startPage(saved, total, target = null) {
   return saved && saved.pct < 0.99 && Number.isInteger(saved.bi) ? Math.min(total - 1, Math.max(0, saved.bi)) : 0;
 }
 
-// deps: { loadImage(src) → Blob | null, savePosition(url, pos), saveView(eser adresi, görünüm), onRead(url, pos, info),
+// deps: { loadImage(src, { isWanted }) → Blob | null | undefined (artık istenmiyor), savePosition(url, pos), saveView(eser adresi, görünüm), onRead(url, pos, info),
 //         onLeave(), onChapter(yön): başka bölüm yoksa false, onChange(): sayfa ya da pencere değişti, toast }
 export function createComic({ loadImage, savePosition, saveView, onRead, onLeave, onChapter, onChange, toast }) {
   const view = $('#comicView');
@@ -40,12 +40,17 @@ export function createComic({ loadImage, savePosition, saveView, onRead, onLeave
 
   // ---------- Sayfa resimleri ----------
   async function load(slot) {
-    if (slot.url || slot.isLoading) return;
-    slot.isLoading = true;
+    if (slot.url) return;
     slot.isWanted = true;
-    const blob = await loadImage(slot.src).catch(() => null);
+    slot.el.classList.add('is-loading');
+    if (slot.isLoading) return;
+    slot.isLoading = true;
+    // PDF sayfası sırayla çizilir: sırası gelene kadar uzaklaşılan sayfa hiç çizilmez (undefined döner)
+    const blob = await loadImage(slot.src, { isWanted: () => slot.isWanted && slots.includes(slot) }).catch(() => null);
     slot.isLoading = false;
     if (!slot.isWanted || !slots.includes(slot)) return;
+    if (blob === undefined) return load(slot);
+    slot.el.classList.remove('is-loading');
     if (!blob) return showMissing(slot);
     slot.url = URL.createObjectURL(blob);
     slot.img = el('img', { alt: `Sayfa ${slots.indexOf(slot) + 1}`, draggable: false });
@@ -66,6 +71,7 @@ export function createComic({ loadImage, savePosition, saveView, onRead, onLeave
 
   function unload(slot) {
     slot.isWanted = false;
+    slot.el.classList.remove('is-loading');
     if (!slot.url) return;
     URL.revokeObjectURL(slot.url);
     slot.url = null;

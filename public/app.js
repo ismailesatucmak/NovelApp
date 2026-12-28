@@ -8,7 +8,7 @@ import { saveBackupFile, readBackupFile, backupFileName } from './lib/backup.js'
 import * as novels from './lib/novels.js';
 import { importBook, loadBookImage, withBookImages } from './lib/books.js';
 import { cleanUnfinished, getComicLook, saveComicLook } from './lib/comics.js';
-import { isBookUrl, isComicUrl, isLocalUrl } from './lib/parser.js';
+import { isBookUrl, isPagedUrl, isLocalUrl } from './lib/parser.js';
 import * as ann from './lib/annotations.js';
 import { marksFor } from './lib/format.js';
 import { isSpeechSupported, openVoiceSettings } from './lib/speech.js';
@@ -20,6 +20,8 @@ import { createReadAloud } from './ui/read-aloud.js';
 import { createBookSearch, clearHits, markHits } from './ui/book-search.js';
 import { createVolumeKeys, hasVolumeKeys } from './ui/volume-keys.js';
 import { createDictionary } from './ui/dictionary.js';
+import { closePdf, isPdfPage, loadPdfPage } from './lib/pdf-pages.js';
+import { askChoice } from './ui/confirm.js';
 import { createComic } from './ui/comic.js';
 import { createPager } from './ui/paged.js';
 import { createLibrary, spineColor } from './ui/library.js';
@@ -116,7 +118,7 @@ const bookmarks = createBookmarks({
 });
 
 const comic = createComic({
-  loadImage: loadBookImage,
+  loadImage: (src, options) => (isPdfPage(src) ? loadPdfPage(src, options) : loadBookImage(src)),
   savePosition: backend.savePosition,
   saveView: saveComicLook,
   onRead: stats.onRead,
@@ -178,6 +180,7 @@ function keepPosition(fn) {
 function show(view) {
   if (view !== 'comic') {
     comic.close();
+    closePdf();
     setSystemBarsDark(false);
   }
   if (view !== 'reader') {
@@ -426,7 +429,7 @@ const fallbackNotice = createFallbackNotice(backend.deepl);
 let loadToken = 0;
 let releaseImages = () => {};
 function loadingText(url, refresh) {
-  if (isComicUrl(url)) return 'Açılıyor…';
+  if (isPagedUrl(url)) return 'Açılıyor…';
   const target = languagePicker.name(lang());
   if (isBookUrl(url)) return `Bölüm hazırlanıyor… (ilk açılışta ${target} diline çevrilir)`;
   return refresh ? 'Yeniden çekiliyor ve çevriliyor…' : `Bölüm çekiliyor ve ${target} diline çevriliyor… (ilk seferde birkaç saniye sürebilir)`;
@@ -453,7 +456,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
   else if (!comic.isOpen()) setStatus(loadingText(url, refresh)); // çizgi romanda bölüm geçişi anlıktır, ekran kararmasın
   try {
     const opened = await backend.openChapter(url, { refresh, record: !at, engine, forceEngine });
-    const { chapter, release } = isComicUrl(opened.url) ? { chapter: opened, release: () => {} } : await withBookImages(opened);
+    const { chapter, release } = isPagedUrl(opened.url) ? { chapter: opened, release: () => {} } : await withBookImages(opened);
     if (token !== loadToken) return release();
     releaseImages();
     releaseImages = release;
@@ -465,7 +468,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
     const target = `${location.pathname}?u=${encodeURIComponent(chapter.url)}`;
     if (push) history.pushState({ inApp: true }, '', target);
     else history.replaceState(history.state, '', target);
-    if (isComicUrl(chapter.url)) return await showComic(chapter, { token, at, keep });
+    if (isPagedUrl(chapter.url)) return await showComic(chapter, { token, at, keep });
     const saved = keep
       ? { bi: keep.bi, ratio: keep.ratio, pct: 0.5 }
       : at
@@ -678,9 +681,16 @@ const addBook = createBookAdder({
 
 // Büyük dosya eklemek uzun bir yazmadır; uygulama yarıda kapanırsa diye kitaplık önce yedeklenir
 const LONG_IMPORT_BYTES = 20 * 1024 * 1024;
+const askPdfView = () => askChoice({
+  title: 'PDF nasıl açılsın?',
+  options: [
+    { value: 'text', label: 'Metin olarak', hint: 'Yazı ekrana göre dizilir; çevrilebilir, aranabilir, sesli okunabilir. Roman ve düz yazı için. Yazı arasındaki resimler alınmaz.' },
+    { value: 'pages', label: 'Sayfa olarak', hint: 'Sayfalar özgün haliyle görünür, çevrilmez. Tablolu, formüllü, resimli ya da taranmış dosyalar için.' },
+  ],
+});
 async function importFile(file, options) {
   if (file.size > LONG_IMPORT_BYTES) await autoBackup({ force: true });
-  return importBook(file, options);
+  return importBook(file, { ...options, askView: askPdfView });
 }
 
 createDiscover({ addBook });

@@ -3,9 +3,9 @@
 // - Bilgisayarda tarayıcıda: Re:Library CORS izni vermediği için yerel sunucunun /proxy uç noktasını kullanır.
 
 // Siteler uygulamayı tanıyabilsin: tarayıcı gibi davranılmaz
-const USER_AGENT = 'NovelCeviri/1.10 (personal Android reader)';
+const USER_AGENT = 'NovelCeviri/1.11 (personal Android reader)';
 // Açık kitaplıklar iletişim adresi de ister; Gutenberg adressiz uygulamayı engeller (kullanıcı onayladı, 2026-12-27)
-const LIBRARY_AGENT = 'NovelCeviri/1.10 (+https://github.com/ismailesatucmak/NovelApp)';
+const LIBRARY_AGENT = 'NovelCeviri/1.11 (+https://github.com/ismailesatucmak/NovelApp)';
 const TIMEOUT_MS = 20000;
 
 const nativeHttp = () => {

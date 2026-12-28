@@ -36,14 +36,14 @@ async function ownId(file, entries) {
   }
 }
 
-async function checkSpace(bytes) {
+export async function checkSpace(bytes) {
   const { quota, usage } = (await navigator.storage?.estimate?.().catch(() => null)) || {};
   if (quota && quota - usage < bytes + FREE_SPACE_MARGIN) throw noSpace();
 }
 
-export function comicRecords(id, comic, { cover = null, now = new Date().toISOString() } = {}) {
-  const url = comicUrl(id);
-  const chapterUrl = (i) => (i >= 0 && i < comic.chapters.length ? comicUrl(id, i + 1) : null);
+export function comicRecords(id, comic, { cover = null, now = new Date().toISOString(), makeUrl = comicUrl } = {}) {
+  const url = makeUrl(id);
+  const chapterUrl = (i) => (i >= 0 && i < comic.chapters.length ? makeUrl(id, i + 1) : null);
   const novel = { url, title: comic.title };
   const chapters = comic.chapters.map((c, i) => ({
     url: chapterUrl(i),
@@ -113,23 +113,29 @@ export async function importComic(source, { entries, directory }, { isCancelled 
   if (existing) return existing;
   const comic = await readComic(file, entries);
   await checkSpace(comic.chapters.flatMap((c) => c.pages).reduce((sum, p) => sum + p.size, 0));
-  await db.setValue(UNFINISHED_KEY, url);
-  try {
+  return storeSafely(url, async () => {
     const stored = await storePages(file, url, comic.chapters, { isCancelled, onProgress });
-    if (!stored) {
-      await cleanUnfinished();
-      return null;
-    }
+    if (!stored) return null;
     const { novel, chapters, info } = comicRecords(id, { ...comic, chapters: stored.chapters }, { cover: stored.cover });
     await db.putMany('chapters', chapters);
     await db.setValue(`novel:${url}`, info);
     await addToLibrary(novel);
-    await db.setValue(UNFINISHED_KEY, null);
     return { url, title: comic.title, pageCount: chapters.reduce((sum, c) => sum + c.blocks.length, 0), existed: false };
+  });
+}
+
+// Uzun süren kaydı yapar; yarıda kalırsa (hata, vazgeçme, uygulamanın kapanması) artıkları siler. work null döndürürse vazgeçilmiştir.
+export async function storeSafely(url, work) {
+  await db.setValue(UNFINISHED_KEY, url);
+  try {
+    const result = await work();
+    if (result) await db.setValue(UNFINISHED_KEY, null);
+    else await cleanUnfinished();
+    return result;
   } catch (err) {
     await cleanUnfinished().catch((e) => console.warn(`[cbz] artıklar silinemedi: ${e.message}`));
     const reason = `${err.name} ${err.message}`;
-    if (/quota|no space/i.test(reason)) throw noSpace();
+    if (/quota|no space|write blobs/i.test(reason)) throw noSpace();
     if (/NotReadable|NotFoundError|could not be (read|found)/i.test(reason)) throw userError('Dosya okunurken kesildi. Telefonda yer azalmış olabilir; dosyayı yeniden seçip dene.');
     throw err;
   }

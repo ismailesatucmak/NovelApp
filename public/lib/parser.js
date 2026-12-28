@@ -11,8 +11,14 @@ export const bookUrl = (id, chapter) => `kitap:${id}/${chapter ? `${chapter}/` :
 const COMIC_URL = /^cizgi:[0-9a-f]{16}\/(\d+\/)?$/;
 export const isComicUrl = (url) => COMIC_URL.test(String(url || ''));
 export const comicUrl = (id, chapter) => `cizgi:${id}/${chapter ? `${chapter}/` : ''}`;
+// Sayfa olarak eklenmiş PDF (bkz. pdf-import.js): çizgi roman gibi sayfa sayfa okunur ama kitaplıkta kitaptır
+const PDF_URL = /^sayfa:[0-9a-f]{16}\/(\d+\/)?$/;
+export const isPdfUrl = (url) => PDF_URL.test(String(url || ''));
+export const pdfUrl = (id, chapter) => `sayfa:${id}/${chapter ? `${chapter}/` : ''}`;
+// Metni olmayan, sayfa resimlerinden oluşan eser: çevrilmez, aranmaz, sayfa okuyucuda açılır
+export const isPagedUrl = (url) => isComicUrl(url) || isPdfUrl(url);
 // Dosyadan eklenmiş eser: güncellenecek bir internet sayfası yoktur
-export const isLocalUrl = (url) => isBookUrl(url) || isComicUrl(url);
+export const isLocalUrl = (url) => isBookUrl(url) || isPagedUrl(url);
 
 // URL'yi doğrular ve önbellek anahtarı olarak kullanılabilecek tek bir biçime getirir.
 export function normalizeChapterUrl(input) {

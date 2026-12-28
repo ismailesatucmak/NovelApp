@@ -1,7 +1,7 @@
 // Novel düzeyindeki bilgiler: içindekiler (bölüm listesi), kapak, özet, yeni bölüm kontrolü ve toplu indirme.
 // Hepsi cihazda çalışır; sadece kaynak siteye ve Google Çeviri'ye istek atılır.
 import { whileBusy } from './busy.js';
-import { parseNovelIndex, isBookUrl, isComicUrl, isLocalUrl } from './parser.js';
+import { parseNovelIndex, isBookUrl, isPagedUrl, isLocalUrl } from './parser.js';
 import { translateTexts } from './translator.js';
 import { fetchPage } from './http.js';
 import * as db from './db.js';
@@ -132,7 +132,7 @@ export async function refreshNovelInfo(novelUrl, lang = getTargetLang()) {
 // Yeni çeviri yoksa (hepsi hazır, aynı dil ya da internet yok) null döner.
 export async function translateBookInfo(novelUrl, lang = getTargetLang()) {
   const info = await readInfo(novelUrl);
-  if (!info || isComicUrl(novelUrl) || sameLanguage(info.sourceLang, lang)) return null;
+  if (!info || isPagedUrl(novelUrl) || sameLanguage(info.sourceLang, lang)) return null;
   const current = info.i18n?.[lang] || null;
   try {
     const langData = await translateIndex(info, current, lang);

@@ -87,7 +87,7 @@ test('resmin türü ve boyu baştaki baytlardan okunur', () => {
 
 test('açılamayan türler açık bir mesajla geri çevrilir', async () => {
   await assert.rejects(importBook(new File(['Rar!\x1a\x07'], 'a.cbr')), /CBR/);
-  await assert.rejects(importBook(new File(['%PDF-1.7'], 'a.pdf')), /PDF/);
+  await assert.rejects(importBook(new File(['%PDF-1.7'], 'a.pdf')), /bozuk/);
   assert.equal(await sniffFormat(new File(['Bölüm 1'], 'a.txt')), 'text');
   assert.equal(isEpubIndex([{ name: 'META-INF/container.xml' }]), true);
   assert.equal(isEpubIndex([{ name: '1.jpg' }]), false);

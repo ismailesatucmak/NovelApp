@@ -16,7 +16,7 @@ const KIND_KEY = 'novel-ceviri-kitaplik-bolumu';
 // Kitaplar (dosyadan ya da açık kitaplıktan), çizgi romanlar ve web novel'lar ayrı listelenir
 const KINDS = {
   book: { label: 'Kitaplar', count: 'kitap', empty: 'Henüz kitap yok. Aşağıdan telefonundaki bir dosyayı seç ya da ücretsiz kitap ara.',
-    importTitle: 'Telefondaki kitabı ekle (EPUB, TXT)',
+    importTitle: 'Telefondaki kitabı ekle (EPUB, PDF, TXT)',
     importNote: 'Dosya yöneticisinde ya da WhatsApp’ta bir kitaba dokunup “Novel Çeviri” ile de açabilirsin. Kitap telefonunda kalır. Başka dildeyse açtığın bölüm seçtiğin dile çevrilir; zaten o dildeyse olduğu gibi okunur.' },
   comic: { label: 'Çizgi roman', count: 'çizgi roman', empty: 'Henüz çizgi roman ya da manga yok. Aşağıdan telefonundaki bir CBZ dosyasını seç.',
     importTitle: 'Çizgi roman ya da manga ekle (CBZ)',

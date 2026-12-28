@@ -1,6 +1,6 @@
 // Uygulamanın tüm işi burada, cihazın içinde yapılır: bölümü çek, çevir, kaydet;
 // kitaplığı ve sözlüğü yönet. Sunucu gerekmez.
-import { normalizeChapterUrl, parseChapter, novelFromIndexUrl, isBookUrl, isComicUrl } from './parser.js';
+import { normalizeChapterUrl, parseChapter, novelFromIndexUrl, isBookUrl, isPagedUrl } from './parser.js';
 import { fetchPage, nativeRequest, isNativeApp } from './http.js';
 import * as db from './db.js';
 import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
@@ -137,7 +137,7 @@ export function averageChapterChars() {
 async function computeAverageChars() {
   const chapters = await db.getAllChapters();
   const sizes = chapters
-    .filter((c) => !isComicUrl(c.url))
+    .filter((c) => !isPagedUrl(c.url))
     .map(normalizeChapterRecord)
     .map((r) => [r.title, ...paragraphTexts(r)].join('').length)
     .filter((n) => n > 0);
@@ -181,7 +181,7 @@ function getOrBuild(url, refresh, lang = getTargetLang(), { engine = 'auto', for
   const key = `${url}|${lang}|${engine}|${forceEngine ? 'f' : ''}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const job = (async () => {
-    if (isBookUrl(url) || isComicUrl(url)) return buildBookChapter(url, refresh, lang, { engine, forceEngine });
+    if (isBookUrl(url) || isPagedUrl(url)) return buildBookChapter(url, refresh, lang, { engine, forceEngine });
     if (!refresh) {
       const record = await readRecord(url);
       if (record) {
@@ -202,7 +202,7 @@ function getOrBuild(url, refresh, lang = getTargetLang(), { engine = 'auto', for
 async function buildBookChapter(url, refresh, lang, { engine, forceEngine }) {
   const record = await readRecord(url);
   if (!record) throw userError('Bu eserin dosyası telefonda yok. Kitaplıktan dosyasını yeniden ekle; kaldığın yer korunur.');
-  if (isComicUrl(url) || sameLanguage(record.sourceLang, lang)) return sourceView(record, lang); // çizgi roman çevrilmez
+  if (isPagedUrl(url) || sameLanguage(record.sourceLang, lang)) return sourceView(record, lang); // çizgi roman çevrilmez
   const preferred = await resolveEngine(engine, record);
   const wasRead = (await db.getValue(POSITION_PREFIX + url, null)) != null;
   const view = refresh ? null : pickView(record, lang, preferred, forceEngine, { wasRead });

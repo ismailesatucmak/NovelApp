@@ -1,4 +1,4 @@
-// Telefondaki kitap dosyaları: EPUB ve düz metin (TXT) kitaplarını kitaplığa ekler. Bölümler web novel'larla aynı biçimde saklanır.
+// Telefondaki kitap dosyaları: EPUB, düz metin (TXT) ve PDF kitaplarını kitaplığa ekler. Bölümler web novel'larla aynı biçimde saklanır.
 //   Kitap adresi:  kitap:<dosya parmak izi>/      Bölüm adresi: kitap:<parmak izi>/<sıra>/
 // Adres dosyanın içeriğinden üretilir: aynı kitap yeniden eklenince kaldığın yer ve notlar yerinde durur.
 import * as db from './db.js';
@@ -72,7 +72,6 @@ export function bookRecords(id, book, { cover = null, now = new Date().toISOStri
 const UNSUPPORTED = {
   rar: 'CBR (RAR) dosyaları açılamıyor. Dosyayı bilgisayarda CBZ’ye (ZIP) çevirip yeniden ekle.',
   '7z': 'CB7 (7z) dosyaları açılamıyor. Dosyayı bilgisayarda CBZ’ye (ZIP) çevirip yeniden ekle.',
-  pdf: 'PDF dosyaları henüz desteklenmiyor.',
 };
 export async function sniffFormat(file) {
   const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 6).arrayBuffer()));
@@ -110,12 +109,14 @@ export async function importFromSource(item, download, options = {}) {
 
 // Dosyayı kitaplığa ekler → { url, title, chapterCount, existed }
 // ZIP dosyası EPUB değilse sayfa resimlerinden oluşan bir çizgi romandır (CBZ); o, bütünüyle belleğe alınmadan eklenir.
+// PDF de parça parça okunur (pdf-import.js); options.askView metin mi sayfa mı olacağını sorar.
 export async function importBook(file, { id: givenId = null, ...options } = {}) {
   const format = await sniffFormat(file);
   if (format === 'zip') {
     const index = await (await import('./zip.js')).readZipIndex(file);
     if (!(await import('./cbz.js')).isEpubIndex(index.entries)) return (await import('./comics.js')).importComic(file, index, options);
-  } else if (UNSUPPORTED[format]) throw userError(UNSUPPORTED[format]);
+  } else if (format === 'pdf') return (await import('./pdf-import.js')).importPdf(file, options);
+  else if (UNSUPPORTED[format]) throw userError(UNSUPPORTED[format]);
   if (file.size > MAX_FILE_BYTES) throw userError('Dosya çok büyük (en fazla 300 MB).');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const fileId = await fingerprint(bytes);
@@ -129,7 +130,7 @@ export async function importBook(file, { id: givenId = null, ...options } = {}) 
   return storeBook(id, book);
 }
 
-async function storeBook(id, book) {
+export async function storeBook(id, book) {
   const url = bookUrl(id);
   const { novel, chapters, info } = bookRecords(id, book, { cover: await coverDataUrl(book.cover) });
   await db.putMany('kv', Array.from(book.images, ([path, img]) => [`${IMAGE_PREFIX}${url}${path}`, new Blob([img.bytes], { type: img.type })]));

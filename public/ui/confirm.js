@@ -3,6 +3,7 @@
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
 let dialog = null;
+let choiceDialog = null;
 
 function create() {
   dialog = el('dialog', { className: 'dialog confirm-dialog' });
@@ -45,5 +46,38 @@ export function askConfirm({ title = '', message, ok = 'Evet', cancel = 'Vazgeç
     dialog.onclose = () => answer(false);
     dialog.showModal();
     no.focus();
+  });
+}
+
+// İkiden fazla yol olan sorular: askChoice({ title, options: [{ value, label, hint }] }) → seçilen value; kapatılırsa null
+export function askChoice({ title, options }) {
+  if (!choiceDialog) {
+    choiceDialog = el('dialog', { className: 'dialog confirm-dialog' });
+    document.body.append(choiceDialog);
+  }
+  if (choiceDialog.open) choiceDialog.close();
+  const body = el('div', { className: 'dialog-body' });
+  const heading = el('h2', { className: 'confirm-title', id: 'choiceTitle', textContent: title });
+  choiceDialog.setAttribute('aria-labelledby', heading.id);
+  const cancel = el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Vazgeç' });
+  const buttons = options.map(({ label, hint }) => {
+    const btn = el('button', { type: 'button', className: 'choice' });
+    btn.append(el('strong', { textContent: label }), el('small', { textContent: hint }));
+    return btn;
+  });
+  const actions = el('div', { className: 'dialog-actions' });
+  actions.append(el('span', { className: 'spacer' }), cancel);
+  body.append(heading, ...buttons, actions);
+  choiceDialog.replaceChildren(body);
+  return new Promise((resolve) => {
+    const answer = (value) => {
+      choiceDialog.onclose = null;
+      if (choiceDialog.open) choiceDialog.close();
+      resolve(value);
+    };
+    buttons.forEach((btn, i) => { btn.onclick = () => answer(options[i].value); });
+    cancel.onclick = () => answer(null);
+    choiceDialog.onclose = () => answer(null);
+    choiceDialog.showModal();
   });
 }

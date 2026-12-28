@@ -12,7 +12,7 @@ const txtError = (message) => Object.assign(new Error(message), { isUserError: t
 
 // ---------- Yazı kodlaması ----------
 const startsWith = (bytes, ...head) => head.every((b, i) => bytes[i] === b);
-const NOT_TEXT = 'Bu dosya açılamadı. Sadece EPUB ve düz metin (.txt) kitapları açılabilir.';
+const NOT_TEXT = 'Bu dosya açılamadı. EPUB, PDF ve düz metin (.txt) kitapları açılabilir.';
 
 export function decodeText(bytes) {
   if (startsWith(bytes, 0xff, 0xfe)) return new TextDecoder('utf-16le').decode(bytes);
@@ -114,7 +114,7 @@ function markVerse(groups, width) {
   return groups.map((g, i) => (verse.has(i) ? Object.assign([verse.get(i).line], { afterBlank: g.afterBlank, verse: verse.get(i).verse }) : g));
 }
 
-function splitParagraph(text) {
+export function splitParagraph(text) {
   if (text.length <= MAX_PARAGRAPH_CHARS) return [text];
   const parts = [''];
   for (const sentence of text.match(/[^.!?…。！？]+[.!?…。！？]*["”’」』)]*\s*|[.!?…。！？]+\s*/gu) || [text]) {
@@ -161,7 +161,7 @@ function toItems(text) {
 }
 
 // "İçindekiler" listesindeki başlıklar bölüm başlatmaz; üst üste yazılmış aynı başlığın ilki atılır
-function resolveHeadings(items) {
+export function resolveHeadings(items) {
   const out = items.map((it) => ({ ...it }));
   const same = (a, b) => fold(a) === fold(b);
   for (let i = 0; i < out.length; i++) {
