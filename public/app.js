@@ -39,6 +39,11 @@ import { setupBackButton } from './ui/backbutton.js';
 import { ENGINE_LABELS, ENGINE_SHORT } from './lib/engines.js';
 import { createDeepLSettings } from './ui/deepl-settings.js';
 import { createBackupSettings, offerRestore } from './ui/backup-settings.js';
+import { createUpdateUi } from './ui/update.js';
+import { createUpdater } from './lib/updater.js';
+import { fetchRelease } from './lib/http.js';
+import { isBusy } from './lib/busy.js';
+import { getValue, setValue } from './lib/db.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -975,11 +980,34 @@ async function autoBackup(options) {
   }
 }
 
+// ---------- Uygulamanın güncellenmesi ----------
+const isUpdateOn = () => state.prefs.autoUpdate;
+const updater = createUpdater({
+  plugin: globalThis.Capacitor?.isNativePlatform?.() ? globalThis.Capacitor.Plugins.Updater : null,
+  fetchRelease,
+  store: { get: getValue, set: setValue },
+  isOn: isUpdateOn,
+  isBusy,
+  isHidden: () => document.visibilityState === 'hidden',
+  backup: () => autoBackup({ force: true }),
+  onChange: (next) => updateUi?.render(next),
+});
+let updateUi = null;
+
+async function startUpdates() {
+  if (!updater.isSupported) return;
+  const done = await updater.justUpdated();
+  if (done) toast(`Novel Çeviri ${done.versionName} sürümüne güncellendi${done.notes ? `: ${done.notes}` : ''}`);
+  updateUi.render();
+  await updater.check();
+}
+
 async function init() {
   setTargetLang(state.prefs.targetLang);
   applyPrefs(state.prefs);
   $('#enToggle').setAttribute('aria-pressed', String(state.prefs.showEn));
   bindEvents();
+  updateUi = createUpdateUi({ updater, isOn: isUpdateOn, toast });
   try {
     [state.highlights] = await Promise.all([ann.getHighlights(), stats.load(), bookmarks.load()]);
     await glossaryUi.refresh();
@@ -998,12 +1026,18 @@ async function init() {
   }
   autoBackup();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') autoBackup();
+    if (document.visibilityState === 'hidden') {
+      autoBackup();
+      updater.onLeave().catch((err) => console.warn(`[güncelleme] ${err.message}`));
+    } else {
+      updateUi.onReturn().then(() => updater.check()).catch((err) => console.warn(`[güncelleme] ${err.message}`));
+    }
   });
   // Karşılama: sadece ilk açılışta, kitaplık boşken ve bir bağlantıyla açılmadıysa
   if (!onboardingDone && !deepLink && (await backend.getLibrary().catch(() => [])).length === 0) setup.open();
   cleanUnfinished().catch((err) => console.warn(`[çizgi roman] ${err.message}`));
   listenOpenedFiles((getFile) => addBook(async (options) => importFile(await getFile(), options)));
+  startUpdates().catch((err) => console.warn(`[güncelleme] ${err.message}`));
 }
 
 init();

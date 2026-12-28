@@ -3,9 +3,9 @@
 // - Bilgisayarda tarayıcıda: Re:Library CORS izni vermediği için yerel sunucunun /proxy uç noktasını kullanır.
 
 // Siteler uygulamayı tanıyabilsin: tarayıcı gibi davranılmaz
-const USER_AGENT = 'NovelCeviri/1.9 (personal Android reader)';
+const USER_AGENT = 'NovelCeviri/1.10 (personal Android reader)';
 // Açık kitaplıklar iletişim adresi de ister; Gutenberg adressiz uygulamayı engeller (kullanıcı onayladı, 2026-12-27)
-const LIBRARY_AGENT = 'NovelCeviri/1.9 (+https://github.com/ismailesatucmak/NovelApp)';
+const LIBRARY_AGENT = 'NovelCeviri/1.10 (+https://github.com/ismailesatucmak/NovelApp)';
 const TIMEOUT_MS = 20000;
 
 const nativeHttp = () => {
@@ -70,6 +70,16 @@ async function requestJson(url, agent) {
 export const fetchJson = (url) => requestJson(url, LIBRARY_AGENT);
 // Sözlük: iletişim adresi gönderilmez (adres sadece kitap kaynakları için onaylandı)
 export const fetchDictionaryJson = (url) => requestJson(url, USER_AGENT);
+
+// Son sürümün bilgisi; henüz sürüm yayımlanmadıysa null
+export async function fetchRelease(url) {
+  const http = nativeHttp();
+  if (!http) return null;
+  const res = await http.request({ url, method: 'GET', headers: { 'User-Agent': USER_AGENT }, responseType: 'text', connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS });
+  if (res.status === 404) return null;
+  if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+  return typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+}
 
 // Dosya köprüden base64 olarak gelir. limit: dosyanın sadece ilk bu kadar baytı istenir
 export async function fetchBytes(url, { limit = 0 } = {}) {

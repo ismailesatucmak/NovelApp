@@ -2,6 +2,8 @@
 //   chapters: çevrilmiş bölümler (anahtar: url)
 //   kv:       sözlük ve kitaplık gibi küçük listeler
 
+import { whileBusy } from './busy.js';
+
 const DB_NAME = 'novel-ceviri';
 const DB_VERSION = 1;
 
@@ -27,7 +29,10 @@ function openDb() {
   return dbPromise;
 }
 
-async function run(storeName, mode, fn) {
+const run = (storeName, mode, fn) =>
+  (mode === 'readwrite' ? whileBusy(() => transact(storeName, mode, fn)) : transact(storeName, mode, fn));
+
+async function transact(storeName, mode, fn) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, mode);

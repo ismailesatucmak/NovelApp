@@ -15,6 +15,7 @@ export const DEFAULT_PREFS = Object.freeze({
   showEn: false,
   backupChapters: false,
   documentsBackup: true, // otomatik yedeğin bir kopyası telefonun Belgeler klasörüne de yazılsın
+  autoUpdate: true, // uygulamanın yeni sürümü kendiliğinden inip kurulsun mu
   autoDownload: false, // sonraki bölüm ve yeni bölüm listeleri kendiliğinden indirilsin mi
   wpm: 200,
   autoScrollSpeed: 18, // dakikada satır
@@ -80,6 +81,7 @@ export function sanitizePrefs(raw) {
     showEn: p.showEn === true,
     backupChapters: p.backupChapters === true,
     documentsBackup: p.documentsBackup !== false,
+    autoUpdate: p.autoUpdate !== false,
     autoDownload: p.autoDownload === true,
     volumeKeys: p.volumeKeys === true,
   };
@@ -118,7 +120,7 @@ export function applyPrefs(prefs) {
 
 // ---------- Ayarlar paneli ----------
 const $ = (sel) => document.querySelector(sel);
-const TOGGLES = ['justify', 'keepAwake', 'focusMode', 'backupChapters', 'documentsBackup', 'autoDownload', 'volumeKeys'];
+const TOGGLES = ['justify', 'keepAwake', 'focusMode', 'backupChapters', 'documentsBackup', 'autoDownload', 'volumeKeys', 'autoUpdate'];
 
 function syncControls(prefs) {
   for (const group of document.querySelectorAll('.segmented[data-pref]')) {

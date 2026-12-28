@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.9](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.9-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.10](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.10-b5442a) [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-555)](LICENSE) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -32,8 +32,9 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 - **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, yer imi, vurgu ve notlar, kelime defteri, istatistik, raflar.
 - **Sesli okur.** Telefonun kendi sesiyle, internetsiz okur; okunan cümleyi işaretler ve sayfayı kendisi çevirir. Ekran kapanınca durur.
 - **Kelimenin anlamını gösterir.** Kelimeyi seçip **Anlamı**'na dokun: Türkçe kelimeler Vikisözlük'ten, yabancı kelimeler Google'dan gelir.
-- **Kendiliğinden indirmez.** Bölüm ve kitap dosyaları sadece sen isteyince iner; sıradaki bölümü önceden hazırlamasını Ayarlar'dan açabilirsin.
-- **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider. Kitap ararken yazdığın kelimeler sadece seçtiğin siteye, anlamına baktığın kelime sadece Vikisözlük'e ya da Google'a gider.
+- **Kendiliğinden indirmez.** Bölüm ve kitap dosyaları sadece sen isteyince iner (uygulamanın kendi güncellemesi hariç); sıradaki bölümü önceden hazırlamasını Ayarlar'dan açabilirsin.
+- **Kendini günceller.** Yeni sürüm GitHub'dan iner ve sen uygulamadan çıkınca kurulur. Ayarlar'dan kapatabilirsin.
+- **Verini telefonda tutar.** Hesap ve sunucu yoktur. Çevrilecek metin yalnızca seçtiğin çeviri hizmetine (Google ya da DeepL) gider. Güncelleme denetiminde GitHub'a kişisel bilgi gönderilmez. Kitap ararken yazdığın kelimeler sadece seçtiğin siteye, anlamına baktığın kelime sadece Vikisözlük'e ya da Google'a gider.
 
 <details>
 <summary><b>In English</b></summary>
@@ -55,7 +56,12 @@ Kopya korumalı (DRM) kitaplar açılmaz.
 
 ## Kurulum (Android 7 ve üstü)
 
-Hazır APK henüz yayımlanmıyor; kaynak koddan derlenir. Node.js 22+, JDK 21 ve Android SDK gerekir:
+1. [Son sürümün](https://github.com/ismailesatucmak/NovelApp/releases/latest) sayfasından **NovelCeviri.apk** dosyasını indir ve dokunup kur. Telefon bilinmeyen uygulama için izin isterse ver.
+2. Uygulamada **Ayarlar → Yardım ve güncelleme → Kurulum izni ver**'e bir kez dokun. Sonraki sürümler kendiliğinden kurulur (Android 12 ve üstü); eski Android'de her güncellemeyi bir kez onaylaman gerekir. Google Play Protect yeni sürümü tanımıyorsa ana ekranda tarama önerebilir: önce taramayı, sonra yüklemeyi onayla.
+
+### Kaynak koddan derleme
+
+Node.js 22+, JDK 21 ve Android SDK gerekir:
 
 ```bash
 git clone https://github.com/ismailesatucmak/NovelApp.git
@@ -68,7 +74,7 @@ cd android
 
 APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Telefona at, dokun ve kur.
 
-> Güncellerken aynı bilgisayarda derlenen APK'yı **üstüne kur**; verilerin korunur.
+> Kendi derlediğin APK başka bir anahtarla imzalanır: yayımlanan sürümün üstüne kurulmaz ve oradan güncellenmez.
 > Uygulamayı kaldırırsan içindeki veriler silinir. Otomatik yedeğin kopyası **Belgeler/NovelCeviri** klasöründe kalır; yeniden kurunca
 > **Ayarlar → Verilerim → Yedeği geri yükle** ile o dosyayı seç. Kitap dosyaları yedekte yoktur: aynı dosyayı (ya da kitabın sayfasından **Dosya olarak indir** ile aldığın EPUB ya da CBZ dosyasını) yeniden ekleyince kaldığın yer ve notlar geri gelir.
 
@@ -83,6 +89,7 @@ Proje, web novel okuyucusundan genel bir okuma uygulamasına dönüşüyor.
 - [x] Sesli okuma, sözlük
 - [x] Ön gösterim, kitap içinde arama, ses tuşlarıyla sayfa çevirme
 - [x] Çizgi roman ve manga (CBZ)
+- [x] Kendiliğinden güncelleme
 - [ ] PDF
 
 Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%20yol%20haritası.md) · Ayrıntılı durum: [docs/plan.md](docs/plan.md)
@@ -116,7 +123,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 2. Bir kelimeyi basılı tutup seç → **Değiştir** → yeni karşılığı yaz. Düzeltme bütün bölümlere uygulanır.
    "Sadece bu novel'da geçerli" işaretliyse yalnızca o novel'a uygulanır.
 3. Bir paragrafa dokununca İngilizce aslı altında açılır; üstteki **EN** hepsini açar.
-4. Yardım: **Ayarlar → Yardım → Nasıl kullanılır?** Kurulumu baştan yapmak için **Kurulumu yeniden yap**.
+4. Yardım: **Ayarlar → Yardım ve güncelleme → Nasıl kullanılır?** Kurulumu baştan yapmak için **Kurulumu yeniden yap**.
 
 ## Ayarlar (dişli düğmesi)
 
@@ -126,7 +133,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 - **Okuma yardımcıları:** ekranı açık tut, odak modu (aşağı kaydırınca üst çubuk gizlenir), ses tuşlarıyla sayfa çevirme (başta kapalıdır; sadece okurken geçerlidir, sesli okuma sırasında tuşlar yine sesi ayarlar), otomatik kaydırma hızı.
 - **Verilerim:** yedek al / geri yükle. Geri yükleme mevcut verileri silmez, birleştirir.
   **Otomatik yedek** açılışta ve uygulamadan çıkarken (en fazla saatte bir), ayrıca kitap eklenince hemen alınır, son 5 gün saklanır. Veriler kaybolursa açılışta geri yükleme önerilir.
-- **Yardım:** nasıl kullanılır, kurulumu yeniden yap.
+- **Yardım ve güncelleme:** kendiliğinden güncelleme, yeni sürümü denetleme, nasıl kullanılır, kurulumu yeniden yap.
 
 ## Okuma ve novel özellikleri
 
@@ -174,10 +181,11 @@ DeepL sadece telefon uygulamasında vardır.
   - `speech.js` metni cümlelere böler ve Android tarafındaki `ReadAloudPlugin.java` ile konuşur. `dictionary.js` kelimenin anlamını Vikisözlük'ten ya da Google'dan alır.
   - `book-search.js` telefondaki bölümlerde arar. Ses tuşlarını Android tarafında `VolumeKeysPlugin.java` yakalar.
   - `glossary.js` sözlüğü eşleştirir, `novels.js` bölüm listesini, yeni bölüm kontrolünü ve toplu indirmeyi yapar.
+  - `updater.js` yeni sürümü denetler ve ne zaman kurulacağına karar verir; indirme ve kurulum `UpdaterPlugin.java` içindedir. `busy.js` yarıda kesilmemesi gereken işleri sayar.
   - `network.js` internet bağlantısı olup olmadığını söyler.
 - Arayüz modülleri `public/ui/` içinde:
   - Okuma: `toc.js`, `paged.js`, `autoscroll.js`, `read-aloud.js`, `highlights.js`, `dictionary.js`, `bookmarks.js`, `book-search.js`, `volume-keys.js`. Çizgi roman: `comic.js`, `comic-gestures.js`. Kitap ekleme: `add-book.js`, `discover.js`, `preview.js`.
-  - Ayarlar: `deepl-settings.js`, `backup-settings.js`.
+  - Ayarlar: `deepl-settings.js`, `backup-settings.js`, `update.js`.
   - Kurulum ve yardım: `setup.js` (kurulum sihirbazı), `onboarding.js` (nasıl kullanılır).
 - **Sözlük çeviri gösterilirken uygulanır.** Bu yüzden bir düzeltme yeniden çeviri gerektirmeden her yöntemin çevirisine anında yansır.
 - Telefonda sayfalar ve DeepL istekleri Capacitor'un yerel HTTP'si ile gider (tarayıcı kısıtı yoktur).
@@ -189,8 +197,13 @@ DeepL sadece telefon uygulamasında vardır.
 ## Notlar
 
 - Bağlantı olarak yalnızca `re-library.com` kabul edilir. Sitenin şartları izinsiz içerik çekmeye izin vermiyor; izin istendi, yanıt bekleniyor. Bu özelliği kullanmadan önce sitenin şartlarına bak.
+- Yeni sürüm: sürüm numaralarını artır, commit'i gönder, `npm run release -- --hazirla` ile derle, çıkan APK'yı bir cihaza kurup Play Protect'e tarat, sonra `npm run release -- "Yenilikler"` ile yayımla. Betik testleri, sürümü ve imzayı denetler.
 - Testler: `npm test` (DeepL testleri sahte yanıtlarla çalışır; gerçek kota harcanmaz).
 - Bu proje Re:Library, Google ya da DeepL ile bağlantılı değildir. Okuduğun içeriğin haklarına uymak sana aittir.
+
+## Lisans
+
+[MIT](LICENSE). Yazı tipleri ve diğer açık kaynaklar kendi lisanslarıyla dağıtılır:
 
 ## Kullanılan açık kaynaklar
 

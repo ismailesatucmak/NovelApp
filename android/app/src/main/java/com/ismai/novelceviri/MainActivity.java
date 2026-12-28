@@ -8,6 +8,8 @@ import com.getcapacitor.PluginHandle;
 
 public class MainActivity extends BridgeActivity {
 
+    private volatile boolean isInOtherScreen;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Uygulama son uygulamalar ekranından yeniden açılınca Android eski "Birlikte aç" isteğini tekrar gönderir;
@@ -20,7 +22,26 @@ public class MainActivity extends BridgeActivity {
         }
         registerPlugin(ReadAloudPlugin.class);
         registerPlugin(VolumeKeysPlugin.class);
+        registerPlugin(UpdaterPlugin.class);
         super.onCreate(savedInstanceState);
+    }
+
+    /** Uygulamanın açtığı dosya seçici, paylaşım ya da ayar ekranındayken true: kullanıcı geri dönecek, güncelleme kurulmaz */
+    boolean isInOtherScreen() {
+        return isInOtherScreen;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        isInOtherScreen = true;
+        super.startActivityForResult(intent, requestCode, options);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        isInOtherScreen = false;
     }
 
     @Override

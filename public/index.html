@@ -33,6 +33,10 @@
 
   <main id="main">
     <section id="home" class="home">
+      <div class="update-bar" id="updateBar" hidden>
+        <span id="updateBarText"></span>
+        <button type="button" class="btn btn-ghost" id="updateBarBtn">Şimdi kur</button>
+      </div>
       <nav class="home-tabs" role="tablist" aria-label="Bölümler">
         <button type="button" role="tab" data-tab="library">Kitaplık</button>
         <button type="button" role="tab" data-tab="notebook">Defter</button>
@@ -371,7 +375,7 @@
         </button>
         <button type="button" class="settings-cat cat-help" data-page="help">
           <span class="cat-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
-          <span class="cat-text"><span class="cat-title">Yardım</span><span class="cat-sub" data-summary="help">Uygulama nasıl kullanılır?</span></span>
+          <span class="cat-text"><span class="cat-title">Yardım ve güncelleme</span><span class="cat-sub" data-summary="help">Nasıl kullanılır, yeni sürüm</span></span>
           <span class="cat-chevron"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
         </button>
       </nav>
@@ -503,7 +507,18 @@
         </div>
       </section>
 
-      <section class="settings-subpage" data-page="help" data-title="Yardım" hidden>
+      <section class="settings-subpage" data-page="help" data-title="Yardım ve güncelleme" hidden>
+        <div class="setting" id="updateSetting">
+          <span class="setting-label">Güncelleme</span>
+          <p class="setting-hint"><span id="updateVersion"></span><br /><span id="updateStatus" role="status"></span></p>
+          <label class="switch"><input type="checkbox" id="autoUpdate" /><span>Kendiliğinden güncelle <small>(yeni sürüm GitHub'dan iner, uygulamadan çıkınca yedek alınıp kurulur)</small></span></label>
+          <p class="setting-hint">Google Play Protect tarama önerirse “Uygulamayı tara”, sonra “Yükle” seçeneğine dokun.</p>
+          <div class="update-actions">
+            <button type="button" class="btn btn-primary" id="updateInstall" hidden>Şimdi kur</button>
+            <button type="button" class="btn btn-ghost" id="updatePermission" hidden>Kurulum izni ver</button>
+            <button type="button" class="btn btn-ghost" id="updateCheck">Şimdi denetle</button>
+          </div>
+        </div>
         <div class="setting">
           <span class="setting-label">Uygulamayı tanı</span>
           <p class="setting-hint">Bölüm açma, kelime düzeltme, not alma ve internetsiz okuma kısaca anlatılır.</p>

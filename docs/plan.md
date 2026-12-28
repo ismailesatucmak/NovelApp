@@ -181,6 +181,12 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
   - Yazma sırasında uygulama öldürülürse WebView veritabanı zarar görebiliyor; bu yüzden 20 MB'tan büyük dosyadan önce yedek alınır. Üç kez öldürme denemesinde kitaplık sağlam kaldı, yarım kalan sayfalar sonraki açılışta silindi.
   - Kimlik ZIP dizininin özetinden üretilir. İndirilen CBZ'de `novel-ceviri.json` bulunur: yeniden eklenince kaldığın yer ve yer imleri geri gelir.
   - **Karar:** çizgi romanlar çevrilmez, hiçbir yere gönderilmez. CBR/CB7 açılmaz; kullanıcıya CBZ'ye çevirmesi söylenir.
+- [x] Kendiliğinden güncelleme (v1.10): GitHub Releases → `update.json` + `NovelCeviri.apk`.
+  - **Karar (kullanıcı, 2026-12-28):** uygulama güncellemesi, "hiçbir şey kendiliğinden inmesin" kuralının tek istisnasıdır; ayarı başta açıktır.
+  - **Karar:** kurulum uygulamayı kapattığı ve yarım yazma veritabanını silebildiği için sadece uygulamadan çıkıldıktan 15 saniye sonra, süren iş yokken ve yedek alındıktan sonra yapılır. Dosya seçici ya da paylaşım ekranı açıkken yapılmaz.
+  - **Karar:** sürümler bu bilgisayardaki `~/.android/debug.keystore` ile imzalanır, çünkü telefondaki kurulumlar da bununla imzalı. Bu dosya kaybolursa güncelleme yapılamaz; depoya konmaz. Yayımlanan APK hata ayıklamaya kapalıdır.
+  - Play Protect tanımadığı APK'da sessiz kurulumda bile tarama penceresi açıyor (emülatörde görüldü); aynı APK bir kez taranınca sormadı. Bu yüzden sürüm yayımlanmadan önce emülatörde taratılır. Kullanıcı "yükleme" derse o sürüm kendiliğinden yeniden denenmez.
+- [x] MIT lisansı (kullanıcı, 2026-12-28).
 - [ ] PDF.
 - [ ] İsteğe bağlı: iki sayfa yan yana, açık lisanslı çevrimiçi çizgi romanlar (ör. Pepper&Carrot).
 

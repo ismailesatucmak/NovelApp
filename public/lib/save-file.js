@@ -1,5 +1,7 @@
 // Kullanıcının istediği dosyayı telefona kaydeder: Belgeler/NovelCeviri/Kitaplar. Yazılamazsa paylaşım menüsü açılır.
 // Bilgisayarda tarayıcının indirmesi kullanılır.
+import { whileBusy } from './busy.js';
+
 const FOLDER = 'NovelCeviri/Kitaplar';
 const CHUNK_BYTES = 3 * 256 * 1024; // base64 parçaları birleşebilsin diye 3'ün katı
 const MAX_NAME = 80;
@@ -52,7 +54,9 @@ async function freeName(fs, { base, extension }) {
 
 // content: dosyanın baytları ya da parçalarını üreten işlev (belleğe sığmayacak dosyalar için)
 // → { where: 'documents' | 'shared' | 'browser', name }
-export async function saveUserFile(content, { title, extension, type }, { cap = globalThis.Capacitor } = {}) {
+export const saveUserFile = (...args) => whileBusy(() => save(...args));
+
+async function save(content, { title, extension, type }, { cap = globalThis.Capacitor } = {}) {
   const target = safeFileName(title, extension);
   const parts = typeof content === 'function' ? content : () => [content];
   const p = cap?.isNativePlatform?.() ? cap.Plugins : null;

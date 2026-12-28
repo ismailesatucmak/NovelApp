@@ -1,5 +1,6 @@
 // Novel düzeyindeki bilgiler: içindekiler (bölüm listesi), kapak, özet, yeni bölüm kontrolü ve toplu indirme.
 // Hepsi cihazda çalışır; sadece kaynak siteye ve Google Çeviri'ye istek atılır.
+import { whileBusy } from './busy.js';
 import { parseNovelIndex, isBookUrl, isComicUrl, isLocalUrl } from './parser.js';
 import { translateTexts } from './translator.js';
 import { fetchPage } from './http.js';
@@ -225,7 +226,9 @@ export const cancelDownload = () => {
   emit();
 };
 
-export async function downloadChapters(novelUrl, urls) {
+export const downloadChapters = (novelUrl, urls) => whileBusy(() => runDownload(novelUrl, urls));
+
+async function runDownload(novelUrl, urls) {
   if (job && !job.finished) throw new Error('Zaten bir indirme sürüyor.');
   job = { novelUrl, total: urls.length, done: 0, current: null, error: null, cancelled: false, finished: false };
   emit();
