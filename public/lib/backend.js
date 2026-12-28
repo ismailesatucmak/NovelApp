@@ -249,6 +249,13 @@ export async function isChapterReady(url, lang = getTargetLang()) {
   return Boolean(record && (sameLanguage(record.sourceLang, lang) || viewFor(record, lang)));
 }
 
+// Telefondaki bölümün ekranda görünecek hali (arama): çevirisi varsa çevirisi, yoksa aslı. Çeviri başlatmaz.
+export async function getSavedView(url, lang = getTargetLang()) {
+  const record = await readRecord(url);
+  if (!record) return null;
+  return (!sameLanguage(record.sourceLang, lang) && viewFor(record, lang)) || sourceView(record, lang);
+}
+
 async function nextFromToc(novelUrl, url) {
   if (!novelUrl) return null;
   const info = await db.getValue(`novel:${novelUrl}`, null);

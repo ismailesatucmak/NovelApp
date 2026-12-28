@@ -73,8 +73,8 @@ export function createPreview({ download }) {
     } catch (err) {
       if (mine !== token) return;
       console.warn('[ön gösterim]', err.message);
-      const reason = err.isUserError ? err.message : 'Bu kitabın ön gösterimi hazırlanamadı.';
-      $('#previewText').replaceChildren(el('p', { className: 'preview-end', textContent: `${reason} Kitabı yine de indirebilirsin.` }));
+      const reason = err.isUserError ? err.message : 'Bu kitabın ön gösterimi hazırlanamadı; yine de indirebilirsin.';
+      $('#previewText').replaceChildren(el('p', { className: 'preview-end', textContent: reason }));
     }
   }
 

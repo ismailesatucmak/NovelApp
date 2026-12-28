@@ -148,7 +148,10 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 
 ### Aşama 2 — Açık kitaplıklar
 
-- [x] Vikikaynak ve Project Gutenberg'de arama ve indirme (v1.6). Arama da indirme de sadece dokununca yapılır; sonuçlarda kapak resmi istenmez.
+- [x] Vikikaynak ve Project Gutenberg'de arama ve indirme (v1.6). Arama da indirme de sadece dokununca yapılır; arama sonuçlarında kapak resmi istenmez.
+- [x] Ön gösterim (v1.8): sonuca dokununca kapak ve ilk 2–3 bölüm. Kaydedilmez; son 5 ön gösterim bellekte tutulur.
+  - **Karar:** Gutenberg'de düz metnin ilk 150.000 baytı istenir (HTTP Range). Sıkıştırma kapatılmalı (`Accept-Encoding: identity`): yarım gzip yanıtı Android'de hata veriyor.
+  - Bölümleri başlıktan bulunamayan kitapta (ör. *Sherlock Holmes*) tek parça bir alıntı gösterilir.
   - **Karar:** Gutenberg için yeni OPDS 2 (JSON) kataloğu kullanılır; eski XML yayını 2027'de kapanacak. Yeni katalog henüz "deneme" sayılıyor, değişirse `gutenberg.js` uyarlanır.
   - **Karar:** Vikikaynak'ın EPUB aracı (WS Export) otomatik istekleri istemiyor; metin MediaWiki API'den alınır. Alt sayfalar 20'şer 20'şer tek istekte birleştirilir; içindekiler sayfaları tek tek alınır (göreli bağlantılar toplu istekte bozuluyor).
   - **Karar (kullanıcı, 2026-12-27):** iki sitenin istediği iletişim adresi olarak GitHub sayfası gönderilir; Re:Library ve çeviri isteklerine eklenmez.
@@ -165,7 +168,9 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] Kelime sözlüğü, "Anlamı" (v1.7): Türkçe → Türkçe Vikisözlük, diğerleri Google Çeviri'nin sözlük bilgisi. Sadece dokununca sorulur, sonuç saklanmaz.
   - Çekimli kelimede asıl sözcük gösterilir; hiç yoksa en yakın kök "tahmin" olarak belirtilir.
   - Bilinen sınır: Vikisözlük kısa sürede çok istek gelince (denemede bir dakikada ~10) reddediyor. İletişim adresi gönderilmiyor; onay sadece kitap kaynakları için verildi.
-- [ ] Kitap içinde metin arama, ses tuşlarıyla sayfa çevirme.
+- [x] Kitaplık'ta Kitaplar / Novel'lar bölümleri (v1.8).
+- [x] Kitap içinde metin arama (v1.8): bölüm listesinde; ekranda görünen metinde arar, dizin tutmaz. *Savaş ve Barış* (369 bölüm) emülatörde yaklaşık 2 saniye.
+- [x] Ses tuşlarıyla sayfa çevirme (v1.8): başta kapalı. Tuşlar yalnızca okuma ekranında, ayar ve pencereler kapalıyken, sesli okuma çalmıyorken yakalanır.
 - [ ] İsteğe bağlı: arka planda sesli okuma, uyku zamanlayıcısı.
 
 ---

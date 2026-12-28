@@ -16,6 +16,8 @@ import { listenOpenedFiles } from './lib/open-with.js';
 import { createToc } from './ui/toc.js';
 import { createAutoScroll } from './ui/autoscroll.js';
 import { createReadAloud } from './ui/read-aloud.js';
+import { createBookSearch, clearHits, markHits } from './ui/book-search.js';
+import { createVolumeKeys, hasVolumeKeys } from './ui/volume-keys.js';
 import { createDictionary } from './ui/dictionary.js';
 import { createPager } from './ui/paged.js';
 import { createLibrary, spineColor } from './ui/library.js';
@@ -79,6 +81,7 @@ function savePrefs(patch) {
     progress.restore($('#reader'), keep);
   }
   autoScroll?.refresh();
+  volumeKeys?.refresh();
 }
 
 // B3: okuma istatistikleri (sadece okuma ekranında ve kullanıcı etkinken)
@@ -111,6 +114,7 @@ const pager = createPager({
 // O9: otomatik kaydırma (sadece kaydırmalı modda)
 let autoScroll = null;
 let readAloud = null;
+let volumeKeys = null;
 // Pencere ya da ayar açılınca kendiliğinden ilerleyen her şey durur
 const stopMotion = () => {
   autoScroll?.stop();
@@ -154,6 +158,7 @@ function show(view) {
   $('#readerView').hidden = view !== 'reader';
   $('#status').hidden = view !== 'status';
   readAloud?.refresh();
+  volumeKeys?.refresh();
   autoScroll?.refresh(); // otomatik kaydırma düğmesi sadece okuyucuda görünsün
   bookmarks.refresh();
 }
@@ -384,6 +389,7 @@ function loadingText(url, refresh) {
 async function openChapter(url, { refresh = false, push = true, at = null, keep = null, engine = 'auto', forceEngine = false } = {}) {
   const token = ++loadToken;
   highlights.hideBar();
+  clearHits();
   if (forceEngine) setStatus(`${ENGINE_LABELS[engine] || engine} ile çevriliyor…`);
   else setStatus(loadingText(url, refresh));
   try {
@@ -442,6 +448,16 @@ async function openNextToRead() {
 
 const openChapterAt = (url, bi, ratio = 0, hl = null) => openChapter(url, { at: { bi, ratio, hl } });
 
+// Kitap içi aramadan gelen sonuç: bölüm açılır, aranan yer işaretlenir ve ekrana getirilir
+async function openSearchHit(url, hit, query) {
+  await openChapterAt(url, hit.bi, hit.ratio);
+  if (!isReading() || state.chapter?.url !== url) return;
+  const rect = markHits(query, hit)?.getBoundingClientRect();
+  if (!rect) return;
+  if (pager.isEnabled()) pager.goToPage(pager.pageOfRect(rect));
+  else window.scrollBy(0, rect.top - window.innerHeight * 0.3);
+}
+
 // Novel ana sayfası (/translations/<novel>/) mı, bölüm mü?
 function isNovelIndexUrl(raw) {
   try {
@@ -459,7 +475,11 @@ function openLink(raw) {
 
 // ---------- Modüller ----------
 const toc = createToc({
-  onOpen: (url) => library.showKindOf(url),
+  onOpen: (url) => {
+    library.showKindOf(url);
+    bookSearch.setNovel(url);
+  },
+  onRendered: () => bookSearch.restoreScroll(),
   show,
   setStatus,
   toast,
@@ -468,6 +488,14 @@ const toc = createToc({
   spineColor,
   goHome,
   getLibraryEntry: async (url) => (await backend.getLibrary()).find((n) => n.url === url) || null,
+});
+
+const bookSearch = createBookSearch({
+  glosser: (novelUrl) => {
+    const matcher = buildMatcher(glossaryFor(novelUrl), lang());
+    return (text) => applyGlossary(text || '', [], matcher).map((p) => p.text).join('');
+  },
+  openHit: openSearchHit,
 });
 
 const library = createLibrary({ openChapter: (url) => openChapter(url), openToc: (url) => toc.open(url), toast, glossed, canAutoDownload: () => state.prefs.autoDownload });
@@ -635,7 +663,7 @@ function bindEvents() {
     const summaries = {
       translate: `${languagePicker.name(p.targetLang)} · ${state.deeplReady ? 'Google + DeepL' : 'Google Çeviri'}`,
       look: [THEME_LABELS[p.theme], FONT_LABELS[p.font], `${p.fontSize} px`, p.readingMode === 'paged' ? 'Sayfa sayfa' : 'Kaydırarak'].join(' · '),
-      helpers: [p.keepAwake ? 'Ekran açık kalır' : null, p.focusMode ? 'Odak modu' : null, `Kaydırma ${p.autoScrollSpeed} satır/dk`, isSpeechSupported() ? `Ses hızı ${formatRate(p.ttsRate)}` : null].filter(Boolean).join(' · '),
+      helpers: [p.keepAwake ? 'Ekran açık kalır' : null, p.focusMode ? 'Odak modu' : null, p.volumeKeys ? 'Ses tuşları' : null, `Kaydırma ${p.autoScrollSpeed} satır/dk`, isSpeechSupported() ? `Ses hızı ${formatRate(p.ttsRate)}` : null].filter(Boolean).join(' · '),
     };
     for (const [key, text] of Object.entries(summaries)) $(`[data-summary="${key}"]`).textContent = text;
   };
@@ -692,7 +720,7 @@ function bindEvents() {
       showSettingsPage(btn.dataset.page);
     });
   }
-  const settings = bindSettingsPanel({ getPrefs: () => state.prefs, update: savePrefs, requestOpen: openSettings, requestClose: closeSettings });
+  const settings = bindSettingsPanel({ getPrefs: () => state.prefs, update: savePrefs, requestOpen: openSettings, requestClose: closeSettings, onToggle: () => volumeKeys?.refresh() });
   settingsPanel = settings;
   $('#showOnboarding').addEventListener('click', () => {
     closeSettings();
@@ -720,7 +748,13 @@ function bindEvents() {
     languageName: (code) => languagePicker.name(code),
     openNext: openNextToRead,
     onStart: () => autoScroll.stop(),
+    onModeChange: () => volumeKeys?.refresh(),
   });
+  volumeKeys = createVolumeKeys({
+    pager,
+    isWanted: () => state.prefs.volumeKeys && isReading() && !settings.isOpen() && !readAloud.isRunning() && !document.querySelector('dialog[open]'),
+  });
+  $('#volumeKeysSetting').hidden = !hasVolumeKeys();
   $('#ttsSetting').hidden = !isSpeechSupported();
   $('#ttsSettings').addEventListener('click', () => openVoiceSettings());
 

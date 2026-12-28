@@ -4,6 +4,7 @@ import { htmlLang } from '../lib/i18n.js';
 import { formatRate, nextRate } from '../lib/prefs.js';
 import { setKeepAwake } from '../lib/wake.js';
 import { askConfirm } from './confirm.js';
+import { paintRanges, textRange } from './text-range.js';
 
 const $ = (sel) => document.querySelector(sel);
 const TITLE = -1; // bölüm başlığının paragraf numarası
@@ -13,7 +14,7 @@ const BOTTOM_PX = 90; // alttaki düğmelerin kapladığı yer
 const TOP_PX = 72;
 
 
-// deps: { getPrefs, update, toast, isReading, pager, getLang, getChapter, languageName, openNext, onStart }
+// deps: { getPrefs, update, toast, isReading, pager, getLang, getChapter, languageName, openNext, onStart, onModeChange }
 export function createReadAloud(deps) {
   const box = $('#readAloud');
   const toggleBtn = $('#readAloudToggle');
@@ -35,34 +36,15 @@ export function createReadAloud(deps) {
     return buildQueue(paragraphs, deps.getLang());
   };
 
-  // Parçanın ekrandaki aralığı (vurgu, italik ve sözlük işaretleri metni düğümlere böler)
+  // Parçanın ekrandaki aralığı
   function rangeOf(chunk, from = chunk.start, to = chunk.end) {
     const root = chunk && elementOf(chunk.bi);
-    if (!root) return null;
-    const range = document.createRange();
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let pos = 0;
-    let started = false;
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const end = pos + node.data.length;
-      if (!started && from < end) {
-        range.setStart(node, from - pos);
-        started = true;
-      }
-      if (started && to <= end) {
-        range.setEnd(node, to - pos);
-        return range;
-      }
-      pos = end;
-    }
-    return null;
+    return root ? textRange(root, from, to) : null;
   }
 
   function mark() {
-    if (!globalThis.CSS?.highlights) return; // eski WebView: işaret yok, okuma çalışır
     const range = mode === 'off' ? null : rangeOf(queue[index]);
-    if (range) CSS.highlights.set(HIGHLIGHT, new Highlight(range));
-    else CSS.highlights.delete(HIGHLIGHT);
+    paintRanges(HIGHLIGHT, range ? [range] : []);
   }
 
   const rectsOf = (range) => Array.from(range?.getClientRects() || []).filter((r) => r.width > 0);
@@ -108,6 +90,7 @@ export function createReadAloud(deps) {
   function setMode(next) {
     mode = next;
     setKeepAwake(mode === 'playing', 'tts');
+    deps.onModeChange();
     mark();
     render();
   }

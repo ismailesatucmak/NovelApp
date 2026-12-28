@@ -225,6 +225,7 @@ export function createToc(deps) {
       if (currentRow && currentRow.getBoundingClientRect().top > window.innerHeight * 0.75) {
         currentRow.scrollIntoView({ block: 'center' });
       }
+      deps.onRendered();
       if (isBookUrl(url)) {
         const translated = await novels.translateBookInfo(url);
         if (translated && token === loadToken && !$('#tocView').hidden) await render(translated);

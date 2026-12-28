@@ -3,9 +3,9 @@
 // - Bilgisayarda tarayıcıda: Re:Library CORS izni vermediği için yerel sunucunun /proxy uç noktasını kullanır.
 
 // Siteler uygulamayı tanıyabilsin: tarayıcı gibi davranılmaz
-const USER_AGENT = 'NovelCeviri/1.7 (personal Android reader)';
+const USER_AGENT = 'NovelCeviri/1.8 (personal Android reader)';
 // Açık kitaplıklar iletişim adresi de ister; Gutenberg adressiz uygulamayı engeller (kullanıcı onayladı, 2026-12-27)
-const LIBRARY_AGENT = 'NovelCeviri/1.7 (+https://github.com/ismailesatucmak/NovelApp)';
+const LIBRARY_AGENT = 'NovelCeviri/1.8 (+https://github.com/ismailesatucmak/NovelApp)';
 const TIMEOUT_MS = 20000;
 
 const nativeHttp = () => {
@@ -73,7 +73,8 @@ export const fetchDictionaryJson = (url) => requestJson(url, USER_AGENT);
 
 // Dosya köprüden base64 olarak gelir. limit: dosyanın sadece ilk bu kadar baytı istenir
 export async function fetchBytes(url, { limit = 0 } = {}) {
-  const headers = limit ? { Range: `bytes=0-${limit - 1}` } : {};
+  // Sıkıştırılmış yanıtın başı tek başına açılamaz; parça istenirken sıkıştırma kapatılır
+  const headers = limit ? { Range: `bytes=0-${limit - 1}`, 'Accept-Encoding': 'identity' } : {};
   const binary = atob(String(await libraryRequest(url, 'arraybuffer', LIBRARY_AGENT, headers)).replace(/\s+/g, ''));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);

@@ -18,6 +18,7 @@ export const DEFAULT_PREFS = Object.freeze({
   autoDownload: false, // sonraki bölüm ve yeni bölüm listeleri kendiliğinden indirilsin mi
   wpm: 200,
   autoScrollSpeed: 18, // dakikada satır
+  volumeKeys: false, // ses tuşlarıyla sayfa çevirme
   ttsRate: 1, // sesli okuma hızı (1 = olağan)
   readingMode: 'scroll', // 'scroll' | 'paged'
   targetLang: 'tr', // çeviri dili (Google dil kodu)
@@ -80,6 +81,7 @@ export function sanitizePrefs(raw) {
     backupChapters: p.backupChapters === true,
     documentsBackup: p.documentsBackup !== false,
     autoDownload: p.autoDownload === true,
+    volumeKeys: p.volumeKeys === true,
   };
 }
 
@@ -116,7 +118,7 @@ export function applyPrefs(prefs) {
 
 // ---------- Ayarlar paneli ----------
 const $ = (sel) => document.querySelector(sel);
-const TOGGLES = ['justify', 'keepAwake', 'focusMode', 'backupChapters', 'documentsBackup', 'autoDownload'];
+const TOGGLES = ['justify', 'keepAwake', 'focusMode', 'backupChapters', 'documentsBackup', 'autoDownload', 'volumeKeys'];
 
 function syncControls(prefs) {
   for (const group of document.querySelectorAll('.segmented[data-pref]')) {
@@ -140,12 +142,13 @@ function syncControls(prefs) {
 // Ayarlar sayfası (tam ekran). Açma/kapama isteği uygulamaya iletilir; uygulama geçmiş kaydını yönetir
 // (Android geri tuşu ayarları kapatsın diye) ve sonra setOpen ile sayfayı gösterir/gizler.
 // getPrefs: güncel tercihleri döndürür; update(patch): kaydeder ve uygular
-export function bindSettingsPanel({ getPrefs, update, requestOpen, requestClose }) {
+export function bindSettingsPanel({ getPrefs, update, requestOpen, requestClose, onToggle = () => {} }) {
   const panel = $('#settingsPanel');
   const setOpen = (open) => {
     panel.hidden = !open;
     // Ayarlar açıkken arkadaki sayfa kaymasın (en alta gelince kaydırma arkaya taşmasın)
     document.body.classList.toggle('settings-open', open);
+    onToggle(open);
     if (open) {
       syncControls(getPrefs());
       panel.scrollTop = 0;

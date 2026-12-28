@@ -2,7 +2,9 @@ package com.ismai.novelceviri;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
 
 public class MainActivity extends BridgeActivity {
 
@@ -17,6 +19,15 @@ public class MainActivity extends BridgeActivity {
             setIntent(new Intent(Intent.ACTION_MAIN));
         }
         registerPlugin(ReadAloudPlugin.class);
+        registerPlugin(VolumeKeysPlugin.class);
         super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        PluginHandle handle = getBridge() == null ? null : getBridge().getPlugin("VolumeKeys");
+        boolean used = handle != null && handle.getInstance() instanceof VolumeKeysPlugin
+            && ((VolumeKeysPlugin) handle.getInstance()).handle(event);
+        return used || super.dispatchKeyEvent(event);
     }
 }

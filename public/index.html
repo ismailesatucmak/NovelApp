@@ -128,6 +128,15 @@
           <button class="tool" id="downloadCancel" type="button">İptal</button>
         </div>
       </div>
+      <form id="bookSearchForm" class="url-form book-search" role="search">
+        <input id="bookSearchInput" type="search" enterkeyhint="search" maxlength="100" autocomplete="off" />
+        <button type="submit" class="btn btn-ghost">Ara</button>
+      </form>
+      <div class="search-status">
+        <p id="bookSearchStatus" role="status" hidden></p>
+        <button type="button" class="chip-btn" id="bookSearchClear" hidden>Bölüm listesine dön</button>
+      </div>
+      <div id="bookSearchResults" hidden></div>
       <div id="tocList" class="toc-list"></div>
     </section>
 
@@ -419,6 +428,7 @@
         <div class="setting toggles">
           <label class="switch"><input type="checkbox" id="keepAwake" /><span>Okurken ekranı açık tut</span></label>
           <label class="switch"><input type="checkbox" id="focusMode" /><span>Odak modu <small>(aşağı kaydırınca üst çubuk gizlenir)</small></span></label>
+          <label class="switch" id="volumeKeysSetting" hidden><input type="checkbox" id="volumeKeys" /><span>Ses tuşlarıyla sayfa çevir <small>(sadece okurken; sesli okuma sırasında tuşlar yine sesi ayarlar)</small></span></label>
           <label class="switch"><input type="checkbox" id="autoDownload" /><span>Kendiliğinden indir <small>(okurken sıradaki bölümü hazırlar, novel'ların yeni bölümlerini kontrol eder; kapalıyken sadece senin açtıkların iner)</small></span></label>
         </div>
         <label class="setting slider">
