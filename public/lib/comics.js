@@ -3,7 +3,7 @@
 import * as db from './db.js';
 import { addToLibrary } from './backend.js';
 import { comicUrl } from './parser.js';
-import { readZipEntry } from './zip.js';
+import { bufferedFile, readZipEntry } from './zip.js';
 import { MAX_PAGE_BYTES, readComic } from './cbz.js';
 import { imageInfo } from './image-info.js';
 import { saveUserFile } from './save-file.js';
@@ -105,7 +105,8 @@ async function storePages(file, url, chapters, { isCancelled, onProgress }) {
 }
 
 // → { url, title, pageCount, existed }; vazgeçilirse null
-export async function importComic(file, { entries, directory }, { isCancelled = () => false, onProgress = () => {} } = {}) {
+export async function importComic(source, { entries, directory }, { isCancelled = () => false, onProgress = () => {} } = {}) {
+  const file = bufferedFile(source);
   const id = (await ownId(file, entries)) || (await comicId(file, directory));
   const url = comicUrl(id);
   const existing = await findExisting(url);

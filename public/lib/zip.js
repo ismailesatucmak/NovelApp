@@ -11,6 +11,24 @@ const MAX_DIRECTORY_BYTES = 32 * 1024 * 1024;
 const zipError = (message) => Object.assign(new Error(message), { isUserError: true });
 const damaged = () => zipError('Dosya bozuk ya da eksik inmiş; açılamadı.');
 
+// Android'in dosya seçicisinden gelen dosyada her okuma, boyundan bağımsız olarak ~150 ms sürer.
+// Bu yüzden dosya büyük parçalarla okunur; sayfalar arka arkaya durduğu için çoğu istek eldeki parçadan karşılanır.
+const SPAN_BYTES = 8 * 1024 * 1024;
+export function bufferedFile(file, spanBytes = SPAN_BYTES) {
+  let from = 0;
+  let span = new ArrayBuffer(0);
+  const readRange = async (start, end) => {
+    const last = Math.min(end, file.size);
+    if (last - start > spanBytes) return file.slice(start, last).arrayBuffer();
+    if (start < from || last > from + span.byteLength) {
+      span = await file.slice(start, start + spanBytes).arrayBuffer();
+      from = start;
+    }
+    return span.slice(start - from, last - from);
+  };
+  return { name: file.name, size: file.size, slice: (start, end) => ({ arrayBuffer: () => readRange(start, end) }) };
+}
+
 const read = async (file, start, end) => new DataView(await file.slice(start, end).arrayBuffer());
 
 function decodeName(bytes, isUtf8) {

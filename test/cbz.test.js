@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DOMParser } from 'linkedom';
 import { zipSync, strToU8 } from '../public/vendor/fflate.js';
-import { readZipEntry, readZipIndex } from '../public/lib/zip.js';
+import { bufferedFile, readZipEntry, readZipIndex } from '../public/lib/zip.js';
 import { comicChapters, comparePaths, isEpubIndex, parseComicInfo, readComic } from '../public/lib/cbz.js';
 import { imageInfo } from '../public/lib/image-info.js';
 import { importBook, sniffFormat } from '../public/lib/books.js';
@@ -102,4 +102,19 @@ test('kayıtlar kitaplarla aynı biçimde, ayrı adresle tutulur', () => {
   ]);
   assert.deepEqual(info.groups[0].chapters.map((c) => c.pages), [1, 2]);
   assert.equal(isComicUrl(chapters[0].url) && !isBookUrl(chapters[0].url) && normalizeChapterUrl(chapters[0].url) === chapters[0].url, true);
+});
+
+test('dosya büyük parçalarla okunur: arka arkaya istekler yeni okuma yapmaz, içerik aynı kalır', async () => {
+  const bytes = Uint8Array.from({ length: 1000 }, (_, i) => i % 251);
+  const blob = new Blob([bytes]);
+  let reads = 0;
+  const file = bufferedFile({ name: 'a.cbz', size: blob.size, slice: (a, b) => { reads += 1; return blob.slice(a, b); } }, 100);
+  const get = async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer());
+  for (const [a, b] of [[0, 30], [30, 90], [95, 100]]) assert.deepEqual(await get(a, b), bytes.slice(a, b));
+  assert.equal(reads, 1);
+  assert.deepEqual(await get(98, 130), bytes.slice(98, 130)); // parçanın sınırını aşan istek
+  assert.deepEqual(await get(10, 20), bytes.slice(10, 20)); // geriye dönüş
+  assert.deepEqual(await get(200, 700), bytes.slice(200, 700)); // parçadan büyük istek
+  assert.deepEqual(await get(980, 1100), bytes.slice(980)); // dosyanın sonu
+  assert.equal(reads, 5);
 });

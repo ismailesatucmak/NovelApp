@@ -176,7 +176,7 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 ### Aşama 4 — Çizgi roman, manga ve PDF
 
 - [x] CBZ (v1.9): sayfa sayfa ve şerit görünüm, sağdan sola okuma, yakınlaştırma, yer imi, ses tuşları, "Birlikte aç", CBZ olarak indirme.
-  - **Karar:** dosya bütün olarak belleğe alınmaz; ZIP'in dizini okunur, sayfalar tek tek IndexedDB'ye yazılır. 220 MB'lık dosya emülatörde yaklaşık bir dakikada eklendi, uygulama 154 MB bellek kullandı.
+  - **Karar:** dosya bütün olarak belleğe alınmaz; ZIP'in dizini okunur, sayfalar tek tek IndexedDB'ye yazılır. Android'in dosya seçicisinden gelen dosyada her okuma, boyundan bağımsız ~150 ms sürüyor; bu yüzden dosya 8 MB'lık parçalarla okunur (`bufferedFile`). Emülatörde 90 MB (59 sayfa) 12 saniyede eklendi; 220 MB'lık dosya da açıldı.
   - **Karar:** sayfalar telefona kopyalanır, asıl dosyaya bağlanılmaz: dosya taşınınca eser açılmaz olurdu.
   - Yazma sırasında uygulama öldürülürse WebView veritabanı zarar görebiliyor; bu yüzden 20 MB'tan büyük dosyadan önce yedek alınır. Üç kez öldürme denemesinde kitaplık sağlam kaldı, yarım kalan sayfalar sonraki açılışta silindi.
   - Kimlik ZIP dizininin özetinden üretilir. İndirilen CBZ'de `novel-ceviri.json` bulunur: yeniden eklenince kaldığın yer ve yer imleri geri gelir.
