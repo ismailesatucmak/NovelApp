@@ -7,7 +7,7 @@ const SLIDES = [
   {
     icon: svg('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
     title: 'Kitap ya da bölüm aç',
-    body: `Telefonundaki EPUB ve TXT kitaplarını Kitaplık'taki "Dosya seç" düğmesiyle ekle ya da dosyaya dokunup "Novel Çeviri" ile aç. Web novel için Re:Library'de bir bölümün bağlantısını kopyala. Kitaplık'taki kutuya yapıştır.`,
+    body: `Telefonundaki EPUB ve TXT kitaplarını Kitaplık'taki "Dosya seç" düğmesiyle ekle ya da dosyaya dokunup "Novel Çeviri" ile aç. Web novel için Re:Library'de bir bölümün bağlantısını kopyala, Kitaplık'taki Novel'lar bölümünde kutuya yapıştır.`,
   },
   {
     icon: svg('<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>'),

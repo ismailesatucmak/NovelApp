@@ -1,6 +1,7 @@
 // "Ücretsiz kitap bul": Vikikaynak ve Project Gutenberg'de arama. Arama da indirme de sadece düğmeye basınca yapılır.
 import { isNativeApp } from '../lib/http.js';
 import { importFromSource } from '../lib/books.js';
+import { createPreview } from './preview.js';
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -8,12 +9,12 @@ const el = (tag, props = {}) => Object.assign(document.createElement(tag), props
 const SOURCES = {
   vikikaynak: {
     label: 'Vikikaynak (Türkçe)',
-    note: 'Gönüllülerin hazırladığı Türkçe eserler; bazıları eksik olabilir. Sadece “İndir”e basınca iner.',
+    note: 'Gönüllülerin hazırladığı Türkçe eserler; bazıları eksik olabilir. Adına dokununca ilk bölümleri görürsün; kitap sadece “İndir”e basınca iner.',
     load: () => import('../lib/wikisource.js'),
   },
   gutenberg: {
     label: 'Project Gutenberg',
-    note: 'Çoğu İngilizce klasikler; Türkçe kitap yoktur, okurken çevrilir. Telif durumu ABD’ye göredir, Türkiye’de farklı olabilir. Sadece “İndir”e basınca iner.',
+    note: 'Çoğu İngilizce klasikler; Türkçe kitap yoktur, okurken çevrilir. Telif durumu ABD’ye göredir, Türkiye’de farklı olabilir. Adına dokununca ilk bölümleri görürsün; kitap sadece “İndir”e basınca iner.',
     load: () => import('../lib/gutenberg.js'),
   },
 };
@@ -38,6 +39,13 @@ export function createDiscover({ addBook }) {
   let current = 'vikikaynak';
   let searchToken = 0;
   let page = { query: '', next: null };
+
+  const loaderOf = (item) => SOURCES[item.key.split(':')[0]].load;
+  const download = (item) => addBook(
+    async (options) => importFromSource(item, (await loaderOf(item)()).download, options),
+    `“${item.title}” indiriliyor…`,
+  );
+  const preview = createPreview({ download });
 
   const setMessage = (text) => {
     $('#discoverStatus').textContent = text;
@@ -68,19 +76,18 @@ export function createDiscover({ addBook }) {
     $('#discoverNote').textContent = SOURCES[current].note;
   }
 
-  function row(item, source) {
+  function row(item) {
     const li = el('li', { className: 'discover-row' });
     li.dataset.key = item.key;
-    const text = el('div');
+    const text = el('button', { type: 'button', className: 'discover-open' });
     text.append(el('p', { className: 'discover-title', textContent: item.title }));
     const meta = [item.author, item.lang && languageLabel(item.lang), item.size && sizeLabel(item.size)].filter(Boolean).join(' · ');
     if (meta) text.append(el('p', { className: 'discover-meta', textContent: meta }));
+    text.append(el('p', { className: 'discover-peek', textContent: 'Ön gösterim ›' }));
+    text.addEventListener('click', () => preview.open(item, [item.lang && languageLabel(item.lang), item.size && sizeLabel(item.size)].filter(Boolean).join(' · '), loaderOf(item)));
     const button = el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'İndir' });
     button.setAttribute('aria-label', `${item.title}: indir`);
-    button.addEventListener('click', () => addBook(
-      async (options) => importFromSource(item, (await source.load()).download, options),
-      `“${item.title}” indiriliyor…`,
-    ));
+    button.addEventListener('click', () => download(item));
     li.append(text, button);
     return li;
   }
@@ -96,7 +103,7 @@ export function createDiscover({ addBook }) {
       page = { query, next: result.next };
       const shown = new Set(Array.from($('#discoverList').children, (li) => li.dataset.key));
       const fresh = result.items.filter((item) => !shown.has(item.key));
-      $('#discoverList').append(...fresh.map((item) => row(item, source)));
+      $('#discoverList').append(...fresh.map(row));
       $('#discoverMore').hidden = !result.next;
       setMessage($('#discoverList').children.length ? '' : 'Sonuç bulunamadı. Daha kısa yaz ya da yalnızca yazar adını dene.');
     } catch (err) {

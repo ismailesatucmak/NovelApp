@@ -1,8 +1,13 @@
 // Project Gutenberg kataloğu (OPDS 2, JSON). Her arama tek sayfa ister; sonraki sayfa sadece kullanıcı isteyince alınır.
-// Kapak resimleri istenmez: kullanıcı dokunmadan bir şey inmesin.
+// Kapak ve ilk bölümler sadece kullanıcı kitabın ön gösterimini açınca istenir.
 import { fetchBytes, fetchJson } from './http.js';
+import { pickPreview } from './preview.js';
+import { decodeText, parseTxt } from './txt.js';
 
 const SEARCH_URL = 'https://www.gutenberg.org/opds/search';
+const PREVIEW_BYTES = 150000; // kitabın boyu ne olursa olsun düz metnin sadece başı alınır
+const BOOK_START = /^\*\*\* ?START OF TH(?:E|IS) PROJECT GUTENBERG EBOOK.*$/im;
+const BOOK_END = /^\*\*\* ?END OF TH(?:E|IS) PROJECT GUTENBERG EBOOK/im;
 const MAX_BOOK_BYTES = 80 * 1024 * 1024;
 const userError = (message) => Object.assign(new Error(message), { isUserError: true });
 const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
@@ -23,7 +28,12 @@ const personName = (a) => {
   return first && !rest.length ? `${first} ${last}` : [last, first, ...rest].filter(Boolean).join(', ');
 };
 
-function readBook({ metadata = {}, links }) {
+function coverOf(images) {
+  const covers = list(images).filter((i) => /^image\//.test(i.type || '') && ownUrl(i.href)).sort((a, b) => (b.width || 0) - (a.width || 0));
+  return covers.length ? ownUrl(covers[0].href) : null;
+}
+
+function readBook({ metadata = {}, links, images }) {
   const id = /\/ebooks\/(\d+)$/.exec(metadata.identifier || '')?.[1];
   const file = list(links).find((l) => l.type === 'application/epub+zip' && ownUrl(l.href));
   if (!id || !file || typeof metadata.title !== 'string') return null;
@@ -34,6 +44,7 @@ function readBook({ metadata = {}, links }) {
     lang: list(metadata.language)[0] || null,
     size: Number(file.length) || null,
     href: ownUrl(file.href),
+    cover: coverOf(images),
   };
 }
 
@@ -53,3 +64,21 @@ export async function download(item) {
   if (item.size > MAX_BOOK_BYTES) throw userError('Bu kitabın dosyası uygulamadan indirmek için çok büyük. Tarayıcıdan indirip dosya olarak ekleyebilirsin.');
   return { file: new Blob([await fetchBytes(item.href)]) };
 }
+
+// Düz metnin başı → ilk bölümler. Bayt sınırı bir harfin ortasına düşebilir: son satır başına kadar okunur
+export function readPreview(bytes, title, { limit = PREVIEW_BYTES } = {}) {
+  const isPartial = bytes.length >= limit;
+  const part = isPartial ? bytes.subarray(0, bytes.lastIndexOf(0x0a, limit - 1) + 1) : bytes;
+  const text = decodeText(part);
+  const start = BOOK_START.exec(text);
+  const body = (start ? text.slice(start.index + start[0].length) : text).split(BOOK_END)[0];
+  const book = parseTxt(new TextEncoder().encode(body), { fileName: title });
+  return { chapters: pickPreview(book.chapters, { isPartial }) };
+}
+
+export async function preview(item) {
+  const id = item.key.split(':')[1];
+  return readPreview(await fetchBytes(`https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt`, { limit: PREVIEW_BYTES }), item.title);
+}
+
+export const loadCover = async (item) => (item.cover ? new Blob([await fetchBytes(item.cover)]) : null);

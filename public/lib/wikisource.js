@@ -3,11 +3,13 @@
 // bir istekte topluca alınır; istekler art arda gönderilir.
 import { fetchJson } from './http.js';
 import { buildChapters, pageToBlocks } from './epub.js';
+import { PREVIEW_CHAPTERS, pickPreview } from './preview.js';
 
 const SITE = 'https://tr.wikisource.org';
 const LANG = 'tr';
 const SEARCH_LIMIT = 100; // çoğu alt sayfadır; esere toplanınca liste kısalır
 const MAX_PAGES = 2000;
+const PREVIEW_PAGES = 6; // ön gösterim için en çok bu kadar alt sayfa istenir
 const BATCH_PAGES = 20;
 const BATCH_SOURCE_BYTES = 250000;
 const BATCH_URL_CHARS = 5000;
@@ -102,6 +104,13 @@ async function fetchPages(request, parse, root, titles) {
 
 const linkedTitle = (a) => a.getAttribute('title') || '';
 
+// Bir sayfanın alt sayfaları: önce kendi listesindeki sırayla, listede olmayanlar ada göre sona
+function childrenOf(title, body, all) {
+  const under = `${title}/`;
+  const linked = Array.from(body.querySelectorAll('a'), linkedTitle).filter((t) => t.startsWith(under));
+  return [...linked, ...all.filter((t) => t.startsWith(under)).sort(naturally)];
+}
+
 // Sıra: her sayfanın kendi içindekiler listesindeki sıra; listede olmayanlar ada göre sona
 export function orderPages(root, bodies) {
   const all = [...bodies.keys()];
@@ -109,10 +118,7 @@ export function orderPages(root, bodies) {
   const visit = (title) => {
     if (placed.has(title) || !bodies.has(title)) return;
     placed.add(title);
-    const under = `${title}/`;
-    const linked = Array.from(bodies.get(title).querySelectorAll('a'), linkedTitle).filter((t) => t.startsWith(under));
-    const rest = all.filter((t) => t.startsWith(under)).sort(naturally);
-    [...linked, ...rest].forEach(visit);
+    childrenOf(title, bodies.get(title), all).forEach(visit);
   };
   visit(root);
   return [...placed];
@@ -133,6 +139,34 @@ function authorOf(body) {
   return el?.textContent.replace(/\s+/g, ' ').trim() || null;
 }
 
+const parentsOf = (subpages) => new Set(subpages.map((p) => p.title.slice(0, p.title.lastIndexOf('/'))));
+
+// Eserin ilk bölümleri: bütün eser alınmaz, sırayla yeterince metin bulunana kadar sayfa istenir
+export async function preview(item, { request = fetchJson, parse = defaultParse, isCancelled = () => false } = {}) {
+  const first = await fetchPage(request, parse, item.title);
+  const author = authorOf(first.body);
+  const subpages = await listSubpages(request, first.title);
+  const titles = subpages.map((p) => p.title);
+  const parents = parentsOf(subpages);
+  const seen = new Set();
+  const chapters = [];
+  let asked = 0;
+  const visit = async (title, loaded) => {
+    if (seen.has(title) || chapters.length >= PREVIEW_CHAPTERS || asked >= PREVIEW_PAGES || isCancelled()) return;
+    seen.add(title);
+    if (!loaded) asked += 1;
+    const body = loaded || (await fetchPage(request, parse, title)).body;
+    const children = childrenOf(title, body, titles).filter((t) => titles.includes(t));
+    const blocks = pageBlocks(title, body, parents.has(title));
+    if (blocks.some((b) => b.type === 'p')) chapters.push({ title: withoutSoftHyphens(lastPart(title)), blocks });
+    for (const child of children) await visit(child);
+  };
+  await visit(first.title, first.body);
+  if (isCancelled()) return null;
+  if (!chapters.length) throw userError('Bu eserin başında gösterilecek metin bulunamadı.');
+  return { author, chapters: pickPreview(chapters) };
+}
+
 // item → parseEpub ile aynı biçimde kitap. onProgress(yüzde 0–1), isCancelled(): kullanıcı ekrandan çıktıysa durur
 export async function download(item, { request = fetchJson, parse = defaultParse, onProgress = () => {}, isCancelled = () => false } = {}) {
   const first = await fetchPage(request, parse, item.title);
@@ -141,7 +175,7 @@ export async function download(item, { request = fetchJson, parse = defaultParse
   const subpages = await listSubpages(request, root);
   const bodies = new Map([[root, first.body]]);
   // İçindekiler sayfalarındaki göreli bağlantılar toplu istekte yanlış yere bağlanır; onlar tek tek alınır
-  const parents = new Set(subpages.map((p) => p.title.slice(0, p.title.lastIndexOf('/'))));
+  const parents = parentsOf(subpages);
   const isIndex = (p) => parents.has(p.title);
   const groups = [...subpages.filter(isIndex).map((p) => [p.title]), ...batches(subpages.filter((p) => !isIndex(p)))];
   for (const [n, titles] of groups.entries()) {

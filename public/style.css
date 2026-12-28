@@ -206,16 +206,47 @@ main { padding: 0 var(--side) 120px; }
   color: var(--ink-soft); font-size: 14px; line-height: 1.55; text-align: center;
 }
 
+/* Kitaplar | Novel'lar */
+.library-kinds { margin: -8px 0 20px; padding: 4px; gap: 4px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.library-kinds button { display: flex; justify-content: center; align-items: center; min-height: 44px; border-color: transparent; background: transparent; color: var(--ink-soft); font: 700 15px/1.2 var(--font-ui); }
+.library-kinds button[aria-checked='true'] { background: var(--paper-raised); color: var(--ink); border-color: var(--rule); box-shadow: 0 2px 8px -4px rgb(0 0 0 / 0.35); }
+.library-kinds .count { font: 600 12px var(--font-ui); color: var(--ink-faint); }
+
 /* Ücretsiz kitap bul */
 #discover .shelf-chips { margin-bottom: 12px; }
 .discover-status { margin: 16px 0 0; color: var(--ink-soft); font-size: 14px; }
 .discover-list { list-style: none; margin: 12px 0 0; padding: 0; }
 .discover-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
-.discover-row > div { flex: 1; min-width: 0; }
 .discover-title { margin: 0; font: 600 16px/1.35 var(--font-read); overflow-wrap: anywhere; }
 .discover-meta { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); }
 .discover-row .btn { flex: none; height: 44px; }
 #discoverMore { margin-top: 14px; width: 100%; }
+
+/* Kitabın ön gösterimi: üstte kapak, altında ilk bölümler */
+.discover-open { all: unset; flex: 1; min-width: 0; cursor: pointer; }
+.discover-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.discover-open:active .discover-title { color: var(--accent); }
+.discover-peek { margin: 4px 0 0; font: 600 13px var(--font-ui); color: var(--accent); }
+.preview-dialog { width: min(560px, calc(100% - 20px)); max-height: none; height: min(860px, calc(100dvh - 40px)); overflow: hidden; }
+.preview-dialog[open] { display: flex; flex-direction: column; }
+.preview-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 28px 20px 20px; outline: none; }
+.preview-cover {
+  position: relative; width: 168px; height: 252px; margin: 0 auto 20px; padding: 26px 16px 18px 24px; border-radius: 3px 9px 9px 3px;
+  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: #fff8f2; box-shadow: 0 18px 34px -16px rgb(0 0 0 / 0.6);
+}
+.preview-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.28), transparent 5%, rgb(255 255 255 / 0.16) 7%, transparent 12%); }
+.preview-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover-title { font: 600 20px/1.2 var(--font-read); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.cover-author { font: 600 12px/1.3 var(--font-ui); opacity: 0.85; }
+.preview-head { text-align: center; margin-bottom: 8px; }
+.preview-head h2 { margin: 0 0 4px; font: 600 22px/1.25 var(--font-read); overflow-wrap: anywhere; }
+.preview-head p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.preview-chapter { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.preview-chapter-title { margin: 0 0 18px; font: 600 22px/1.25 var(--font-body); }
+.preview-cut, .preview-end { margin: 20px 0 0; text-align: center; font-size: 14px; color: var(--ink-soft); }
+#previewText > .spinner { margin-top: 32px; }
+.preview-actions { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--rule); }
+.preview-actions .btn { flex: 1; }
 
 /* Okuyucu */
 .chapter-nav {

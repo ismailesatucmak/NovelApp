@@ -394,6 +394,7 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
     // Başka bölüme geçince açılmış paragraf asılları sıfırlanır
     if (state.chapter?.url !== chapter.url || refresh) state.openOriginals = new Set();
     state.chapter = chapter;
+    library.showKindOf(chapter.url);
     savePrefs({ lastUrl: chapter.url });
     const target = `${location.pathname}?u=${encodeURIComponent(chapter.url)}`;
     if (push) history.pushState({ inApp: true }, '', target);
@@ -458,6 +459,7 @@ function openLink(raw) {
 
 // ---------- Modüller ----------
 const toc = createToc({
+  onOpen: (url) => library.showKindOf(url),
   show,
   setStatus,
   toast,

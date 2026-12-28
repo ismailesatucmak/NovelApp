@@ -40,13 +40,13 @@ export async function fetchPage(url) {
 const userError = (message) => Object.assign(new Error(message), { isUserError: true });
 
 // Açık kitaplıklara (Gutenberg, Vikikaynak) istek; sadece kullanıcı arama ya da indirme düğmesine basınca çağrılır
-async function libraryRequest(url, responseType, agent = LIBRARY_AGENT) {
+async function libraryRequest(url, responseType, agent = LIBRARY_AGENT, headers = {}) {
   const http = nativeHttp();
   if (!http) throw userError('Bu özellik sadece telefon uygulamasında çalışır.');
   let res;
   try {
     res = await http.request({
-      url, method: 'GET', headers: { 'User-Agent': agent }, responseType, connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS * 3,
+      url, method: 'GET', headers: { ...headers, 'User-Agent': agent }, responseType, connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS * 3,
     });
   } catch (err) {
     console.warn(`[kitaplık] ${url}: ${err.message}`);
@@ -71,9 +71,10 @@ export const fetchJson = (url) => requestJson(url, LIBRARY_AGENT);
 // Sözlük: iletişim adresi gönderilmez (adres sadece kitap kaynakları için onaylandı)
 export const fetchDictionaryJson = (url) => requestJson(url, USER_AGENT);
 
-// Dosya köprüden base64 olarak gelir
-export async function fetchBytes(url) {
-  const binary = atob(String(await libraryRequest(url, 'arraybuffer')).replace(/\s+/g, ''));
+// Dosya köprüden base64 olarak gelir. limit: dosyanın sadece ilk bu kadar baytı istenir
+export async function fetchBytes(url, { limit = 0 } = {}) {
+  const headers = limit ? { Range: `bytes=0-${limit - 1}` } : {};
+  const binary = atob(String(await libraryRequest(url, 'arraybuffer', LIBRARY_AGENT, headers)).replace(/\s+/g, ''));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;

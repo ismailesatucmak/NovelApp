@@ -1,4 +1,4 @@
-// Kitaplık sekmesi: novel kartları, raflar (Okuyorum / Okuyacağım / Beklemede / Bitti) ve yeni bölüm kontrolü.
+// Kitaplık sekmesi: Kitaplar ve Novel'lar bölümleri, eser kartları, raflar (Okuyorum / Okuyacağım / Beklemede / Bitti) ve yeni bölüm kontrolü.
 import * as backend from '../lib/backend.js';
 import * as novels from '../lib/novels.js';
 import { getTargetLang } from '../lib/i18n.js';
@@ -11,6 +11,14 @@ const el = (tag, props = {}) => Object.assign(document.createElement(tag), props
 export const SHELF_LABELS = { reading: 'Okuyorum', plan: 'Okuyacağım', paused: 'Beklemede', finished: 'Bitti' };
 const FILTERS = ['all', ...backend.SHELVES];
 const FILTER_KEY = 'novel-ceviri-shelf';
+const KIND_KEY = 'novel-ceviri-kitaplik-bolumu';
+
+// Kitaplar (dosyadan ya da açık kitaplıktan) ve web novel'lar ayrı listelenir
+const KINDS = {
+  book: { label: 'Kitaplar', count: 'kitap', empty: 'Henüz kitap yok. Aşağıdan telefonundaki bir dosyayı seç ya da ücretsiz kitap ara.' },
+  novel: { label: "Novel'lar", count: 'novel', empty: 'Henüz novel yok. Aşağıya bir novel ya da bölüm bağlantısı yapıştır.' },
+};
+export const kindOf = (url) => (isBookUrl(url) ? 'book' : 'novel');
 
 // Novel adından sabit bir kapak rengi üretir
 export function spineColor(title) {
@@ -51,6 +59,15 @@ const readFilter = () => {
   }
 };
 
+const readKind = () => {
+  try {
+    const v = localStorage.getItem(KIND_KEY);
+    return v in KINDS ? v : null;
+  } catch {
+    return null;
+  }
+};
+
 // İlk dokunuşta "Emin misin?" diye sorar, ikincisinde işi yapar
 export function confirmButton(label, onConfirm, className = 'novel-remove') {
   const btn = el('button', { type: 'button', className, textContent: label });
@@ -72,7 +89,9 @@ export function confirmButton(label, onConfirm, className = 'novel-remove') {
 // deps: { openChapter, openToc, toast, glossed, canAutoDownload() }
 export function createLibrary(deps) {
   let filter = readFilter();
-  let list = [];
+  let kind = readKind(); // null: henüz seçilmedi, son okunan eserin bölümü açılır
+  let all = [];
+  let list = []; // açık bölümdeki eserler
   let updateCheckRunning = false;
 
   function card(novel) {
@@ -147,6 +166,30 @@ export function createLibrary(deps) {
     return li;
   }
 
+  function setKind(next) {
+    if (next === kind) return;
+    if (kind) filter = 'all'; // öbür bölümün raf seçimi burada boş liste gösterebilir
+    kind = next;
+    try {
+      localStorage.setItem(KIND_KEY, kind);
+    } catch { /* yoksay */ }
+  }
+
+  function renderKinds() {
+    $('#libraryKinds').replaceChildren(...Object.entries(KINDS).map(([id, { label }]) => {
+      const btn = el('button', { type: 'button', textContent: label });
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(id === kind));
+      btn.append(el('span', { className: 'count', textContent: String(all.filter((n) => kindOf(n.url) === id).length) }));
+      btn.addEventListener('click', () => {
+        setKind(id);
+        renderList();
+      });
+      return btn;
+    }));
+    for (const part of document.querySelectorAll('#tab-library [data-kind]')) part.hidden = part.dataset.kind !== kind;
+  }
+
   function renderChips() {
     const counts = Object.fromEntries(backend.SHELVES.map((s) => [s, list.filter((n) => (n.shelf || 'reading') === s).length]));
     const chips = FILTERS.map((id) => {
@@ -168,17 +211,21 @@ export function createLibrary(deps) {
   }
 
   function renderList() {
+    kind ||= all.length ? kindOf(all[0].url) : 'book';
+    list = all.filter((n) => kindOf(n.url) === kind);
+    renderKinds();
     renderChips();
     const shown = filter === 'all' ? list : list.filter((n) => (n.shelf || 'reading') === filter);
     $('#libraryList').replaceChildren(...shown.map(card));
     $('#shelfEmpty').hidden = shown.length > 0 || list.length === 0;
     $('#shelfEmpty').textContent = `“${SHELF_LABELS[filter] || ''}” rafında bir şey yok. Bir kartın raf menüsünden taşıyabilirsin.`;
     $('#librarySub').textContent = list.length
-      ? `${list.length} eser · birine dokunarak kaldığın bölümden devam et.`
-      : 'Henüz kitaplığın boş. Aşağıdan bir kitap dosyası seç ya da bir novel bağlantısı yapıştır.';
+      ? `${list.length} ${KINDS[kind].count} · birine dokunarak kaldığın bölümden devam et.`
+      : KINDS[kind].empty;
   }
 
   function updateCardBadge(url, info) {
+    all = all.map((n) => (n.url === url && info ? { ...n, cover: info.cover || n.cover, newCount: info.newUrls?.length || 0 } : n));
     const cardEl = Array.from(document.querySelectorAll('.novel-card')).find((c) => c.dataset.url === url);
     if (!cardEl || !info) return;
     const badge = cardEl.querySelector('.novel-new');
@@ -190,10 +237,10 @@ export function createLibrary(deps) {
 
   // Ayar açıksa yeni bölümleri arka planda kontrol et (her novel en fazla 6 saatte bir)
   async function checkUpdates() {
-    if (!deps.canAutoDownload() || updateCheckRunning || list.length === 0) return;
+    if (!deps.canAutoDownload() || updateCheckRunning || all.length === 0) return;
     updateCheckRunning = true;
     try {
-      await novels.checkForUpdates(list.map((n) => n.url), {
+      await novels.checkForUpdates(all.map((n) => n.url), {
         onUpdate: (url, info, err) => {
           if (err) console.warn('[güncelleme]', url, err.message);
           else updateCardBadge(url, info);
@@ -208,7 +255,7 @@ export function createLibrary(deps) {
     try {
       const raw = await backend.getLibrary();
       const infos = await Promise.all(raw.map((n) => novels.getNovelInfo(n.url).catch(() => null)));
-      list = raw.map((n, i) => ({ ...n, cover: infos[i]?.cover || null, newCount: infos[i]?.newUrls?.length || 0 }));
+      all = raw.map((n, i) => ({ ...n, cover: infos[i]?.cover || null, newCount: infos[i]?.newUrls?.length || 0 }));
       renderList();
       checkUpdates();
     } catch (err) {
@@ -216,5 +263,6 @@ export function createLibrary(deps) {
     }
   }
 
-  return { render, isEmpty: () => list.length === 0 };
+  // showKindOf: açılan eserin bölümü seçilir; kitaplığa dönünce eser orada görünür
+  return { render, showKindOf: (url) => setKind(kindOf(url)) };
 }

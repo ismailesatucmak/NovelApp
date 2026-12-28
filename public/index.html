@@ -45,9 +45,11 @@
           <h1 class="home-title">Kitaplık</h1>
           <p class="home-sub" id="librarySub"></p>
         </div>
+        <div class="segmented library-kinds" id="libraryKinds" role="radiogroup" aria-label="Kitaplar ya da novel'lar"></div>
         <div class="shelf-chips" id="shelfChips" role="radiogroup" aria-label="Raf"></div>
         <ul id="libraryList" class="library"></ul>
         <p class="library-empty" id="shelfEmpty" hidden></p>
+        <div data-kind="book">
         <h2 class="section-label">Telefondaki kitabı ekle</h2>
         <div class="book-import">
           <button type="button" class="btn btn-primary" id="bookImport">Dosya seç (EPUB ya da TXT)</button>
@@ -66,12 +68,15 @@
           <ul class="discover-list" id="discoverList"></ul>
           <button type="button" class="btn btn-ghost" id="discoverMore" hidden>Daha fazla göster</button>
         </section>
+        </div>
+        <div data-kind="novel" hidden>
         <h2 class="section-label">Yeni novel ya da bölüm aç</h2>
         <form id="urlForm" class="url-form">
           <input id="urlInput" type="url" inputmode="url" required placeholder="https://re-library.com/translations/…" autocomplete="off" aria-label="Novel ya da bölüm bağlantısı" />
           <button type="submit" class="btn btn-primary">Aç</button>
         </form>
         <p class="form-note">Bir bölümün bağlantısını yapıştırırsan çevrilip açılır. Novel'ın ana sayfasının bağlantısını yapıştırırsan bölüm listesi açılır.</p>
+        </div>
       </div>
 
       <div class="tab-panel" id="tab-notebook" role="tabpanel" hidden></div>
@@ -168,6 +173,22 @@
         <span class="spacer"></span>
         <button type="button" class="btn btn-ghost" id="langClose" autofocus>Kapat</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="previewDialog" class="dialog preview-dialog" aria-labelledby="previewTitle">
+    <div class="preview-scroll" id="previewScroll" tabindex="-1" autofocus>
+      <div class="preview-cover" id="previewCover" aria-hidden="true"></div>
+      <div class="preview-head">
+        <h2 id="previewTitle"></h2>
+        <p id="previewAuthor"></p>
+        <p id="previewMeta"></p>
+      </div>
+      <div id="previewText" aria-live="polite"></div>
+    </div>
+    <div class="preview-actions">
+      <button type="button" class="btn btn-ghost" id="previewClose">Kapat</button>
+      <button type="button" class="btn btn-primary" id="previewDownload">İndir</button>
     </div>
   </dialog>
 

@@ -14,13 +14,17 @@ test('Gutenberg kataloğu okunur; EPUB dosyası olmayan ya da başka siteyi gös
   const { items, next } = readCatalog({
     links: [{ rel: 'next', href: '/opds/search?query=a&page=2' }],
     publications: [
-      publication(11),
+      { ...publication(11), images: [
+        { type: 'image/jpeg', href: 'https://www.gutenberg.org/k.jpg', width: 66 },
+        { type: 'image/jpeg', href: 'https://www.gutenberg.org/b.jpg', width: 200 },
+        { type: 'image/jpeg', href: 'https://kotu.site/x.jpg', width: 900 },
+      ] },
       publication(12, { author: [{ name: 'Homer' }, { name: 'Pope, Alexander' }], language: ['en', 'el'] }),
       publication(13, {}, [{ type: 'text/html', href: 'https://www.gutenberg.org/x' }]),
       publication(14, {}, [{ type: 'application/epub+zip', href: 'https://gutenberg.org.kotu.site/x.epub' }]),
     ],
   });
-  assert.deepEqual(items[0], { key: 'gutenberg:11', title: 'Alice · Resimli', author: 'Lewis Carroll', lang: 'en', size: 189249, href: epubLink(11).href });
+  assert.deepEqual(items[0], { key: 'gutenberg:11', title: 'Alice · Resimli', author: 'Lewis Carroll', lang: 'en', size: 189249, href: epubLink(11).href, cover: 'https://www.gutenberg.org/b.jpg' });
   assert.deepEqual(items.map((i) => i.author), ['Lewis Carroll', 'Homer, Alexander Pope']);
   assert.equal(next, 'https://www.gutenberg.org/opds/search?query=a&page=2');
   assert.deepEqual(readCatalog({ metadata: {}, publications: [] }), { items: [], next: null });

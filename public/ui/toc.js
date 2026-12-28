@@ -200,6 +200,7 @@ export function createToc(deps) {
     async open(url, { push = true } = {}) {
       const token = ++loadToken;
       novelUrl = url;
+      deps.onOpen(url);
       const target = `${location.pathname}?toc=${encodeURIComponent(url)}`;
       if (push) history.pushState({ inApp: true }, '', target);
       else history.replaceState(history.state, '', target);
