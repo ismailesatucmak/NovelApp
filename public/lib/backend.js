@@ -251,7 +251,7 @@ export async function isChapterReady(url, lang = getTargetLang()) {
 
 // Telefondaki bölümün ekranda görünecek hali (arama): çevirisi varsa çevirisi, yoksa aslı. Çeviri başlatmaz.
 export async function getSavedView(url, lang = getTargetLang()) {
-  const record = await readRecord(url);
+  const record = await readRecord(normalizeChapterUrl(url));
   if (!record) return null;
   return (!sameLanguage(record.sourceLang, lang) && viewFor(record, lang)) || sourceView(record, lang);
 }

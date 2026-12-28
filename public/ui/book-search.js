@@ -11,9 +11,11 @@ const HIGHLIGHT = 'search-hit';
 
 export const clearHits = () => paintRanges(HIGHLIGHT, []);
 
-// Açılan bölümde aranan bütün yerleri işaretler; istenen eşleşmenin aralığını döndürür
+// Açılan bölümde aranan bütün yerleri işaretler; istenen eşleşmenin aralığını döndürür.
+// Bölüm açılırken çevrildiyse aranan söz ekranda olmayabilir: o zaman paragrafın tamamı işaretlenir.
 export function markHits(query, { bi, ratio }) {
   let target = null;
+  let nearest = Infinity;
   const ranges = [];
   for (const para of document.querySelectorAll('#reader .para[data-bi]')) {
     const text = para.textContent;
@@ -21,10 +23,15 @@ export function markHits(query, { bi, ratio }) {
       const range = textRange(para, start, end);
       if (!range) continue;
       ranges.push(range);
-      if (Number(para.dataset.bi) === bi && Math.abs(start / text.length - ratio) < 0.001) target = range;
+      const distance = Math.abs(start / text.length - ratio);
+      if (Number(para.dataset.bi) !== bi || distance >= nearest) continue;
+      nearest = distance;
+      target = range;
     }
   }
-  paintRanges(HIGHLIGHT, ranges);
+  const para = target ? null : document.querySelector(`#reader .para[data-bi="${bi}"]`);
+  const whole = para && textRange(para, 0, para.textContent.length);
+  paintRanges(HIGHLIGHT, whole ? [...ranges, whole] : ranges);
   return target;
 }
 

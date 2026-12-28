@@ -24,7 +24,7 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 - **EPUB ve TXT kitaplarını açar.** Uygulamadan seçebilir ya da dosya yöneticisinde kitaba dokunup "Novel Çeviri" ile açabilirsin. Kitap başka dildeyse açtığın bölümü çevirir, zaten senin dilindeyse olduğu gibi gösterir.
 - **Ücretsiz kitap bulur.** Kitaplık'tan Vikikaynak'ta (Türkçe) ve Project Gutenberg'de (çoğu İngilizce) arar. Kitabın adına dokununca kapağını ve ilk bölümlerini görürsün; **İndir**'e basınca kitaplığına eklenir.
 - **Kitapları ve novel'ları ayrı tutar.** Kitaplık'ta **Kitaplar** ve **Novel'lar** ayrı bölümlerdir.
-- **Kitabın içinde arar.** Bölüm listesindeki kutuya yaz; sonuca dokununca o satır işaretli açılır. İnternet gerekmez.
+- **Kitabın içinde arar.** Bölüm listesindeki kutuya yaz; sonuca dokununca bölüm orada açılır ve aranan yer işaretlenir. İnternet gerekmez.
 - **Çeviriyi sana göre düzeltir.** Beğenmediğin bir kelimeyi bir kez değiştirirsin; düzeltme sözlüğüne girer ve **bütün bölümlere** uygulanır.
 - **Aslını yanında tutar.** Bir paragrafa dokununca özgün metni altında açılır.
 - **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, yer imi, vurgu ve notlar, kelime defteri, istatistik, raflar.
@@ -137,7 +137,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
 - **İtalik, kalın ve şiir:** şiirler satır satır, kıtalar ayrı gösterilir. Çeviride hangi sözcüğün vurgulu olduğu bilinemediği için italik yalnızca emin olunan yerde görünür (tamamı italik paragraf ya da cümle, aynen kalan adlar); hepsi özgün metinde görünür. Daha önce eklenmiş kitapta görmek için kitabı kaldırıp yeniden ekle.
 - **Ücretsiz kitap bul:** Vikikaynak'ta uzun eserler alt sayfalardan toplanıp tek kitap yapılır (*Nutuk* yaklaşık bir dakika sürer); geri tuşu vazgeçer. Vikikaynak'taki resimler alınmaz ve bazı eserler sitede eksiktir. Gutenberg'in telif bilgisi ABD'ye göredir; Türkiye'de durum farklı olabilir.
 - **Ön gösterim:** Gutenberg'de kitabın sadece baş kısmı, Vikikaynak'ta ilk bölümler getirilir. Telefona kaydedilmez, çevrilmez; özgün dilinde gösterilir.
-- **Kitap içinde arama:** ekranda görünen metinde arar (çevrilmiş bölümde çeviride, çevrilmemişte aslında). Büyük/küçük harf ve şapka fark etmez. Novel'larda yalnızca telefondaki bölümler aranır; en fazla 200 sonuç gösterilir.
+- **Kitap içinde arama:** ekranda görünen metinde arar (çevrilmiş bölümde çeviride, çevrilmemişte aslında; öyle bir sonuca dokununca bölüm çevrilir ve paragraf işaretlenir). Büyük/küçük harf ve şapka fark etmez. Novel'larda yalnızca telefondaki bölümler aranır; en fazla 200 sonuç gösterilir.
 - **TXT kitaplar:** bölüm başlıkları ("Bölüm 3", "Chapter IV") kendiliğinden bulunur; başlık yoksa metin eşit parçalara ayrılır.
 - **Defter, Kelimeler, İstatistik** sekmeleri: vurgular, notlar ve yer imleri, tekrar kartlı kelime defteri, günlük okuma süresi ve seri.
 - **Raflar:** Okuyorum, Okuyacağım, Beklemede, Bitti.
