@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const REPO = 'ismailesatucmak/NovelApp';
 // Telefonlardaki kurulumların imzası. Başka anahtarla imzalanan sürüm güncelleme olarak kurulmaz.
@@ -46,7 +46,7 @@ check(!run('git', ['ls-remote', '--tags', 'origin', tag]).trim(), `${tag} zaten 
 console.log('Testler ve derleme…');
 run(process.execPath, ['--test'], { stdio: ['ignore', 'ignore', 'inherit'] });
 bat('npx.cmd', ['cap', 'sync', 'android'], { stdio: 'ignore' });
-bat('gradlew.bat', ['assembleRelease', '-q'], { cwd: 'android', stdio: ['ignore', 'ignore', 'inherit'] });
+bat(resolve('android/gradlew.bat'), ['assembleRelease', '-q'], { cwd: 'android', stdio: ['ignore', 'ignore', 'inherit'] });
 
 const tools = join(process.env.LOCALAPPDATA, 'Android/Sdk/build-tools');
 const buildTools = join(tools, readdirSync(tools).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1));
