@@ -2,7 +2,7 @@
   "name": "novel-ceviri",
   "version": "1.11.0",
   "description": "Web novel bölümlerini çekip Türkçeye çeviren, kişisel sözlüklü okuyucu",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "type": "module",
   "main": "src/server.js",
   "scripts": {

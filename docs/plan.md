@@ -186,7 +186,7 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
   - **Karar:** kurulum uygulamayı kapattığı ve yarım yazma veritabanını silebildiği için sadece uygulamadan çıkıldıktan 15 saniye sonra, süren iş yokken ve yedek alındıktan sonra yapılır. Dosya seçici ya da paylaşım ekranı açıkken yapılmaz.
   - **Karar:** sürümler bu bilgisayardaki `~/.android/debug.keystore` ile imzalanır, çünkü telefondaki kurulumlar da bununla imzalı. Bu dosya kaybolursa güncelleme yapılamaz; depoya konmaz. Yayımlanan APK hata ayıklamaya kapalıdır.
   - Play Protect tanımadığı APK'da sessiz kurulumda bile tarama penceresi açıyor (emülatörde görüldü); aynı APK bir kez taranınca sormadı. Bu yüzden sürüm yayımlanmadan önce emülatörde taratılır. Kullanıcı "yükleme" derse o sürüm kendiliğinden yeniden denenmez.
-- [x] MIT lisansı (kullanıcı, 2026-12-28).
+- [x] MIT lisansı kaldırıldı, tüm hakları saklı (kullanıcı, 2026-12-28).
 - [x] PDF (v1.11): metin olarak (sıradan kitap: çeviri, arama, sesli okuma) ya da sayfa olarak (sayfa okuyucu); ekleme sırasında sorulur.
   - **Karar:** tek yol seçilmedi. Metin çıkarma romanda iyi, tablolu ve formüllü dosyada kötü; sayfa görünümü telefonda küçük ama her dosyada doğru. Taranmış dosya soru sorulmadan sayfa olarak açılır.
   - **Karar:** sayfa olarak eklenen PDF'te sayfa resimleri değil dosyanın kendisi saklanır (4 MB'lık parçalar), sayfa açılınca çizilir. Adresi `sayfa:`; kitaplıkta "Kitaplar"dadır, çizgi romana karışmaz.

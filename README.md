@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.11](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.11-b5442a) [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-555)](LICENSE) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.11](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.11-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -210,7 +210,7 @@ DeepL sadece telefon uygulamasında vardır.
 
 ## Lisans
 
-[MIT](LICENSE). Yazı tipleri ve diğer açık kaynaklar kendi lisanslarıyla dağıtılır:
+© 2026 İsmail Esat Uçmak. Tüm hakları saklıdır. Kod yalnızca incelenmesi için paylaşılmıştır; yazılı izin olmadan kopyalanamaz, değiştirilemez, dağıtılamaz veya başka projelerde kullanılamaz. Yayımlanan APK kişisel kullanım için ücretsiz indirilebilir. Yazı tipleri ve diğer açık kaynaklar kendi lisanslarıyla dağıtılır:
 
 ## Kullanılan açık kaynaklar
 
