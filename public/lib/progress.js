@@ -240,6 +240,11 @@ export function createProgress({ getPrefs, update, savePosition, isAutoScrolling
       return restored;
     },
 
+    // Ekran kapalıyken kaydırma olayları gelmez: sesli okuma ilerlemeyi buradan bildirir
+    sync() {
+      if (active) render();
+    },
+
     // Verilen yer ({ bi, ratio }) şu an ekranda mı? (yer imi düğmesi)
     isOnScreen(pos) {
       const block = active?.blocks.find((b) => b.bi === pos.bi);

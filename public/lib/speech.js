@@ -62,7 +62,12 @@ const plugin = () => {
 
 export const isSpeechSupported = () => plugin() != null;
 export const speak = (options) => plugin().speak(options);
+// Bildirim ve kilit ekranı: { state: 'playing' | 'paused' | 'off', title, text }
+export const setSpeechSession = (session) => plugin()?.setSession(session);
 export const stopSpeech = () => plugin()?.stop();
 export const openVoiceSettings = () => plugin()?.openSettings();
-// { type: 'start' | 'range' | 'done' | 'error' | 'interrupted', session, index, offset }
+// { type: 'start' | 'range' | 'done' | 'error', session, index, offset } ya da
+// { type: 'interrupted' } durdu, { type: 'held' } kısa süre ara verildi, { type: 'regained' } ara bitti,
+// { type: 'command', command: 'play' | 'pause' | 'prev' | 'next' | 'stop' } bildirim ya da kulaklık düğmesi,
+// { type: 'background' | 'foreground' } uygulama ekrandan çıktı / döndü
 export const onSpeech = (listener) => plugin()?.addListener('speech', listener);

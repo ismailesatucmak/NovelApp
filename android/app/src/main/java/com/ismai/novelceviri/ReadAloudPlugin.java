@@ -9,9 +9,12 @@ import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
+import android.view.View;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -36,17 +39,26 @@ public class ReadAloudPlugin extends Plugin {
     private static final String EVENT = "speech";
     private static final String TTS_SETTINGS = "com.android.settings.TTS_SETTINGS";
 
+    private static final long HIDE_DELAY_MS = 1000; // Android sayfaya "gizlendin" bilgisini onStop'tan az sonra verir
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private static volatile ReadAloudPlugin active;
+
     private final List<PluginCall> waiting = new ArrayList<>(); // motor hazır olana kadar bekleyen istekler
     private TextToSpeech tts;
     private boolean ready;
+    private volatile boolean inBackground;
     private volatile String voiceLang; // sesi seçilmiş dil: ses listesini sormak yavaş, her cümle atlamada yinelenmesin
     private volatile boolean speaking;
+    private volatile boolean held; // başka bir ses araya girdi; bitince okuma kendiliğinden sürecek
     private volatile int session;
     private AudioFocusRequest focusRequest; // Android 8+
     private boolean noisyRegistered;
 
     private final AudioManager.OnAudioFocusChangeListener focusListener = (change) -> {
-        if (change < 0) interrupt(); // telefon geldi ya da başka bir uygulama ses çalmaya başladı
+        if (change == AudioManager.AUDIOFOCUS_GAIN) regain();
+        else if (change == AudioManager.AUDIOFOCUS_LOSS) interrupt(); // başka bir uygulama ses çalmaya başladı
+        else hold(); // telefon görüşmesi, bildirim sesi: kısa süreli
     };
 
     // Kulaklık çıkınca okuma hoparlörden sürmesin
@@ -57,7 +69,21 @@ public class ReadAloudPlugin extends Plugin {
         }
     };
 
+    @Override
+    public void load() {
+        active = this;
+    }
+
     // ---------- Uygulamadan çağrılanlar ----------
+
+    /** { state: 'playing' | 'paused' | 'off', title, text } — bildirim ve ekran kapalıyken sürme */
+    @PluginMethod
+    public void setSession(PluginCall call) {
+        String state = call.getString("state", "off");
+        if ("off".equals(state)) ReadAloudService.end(getContext());
+        else ReadAloudService.show(getContext(), "playing".equals(state), held, call.getString("title", ""), call.getString("text", ""));
+        call.resolve();
+    }
 
     /** { lang } → { available } */
     @PluginMethod
@@ -137,6 +163,7 @@ public class ReadAloudPlugin extends Plugin {
             call.reject("Ses şu an başka bir uygulamada", "BUSY");
             return;
         }
+        held = false;
         session = call.getInt("session", 0);
         int from = call.getInt("from", 0);
         JSArray items = call.getArray("items", new JSArray());
@@ -216,6 +243,7 @@ public class ReadAloudPlugin extends Plugin {
 
     private synchronized void stopSpeaking() {
         speaking = false;
+        held = false;
         // Motor açılırken vazgeçildiyse okuma sonradan başlamasın
         for (PluginCall call : new ArrayList<>(waiting)) {
             if (!"speak".equals(call.getMethodName())) continue;
@@ -237,14 +265,81 @@ public class ReadAloudPlugin extends Plugin {
         send("interrupted", -1, -1);
     }
 
+    // Kısa süreli ses: ses odağı bırakılmaz ki bitince haber gelsin
+    private void hold() {
+        synchronized (this) {
+            if (!speaking) return;
+            speaking = false;
+            held = true;
+            tts.stop();
+        }
+        send("held", -1, -1);
+    }
+
+    private void regain() {
+        if (!held) return;
+        held = false;
+        send("regained", -1, -1);
+    }
+
+    // ---------- Bildirim ----------
+
+    /** Bildirim, kilit ekranı ya da kulaklık düğmesi */
+    static void onCommand(String command) {
+        ReadAloudPlugin plugin = active;
+        if (plugin == null) return;
+        plugin.keepPageAwake();
+        plugin.notifyListeners(EVENT, new JSObject().put("type", "command").put("command", command));
+    }
+
+    /** Bildirim kapandı: okuma da durur */
+    static void onSessionExpired() {
+        ReadAloudPlugin plugin = active;
+        if (plugin == null) return;
+        plugin.interrupt();
+        plugin.stopSpeaking();
+    }
+
+    // ---------- Arka plan ----------
+
+    /**
+     * WebView görünmeyen sayfayı bir dakika sonra dondurur: sonraki bölüm açılmaz, düğmeler işlemez.
+     * Okuma sürerken sayfaya görünür olduğu söylenir; okuma bitince gerçek durum geri verilir.
+     */
+    void keepPageAwake() {
+        MAIN.post(() -> {
+            if (inBackground && ReadAloudService.isRunning()) setPageVisibility(View.VISIBLE);
+        });
+    }
+
+    static void onSessionEnded() {
+        ReadAloudPlugin plugin = active;
+        if (plugin != null && plugin.inBackground) plugin.setPageVisibility(View.GONE);
+    }
+
+    private void setPageVisibility(int visibility) {
+        if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().dispatchWindowVisibilityChanged(visibility);
+    }
+
+    @Override
+    protected void handleOnStart() {
+        inBackground = false;
+        send("foreground", -1, -1);
+    }
+
     @Override
     protected void handleOnStop() {
-        interrupt();
+        inBackground = true;
+        send("background", -1, -1);
+        if (!ReadAloudService.isRunning()) interrupt(); // arka plan hizmeti başlayamadıysa ekran kapanınca durur
+        else MAIN.postDelayed(this::keepPageAwake, HIDE_DELAY_MS);
         voiceLang = null; // telefon ayarlarında ses değişmiş olabilir
     }
 
     @Override
     protected void handleOnDestroy() {
+        if (active == this) active = null;
+        ReadAloudService.end(getContext());
         closeEngine();
     }
 
@@ -314,6 +409,8 @@ public class ReadAloudPlugin extends Plugin {
 
         @Override
         public void onStart(String id) {
+            ReadAloudService.stayAwake();
+            if (inBackground) keepPageAwake();
             forward("start", id, 0);
         }
 

@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.12](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.12-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.13](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.13-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -32,7 +32,7 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 - **Çeviriyi sana göre düzeltir.** Beğenmediğin bir kelimeyi bir kez değiştirirsin; düzeltme sözlüğüne girer ve **bütün bölümlere** uygulanır.
 - **Aslını yanında tutar.** Bir paragrafa dokununca özgün metni altında açılır.
 - **Okumayı kolaylaştırır.** Kaldığın yer, sayfa sayfa ya da kaydırarak okuma, temalar, yer imi, vurgu ve notlar, kelime defteri, istatistik, raflar.
-- **Sesli okur.** Telefonun kendi sesiyle, internetsiz okur; okunan cümleyi işaretler ve sayfayı kendisi çevirir. Ekran kapanınca durur.
+- **Sesli okur.** Telefonun kendi sesiyle, internetsiz okur; okunan cümleyi işaretler ve sayfayı kendisi çevirir. Ekran kapalıyken de sürer; bildirimden, kilit ekranından ve kulaklıktan yönetilir. Uyku zamanlayıcısı süre dolunca ya da bölüm bitince durdurur.
 - **Kelimenin anlamını gösterir.** Kelimeyi seçip **Anlamı**'na dokun: Türkçe kelimeler Vikisözlük'ten, yabancı kelimeler Google'dan gelir.
 - **Kendiliğinden indirmez.** Bölüm ve kitap dosyaları sadece sen isteyince iner (uygulamanın kendi güncellemesi hariç); sıradaki bölümü önceden hazırlamasını Ayarlar'dan açabilirsin.
 - **Kendini günceller.** Yeni sürüm GitHub'dan iner ve sen uygulamadan çıkınca kurulur. Ayarlar'dan kapatabilirsin.

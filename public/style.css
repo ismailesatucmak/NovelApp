@@ -773,6 +773,10 @@ body.paged .chapter-title { break-after: avoid; }
 .read-aloud .is-playing .ra-play, .read-aloud.is-open .as-btn:not(.is-playing) .ra-pause { display: none; }
 .read-aloud .as-step { font-size: 20px; }
 .read-aloud .ra-rate { width: auto; min-width: 52px; font-size: 13px; }
+body.reading-aloud #timeLeft { display: none; }
+.read-aloud .ra-sleep { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 36px; font-size: 13px; }
+.read-aloud .ra-sleep.is-set { color: var(--accent); }
+.choice small:empty { display: none; }
 .read-aloud #readAloudStop { font-size: 14px; }
 ::highlight(read-aloud) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 

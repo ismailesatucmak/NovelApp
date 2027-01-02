@@ -53,6 +53,7 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
 const SCREEN_SHARE = 0.85; // kaydırmalı okumada ses tuşu ekranın bu kadarını ilerletir
+const MAX_UNATTENDED = 10; // kendiliğinden indirme açıkken uyuyan birinin kotası bitmesin
 const LAYOUT_PREFS = ['fontSize', 'lineHeight', 'margin', 'font', 'justify'];
 const TABS = ['library', 'notebook', 'vocab', 'stats'];
 const ONBOARDED_KEY = 'novel-ceviri-onboarded';
@@ -192,7 +193,7 @@ function show(view) {
   }
   if (view !== 'reader') {
     autoScroll?.stop();
-    readAloud?.stop();
+    readAloud?.leave();
     progress.detach();
     pager.disable();
     progress.setPager(null);
@@ -500,22 +501,20 @@ async function openChapter(url, { refresh = false, push = true, at = null, keep 
   }
 }
 
-// Sesli okuma bölümü bitirince: hazır olan sonraki bölümü baştan açar ve adresini döndürür
-async function openNextToRead() {
+// Sesli okuma bölümü bitirince: hazır olan sonraki bölümü baştan açar → { url } ya da { reason: neden açılmadığı }
+// unattended: ekrana dokunulmadan art arda geçilen bölüm sayısı
+async function openNextToRead({ unattended }) {
   const next = state.chapter?.next;
   const token = loadToken;
-  if (!next) {
-    toast('Bu son bölüm; okunacak başka bölüm yok');
-    return null;
+  if (!next) return { reason: 'Bu son bölüm; okunacak başka bölüm yok' };
+  if (state.prefs.autoDownload && unattended >= MAX_UNATTENDED) {
+    return { reason: `Ekrana dokunulmadan ${MAX_UNATTENDED} bölüm okundu. Boşuna bölüm indirilmesin diye durdu.` };
   }
   const ready = await backend.isChapterReady(next);
-  if (token !== loadToken) return null; // bu arada kullanıcı başka yere geçti
-  if (!ready) {
-    toast('Bölüm bitti. Sonraki bölüm telefonda hazır değil; açmak için “Sonraki”ye dokun.');
-    return null;
-  }
+  if (token !== loadToken) return {}; // bu arada kullanıcı başka yere geçti
+  if (!ready) return { reason: 'Bölüm bitti. Sonraki bölüm telefonda hazır değil; açmak için “Sonraki”ye dokun.' };
   await openChapter(next, { push: false, keep: { bi: 0, ratio: 0 } });
-  return next;
+  return { url: next };
 }
 
 const openChapterAt = (url, bi, ratio = 0, hl = null) => openChapter(url, { at: { bi, ratio, hl } });
@@ -834,6 +833,7 @@ function bindEvents() {
     getChapter: () => state.chapter,
     languageName: (code) => languagePicker.name(code),
     openNext: openNextToRead,
+    syncProgress: () => progress.sync(),
     onStart: () => autoScroll.stop(),
     onModeChange: () => volumeKeys?.refresh(),
   });
@@ -1006,7 +1006,7 @@ const updater = createUpdater({
   fetchRelease,
   store: { get: getValue, set: setValue },
   isOn: isUpdateOn,
-  isBusy,
+  isBusy: () => isBusy() || Boolean(readAloud?.isRunning()), // kurulum uygulamayı kapatır, dinleyen kişi yarıda kalmasın
   isHidden: () => document.visibilityState === 'hidden',
   backup: () => autoBackup({ force: true }),
   onChange: (next) => updateUi?.render(next),

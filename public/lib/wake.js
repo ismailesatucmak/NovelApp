@@ -2,6 +2,7 @@
 // Telefon uygulamasında KeepAwake eklentisi, tarayıcıda Screen Wake Lock API kullanılır.
 
 const reasons = new Set(); // 'reading', 'download'
+let mayDarken = false; // uyku zamanlayıcısı kuruluyken ekran kararabilir
 let wanted = false;
 let browserLock = null;
 
@@ -34,7 +35,16 @@ document.addEventListener('visibilitychange', () => {
 export async function setKeepAwake(on, reason = 'reading') {
   if (on) reasons.add(reason);
   else reasons.delete(reason);
-  const next = reasons.size > 0;
+  await refresh();
+}
+
+export async function setMayDarken(on) {
+  mayDarken = on;
+  await refresh();
+}
+
+async function refresh() {
+  const next = reasons.size > 0 && !mayDarken;
   if (next === wanted) return;
   wanted = next;
   try {
