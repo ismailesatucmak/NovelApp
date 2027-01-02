@@ -75,6 +75,14 @@ test('yeni bölüm sadece sonradan eklenince "yeni" sayılır; kapak korunur', (
   assert.deepEqual(seriesRecord(SERIES, read(episodes), { ...second, newUrls: [] }, { forLang: 'tr' }).newUrls, []);
 });
 
+test('bölüm adları sayfası gelmezse bilinen ad ve tarih korunur; dil değiştiyse korunmaz', () => {
+  const read = (titles) => readSeries({ episodes, langs, titles }, 'tr');
+  const first = seriesRecord(SERIES, read(readTitles(html, parse)), null, { forLang: 'tr' });
+  const titleAfter = (forLang) => seriesRecord(SERIES, read(new Map()), first, { forLang }).groups[0].chapters[0];
+  assert.deepEqual([titleAfter('tr').title, titleAfter('tr').date], ['1. Bölüm: Uçuş İksiri', '2014-05-10']);
+  assert.deepEqual([titleAfter('en').title, titleAfter('en').date], ['1. Potion of Flight', null]);
+});
+
 // ---------- Geçici sayfalar ----------
 const GIF = Uint8Array.from([...Buffer.from('GIF89a'), 2, 0, 3, 0, ...new Array(30).fill(0)]);
 const page = (n) => `https://www.peppercarrot.com/0_sources/ep01_Potion-of-Flight/low-res/en_Pepper-and-Carrot_by-David-Revoy_E01P0${n}.jpg`;

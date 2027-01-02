@@ -50,7 +50,13 @@ export async function describeSeries(url, lang) {
 // ---------- Bölüm listesi ----------
 // Siteden gelen eser → saklanan kayıt. İlk çekişte bütün bölümler bilinir; "yeni" yalnızca sonradan eklenenlerdir
 export function seriesRecord(url, series, previous, { forLang, cover = null, now = new Date().toISOString() }) {
-  const chapters = series.chapters.map(({ id, ...c }) => ({ ...c, url: `${url}${id}/` }));
+  // Ad sayfası o an gelmediyse (tarih yok) aynı dildeki bilinen ad ve tarih korunur
+  const known = new Map(previous?.forLang === forLang ? previous.groups.flatMap((g) => g.chapters).map((c) => [c.url, c]) : []);
+  const chapters = series.chapters.map(({ id, ...c }) => {
+    const chapter = { ...c, url: `${url}${id}/` };
+    const old = known.get(chapter.url);
+    return !c.date && old?.date ? { ...chapter, title: old.title, date: old.date } : chapter;
+  });
   const urls = chapters.map((c) => c.url);
   const knownUrls = previous?.knownUrls || urls;
   const added = urls.filter((u) => !knownUrls.includes(u));
