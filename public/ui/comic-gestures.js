@@ -80,6 +80,11 @@ export function createGestures({ stage, isActive, getPage, onDrag, onSwipe, onEd
 
   stage.addEventListener('touchstart', (e) => {
     if (!isActive()) return;
+    // Sayfadaki düğme ("Yeniden dene") kendi dokunuşunu alır
+    if (e.target.closest?.('button')) {
+      gesture = null;
+      return;
+    }
     if (gesture?.kind === 'drag' && e.touches.length > 1) onDrag(0);
     gesture = begin(e.touches);
   }, { passive: true });

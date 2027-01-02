@@ -19,8 +19,8 @@ export function startPage(saved, total, target = null) {
 }
 
 // deps: { loadImage(src, { isWanted }) → Blob | null | undefined (artık istenmiyor), savePosition(url, pos), saveView(eser adresi, görünüm), onRead(url, pos, info),
-//         onLeave(), onChapter(yön): başka bölüm yoksa false, onChange(): sayfa ya da pencere değişti, toast }
-export function createComic({ loadImage, savePosition, saveView, onRead, onLeave, onChapter, onChange, toast }) {
+//         canRetry(src): sayfa internetten mi geliyor, onLeave(), onChapter(yön): başka bölüm yoksa false, onChange(): sayfa ya da pencere değişti, toast }
+export function createComic({ loadImage, canRetry = () => false, savePosition, saveView, onRead, onLeave, onChapter, onChange, toast }) {
   const view = $('#comicView');
   const stage = $('#comicStage');
   const track = $('#comicTrack');
@@ -66,7 +66,19 @@ export function createComic({ loadImage, savePosition, saveView, onRead, onLeave
 
   function showMissing(slot) {
     unload(slot);
+    if (canRetry(slot.src)) return showRetry(slot);
     slot.el.replaceChildren(el('p', { className: 'comic-missing', textContent: 'Bu sayfa açılamadı. Kitaplıktan dosyayı kaldırıp yeniden ekle; kaldığın yer korunur.' }));
+  }
+
+  function showRetry(slot) {
+    const box = el('div', { className: 'comic-missing' });
+    const button = el('button', { type: 'button', className: 'btn btn-primary', textContent: 'Yeniden dene' });
+    button.addEventListener('click', () => {
+      slot.el.replaceChildren();
+      load(slot);
+    });
+    box.append(el('p', { textContent: 'Sayfa siteden alınamadı. İnternet bağlantını kontrol et.' }), button);
+    slot.el.replaceChildren(box);
   }
 
   function unload(slot) {

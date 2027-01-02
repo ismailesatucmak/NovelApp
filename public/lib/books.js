@@ -3,7 +3,7 @@
 // Adres dosyanın içeriğinden üretilir: aynı kitap yeniden eklenince kaldığın yer ve notlar yerinde durur.
 import * as db from './db.js';
 import { addToLibrary } from './backend.js';
-import { bookUrl, isLocalUrl } from './parser.js';
+import { bookUrl, isLocalUrl, isSourceUrl } from './parser.js';
 import { saveUserFile } from './save-file.js';
 
 const MAX_FILE_BYTES = 300 * 1024 * 1024;
@@ -164,6 +164,7 @@ export async function downloadBook(url) {
 
 // Kitabın bölüm ve resimlerini siler (kaldığın yer, notlar ve vurgular kalır)
 export async function deleteBookData(url) {
+  if (isSourceUrl(url)) await db.deleteByPrefix(`novel:${url}`); // siteden okunan eserin sadece bölüm listesi kayıtlıdır
   if (!isLocalUrl(url)) return;
   await db.deleteChaptersByNovel(url);
   for (const prefix of [IMAGE_PREFIX, 'novel:', 'tl:']) await db.deleteByPrefix(prefix + url);

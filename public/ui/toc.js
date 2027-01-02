@@ -2,7 +2,8 @@
 import * as novels from '../lib/novels.js';
 import { addToLibrary, getNovelEngine, setNovelEngine, deepl, averageChapterChars } from '../lib/backend.js';
 import { quotaText } from './deepl-settings.js';
-import { isComicUrl, isLocalUrl, isPagedUrl, isPdfUrl } from '../lib/parser.js';
+import { isComicUrl, isLocalUrl, isPagedUrl, isPdfUrl, isSourceUrl } from '../lib/parser.js';
+import { dateLabel, languageLabel } from './comic-search.js';
 import { downloadBook } from '../lib/books.js';
 import { downloadComic } from '../lib/comics.js';
 import { downloadPdf } from '../lib/pdf-import.js';
@@ -80,6 +81,7 @@ export function createToc(deps) {
     const title = el('span', { className: 't-title', textContent: deps.glossed(chapter.titleTr || chapter.title, novelUrl) });
     // Kitap zaten okunan dildeyse iki ad aynıdır; ikinci satır gösterilmez
     if (title.textContent !== chapter.title) title.append(el('span', { className: 't-orig', textContent: chapter.title }));
+    if (isSourceUrl(chapter.url)) title.append(el('span', { className: 't-orig', textContent: [languageLabel(chapter.lang), chapter.date && dateLabel(chapter.date)].filter(Boolean).join(' · ') }));
     const pct = Math.round((st?.pct || 0) * 100);
     const openedLabel = pct > 0 ? `%${pct}` : 'Başlandı';
     const badgeText = isNew ? 'Yeni' : st?.state === 'opened' ? openedLabel : (chapter.pages && st?.state !== 'finished' ? `${chapter.pages} sayfa` : STATE_LABEL[st?.state] || '');
@@ -87,6 +89,16 @@ export function createToc(deps) {
     btn.append(el('span', { className: 't-dot' }), title, badge);
     btn.addEventListener('click', () => deps.openChapter(chapter.url));
     return btn;
+  }
+
+  // Açık lisansın gereği: çizerin, çevirmenin adı ve lisans eserin sayfasında yazar
+  function renderCredit(info) {
+    const box = $('#tocCredit');
+    box.hidden = !info?.licence;
+    if (!info?.licence) return;
+    const link = ({ name, url }) => el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: name });
+    const who = [`Yazan ve çizen: ${info.author}`, info.translators?.length ? `${languageLabel(info.sourceLang)} çeviri: ${info.translators.join(', ')}` : null].filter(Boolean).join(' · ');
+    box.replaceChildren(`${who} · Lisans: `, link(info.licence), ' · Kaynak: ', link(info.site), '. Sayfalar okurken siteden gelir, telefona kaydedilmez.');
   }
 
   async function render(info) {
@@ -110,11 +122,12 @@ export function createToc(deps) {
     const finished = flat.filter((c) => states.get(c.url)?.state === 'finished').length;
     const saved = flat.filter((c) => states.has(c.url)).length;
     $('#tocMeta').textContent = flat.length
-      ? [info?.author, isPaged ? `${flat.reduce((sum, c) => sum + (c.pages || 0), 0)} sayfa` : null, `${flat.length} bölüm`, `${finished} okundu`, isReadable ? null : `${saved} ${isBook ? 'çevrildi' : 'cihazda'}`].filter(Boolean).join(' · ')
+      ? [info?.author, isPaged && !isSourceUrl(novelUrl) ? `${flat.reduce((sum, c) => sum + (c.pages || 0), 0)} sayfa` : null, `${flat.length} bölüm`, `${finished} okundu`, isReadable ? null : `${saved} ${isBook ? 'çevrildi' : 'cihazda'}`].filter(Boolean).join(' · ')
       : 'Bölüm listesi bulunamadı';
     const summary = info?.summaryTr || info?.summary;
     $('#tocSummary').hidden = !summary;
     $('#tocSummaryText').replaceChildren(...(summary || '').split('\n').map((t) => el('p', { textContent: deps.glossed(t, novelUrl) })));
+    renderCredit(info);
     $('#tocAddRow').hidden = Boolean(entry);
     $('#tocContinue').disabled = !current && flat.length === 0;
     $('#tocContinue').textContent = current ? 'Okumaya devam et' : 'Baştan başla';
@@ -220,7 +233,7 @@ export function createToc(deps) {
         // Kayıtlı değilse ya da seçili dilde eksik başlık varsa çevrilir (bu sırada bekleme ekranı gösterilir)
         const pending = novels.loadNovelInfo(url);
         const quick = await Promise.race([pending, new Promise((r) => setTimeout(() => r(null), 150))]);
-        if (!quick) deps.setStatus('Bölüm listesi hazırlanıyor ve çevriliyor…');
+        if (!quick) deps.setStatus(isPagedUrl(url) ? 'Bölüm listesi getiriliyor…' : 'Bölüm listesi hazırlanıyor ve çevriliyor…');
         info = quick || (await pending);
       } catch (err) {
         if (token === loadToken) deps.setStatus(`Bölüm listesi alınamadı: ${err.message}`, true);
@@ -237,7 +250,7 @@ export function createToc(deps) {
         currentRow.scrollIntoView({ block: 'center' });
       }
       deps.onRendered();
-      if (isPagedUrl(url)) return;
+      if (isPagedUrl(url) && !isSourceUrl(url)) return;
       if (isLocalUrl(url)) {
         const translated = await novels.translateBookInfo(url);
         if (translated && token === loadToken && !$('#tocView').hidden) await render(translated);

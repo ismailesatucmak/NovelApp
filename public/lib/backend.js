@@ -1,6 +1,7 @@
 // Uygulamanın tüm işi burada, cihazın içinde yapılır: bölümü çek, çevir, kaydet;
 // kitaplığı ve sözlüğü yönet. Sunucu gerekmez.
-import { normalizeChapterUrl, parseChapter, novelFromIndexUrl, isBookUrl, isPagedUrl } from './parser.js';
+import { normalizeChapterUrl, parseChapter, novelFromIndexUrl, isBookUrl, isPagedUrl, isSourceUrl } from './parser.js';
+import { getSourceChapter } from './comic-sources.js';
 import { fetchPage, nativeRequest, isNativeApp } from './http.js';
 import * as db from './db.js';
 import { BACKUP_APP, BACKUP_VERSION, mergeGlossary, mergeLibrary, mergePositions, validateBackup } from './backup.js';
@@ -181,6 +182,7 @@ function getOrBuild(url, refresh, lang = getTargetLang(), { engine = 'auto', for
   const key = `${url}|${lang}|${engine}|${forceEngine ? 'f' : ''}`;
   if (inFlight.has(key)) return inFlight.get(key);
   const job = (async () => {
+    if (isSourceUrl(url)) return sourceView(await getSourceChapter(url, lang), lang); // sayfalar açılınca gelir, kaydedilmez
     if (isBookUrl(url) || isPagedUrl(url)) return buildBookChapter(url, refresh, lang, { engine, forceEngine });
     if (!refresh) {
       const record = await readRecord(url);

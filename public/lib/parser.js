@@ -15,14 +15,17 @@ export const comicUrl = (id, chapter) => `cizgi:${id}/${chapter ? `${chapter}/` 
 const PDF_URL = /^sayfa:[0-9a-f]{16}\/(\d+\/)?$/;
 export const isPdfUrl = (url) => PDF_URL.test(String(url || ''));
 export const pdfUrl = (id, chapter) => `sayfa:${id}/${chapter ? `${chapter}/` : ''}`;
+// İzinli bir siteden okunan çizgi roman (bkz. comic-sources.js): kaynak:<site>/<eser>/<bölüm>/. Sayfaları telefona kaydedilmez
+const SOURCE_URL = /^kaynak:[a-z0-9]+\/[a-z0-9-]+\/([a-z0-9-]+\/)?$/;
+export const isSourceUrl = (url) => SOURCE_URL.test(String(url || ''));
 // Metni olmayan, sayfa resimlerinden oluşan eser: çevrilmez, aranmaz, sayfa okuyucuda açılır
-export const isPagedUrl = (url) => isComicUrl(url) || isPdfUrl(url);
+export const isPagedUrl = (url) => isComicUrl(url) || isPdfUrl(url) || isSourceUrl(url);
 // Dosyadan eklenmiş eser: güncellenecek bir internet sayfası yoktur
-export const isLocalUrl = (url) => isBookUrl(url) || isPagedUrl(url);
+export const isLocalUrl = (url) => isBookUrl(url) || isComicUrl(url) || isPdfUrl(url);
 
 // URL'yi doğrular ve önbellek anahtarı olarak kullanılabilecek tek bir biçime getirir.
 export function normalizeChapterUrl(input) {
-  if (isLocalUrl(input)) return String(input);
+  if (isLocalUrl(input) || isSourceUrl(input)) return String(input);
   let url;
   try {
     url = new URL(String(input || '').trim());

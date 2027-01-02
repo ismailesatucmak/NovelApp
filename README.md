@@ -7,7 +7,7 @@
 **Yabancı dildeki kitap ve novel'ları kendi dilinde oku.**
 Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 
-![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.11](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.11-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3a7d44) ![Sürüm 1.12](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.12-b5442a) ![Sunucusuz](https://img.shields.io/badge/sunucu-gerekmez-555)
 
 </div>
 
@@ -25,6 +25,7 @@ Android için, sunucusuz çalışan, kişisel sözlüklü çeviri okuyucusu.
 - **EPUB, PDF ve TXT kitaplarını açar.** Uygulamadan seçebilir ya da dosya yöneticisinde kitaba dokunup "Novel Çeviri" ile açabilirsin. Kitap başka dildeyse açtığın bölümü çevirir, zaten senin dilindeyse olduğu gibi gösterir.
 - **PDF'i iki biçimde gösterir.** *Metin olarak* açınca yazı ekrana göre dizilir, çevrilir, aranır ve sesli okunur. *Sayfa olarak* açınca sayfalar özgün haliyle görünür; tablolu, resimli ve taranmış dosyalar için.
 - **Çizgi roman ve manga okur.** CBZ dosyalarını sayfa sayfa ya da aşağı kayan şerit olarak gösterir; manga için sağdan sola çevirir, iki parmakla yakınlaştırır. Resimlerin içindeki yazılar çevrilmez.
+- **İzinli sitelerden çizgi roman okutur.** Şimdilik Pepper&Carrot (39 bölüm, 8'i Türkçe). Bölüm listesi, yayın tarihleri ve kaldığın yer görünür; sayfalar okurken gelir, telefona kaydedilmez. Diğer mangaları arayınca resmî okuma yerlerini gösterir.
 - **Ücretsiz kitap bulur.** Kitaplık'tan Vikikaynak'ta (Türkçe) ve Project Gutenberg'de (çoğu İngilizce) arar. Kitabın adına dokununca kapağını ve ilk bölümlerini görürsün; **İndir**'e basınca kitaplığına eklenir.
 - **Türleri ayrı tutar.** Kitaplık'ta **Kitaplar**, **Çizgi roman** ve **Novel'lar** ayrı bölümlerdir.
 - **Kitabın içinde arar.** Bölüm listesindeki kutuya yaz; sonuca dokununca bölüm orada açılır ve aranan yer işaretlenir. İnternet gerekmez.
@@ -92,6 +93,7 @@ Proje, web novel okuyucusundan genel bir okuma uygulamasına dönüşüyor.
 - [x] Çizgi roman ve manga (CBZ)
 - [x] Kendiliğinden güncelleme
 - [x] PDF
+- [x] Kaynak sistemi ve Pepper&Carrot, resmî okuma yerlerini arama
 
 Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%20yol%20haritası.md) · Ayrıntılı durum: [docs/plan.md](docs/plan.md)
 
@@ -158,6 +160,11 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
   - Sayfayı kaydırarak ya da kenara dokunarak çevir, ortaya dokunarak çubukları gizle, iki kez dokunarak ya da iki parmakla yakınlaştır.
   - **Görünüm** düğmesinden sayfa sayfa / şerit ve soldan sağa / sağdan sola seçilir; seçim o esere özeldir. Dosya manga olduğunu belirtiyorsa yön kendiliğinden ayarlanır.
   - CBR (RAR) ve CB7 açılmaz; dosyayı bilgisayarda CBZ'ye çevir.
+- **Manga ve çizgi roman ara:** **Kitaplık → Çizgi roman** içindedir; yalnızca düğmeye basınca internete çıkar.
+  - *Uygulamada okunabilir:* açık lisanslı ya da izinli kaynaklar. Pepper&Carrot bölümleri seçtiğin dilde varsa o dilde, yoksa İngilizce açılır; bölümün dili listede yazar. Çevrilmez.
+  - Yalnızca açık bölümün sayfaları bellekte durur; bölüm değişince silinir. Bu yüzden okurken internet gerekir. Telefona bölüm listesi ve küçük bir kapak kaydedilir.
+  - **Yeni bölümleri denetle** düğmesi yeni bölümlere bakar; kendiliğinden bakılmaz.
+  - *Resmî okuma yerleri:* yazdığın ad AniList veritabanına sorulur; bağlantılar tarayıcıda açılır. Uygulama bu sitelerden sayfa almaz.
 - **TXT kitaplar:** bölüm başlıkları ("Bölüm 3", "Chapter IV") kendiliğinden bulunur; başlık yoksa metin eşit parçalara ayrılır.
 - **Defter, Kelimeler, İstatistik** sekmeleri: vurgular, notlar ve yer imleri, tekrar kartlı kelime defteri, günlük okuma süresi ve seri.
 - **Raflar:** Okuyorum, Okuyacağım, Beklemede, Bitti.
@@ -184,6 +191,7 @@ DeepL sadece telefon uygulamasında vardır.
   - `pdf.js` PDF'i pdf.js kitaplığıyla parça parça okur ve sayfa çizer; `pdf-lines.js` yazı parçalarını satırlara, `pdf-text.js` satırları paragraf ve bölümlere çevirir. `pdf-import.js` kitaplığa ekler, `pdf-pages.js` sayfaları okurken çizer.
   - `cbz.js` çizgi roman dosyasındaki sayfaları ve bölümleri bulur, `zip.js` dosyayı belleğe almadan parça parça okur, `image-info.js` resmin türünü ve boyutunu anlar; `comics.js` kitaplığa ekler ve CBZ olarak geri verir.
   - `wikisource.js` ve `gutenberg.js` açık kitaplıklarda arar ve indirir. İki site de iletişim adresi istediği için isteklerde bu deponun adresi gönderilir (`http.js`). `preview.js` ön gösterimdeki ilk bölümleri seçer.
+  - `comic-sources.js` izinli çizgi roman sitelerinin ortak sistemidir: adres, bölüm listesi, yeni bölümler ve geçici sayfa belleği. Her site ayrı bir modüldür; ilki `peppercarrot.js`. Siteye bu deponun adresi gönderilir. `official-links.js` AniList'te arar.
   - `format.js` kitaptaki italik, kalın ve şiir bilgisini tutar ve çevirideki yerini bulur.
   - `speech.js` metni cümlelere böler ve Android tarafındaki `ReadAloudPlugin.java` ile konuşur. `dictionary.js` kelimenin anlamını Vikisözlük'ten ya da Google'dan alır.
   - `book-search.js` telefondaki bölümlerde arar. Ses tuşlarını Android tarafında `VolumeKeysPlugin.java` yakalar.
@@ -216,4 +224,4 @@ DeepL sadece telefon uygulamasında vardır.
 
 [Capacitor](https://capacitorjs.com/) (MIT) · [fflate](https://github.com/101arrowz/fflate) (MIT) · [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0; içindeki yazı tipleri ve resim çözücüleri kendi lisanslarıyla, bkz. [public/vendor/pdfjs](public/vendor/pdfjs/README.md)) · [Literata](https://github.com/googlefonts/literata) ve [Manrope](https://github.com/sharanda/manrope) yazı tipleri (SIL OFL 1.1)
 
-Ekran görüntülerindeki kitaplar Project Gutenberg'den alınmıştır (ABD'de telifsiz). Çizgi roman sayfası bu proje için çizilmiş bir örnektir.
+Ekran görüntülerindeki kitaplar Project Gutenberg'den alınmıştır (ABD'de telifsiz). Uygulamada okunan Pepper&Carrot: David Revoy, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr), [peppercarrot.com](https://www.peppercarrot.com). Çizgi roman sayfası bu proje için çizilmiş bir örnektir.

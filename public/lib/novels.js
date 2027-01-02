@@ -1,7 +1,8 @@
 // Novel düzeyindeki bilgiler: içindekiler (bölüm listesi), kapak, özet, yeni bölüm kontrolü ve toplu indirme.
 // Hepsi cihazda çalışır; sadece kaynak siteye ve Google Çeviri'ye istek atılır.
 import { whileBusy } from './busy.js';
-import { parseNovelIndex, isBookUrl, isPagedUrl, isLocalUrl } from './parser.js';
+import { parseNovelIndex, isBookUrl, isPagedUrl, isLocalUrl, isSourceUrl } from './parser.js';
+import { loadSeries, refreshSeries } from './comic-sources.js';
 import { translateTexts } from './translator.js';
 import { fetchPage } from './http.js';
 import * as db from './db.js';
@@ -103,6 +104,7 @@ async function translateIndex(index, langData, lang) {
 // İlk çekişte tüm bölümler "bilinen" sayılır; rozet sadece sonradan eklenenler için çıkar.
 export async function refreshNovelInfo(novelUrl, lang = getTargetLang()) {
   if (isLocalUrl(novelUrl)) return loadNovelInfo(novelUrl, { lang }); // dosyadan gelen kitabın güncellenecek sayfası yok
+  if (isSourceUrl(novelUrl)) return novelView(await refreshSeries(novelUrl, lang), lang);
   const previous = await readInfo(novelUrl);
   const index = parseNovelIndex(await fetchPage(novelUrl), novelUrl);
   // Boş liste genelde geçici bir sorundur (Cloudflare sayfası, site değişikliği): önceki listeyi silme,
@@ -148,6 +150,7 @@ export async function translateBookInfo(novelUrl, lang = getTargetLang()) {
 
 // Liste kayıtlıysa sadece eksik başlıkları seçili dile çevirir (siteye gitmeden); yoksa siteden çeker
 export async function loadNovelInfo(novelUrl, { force = false, lang = getTargetLang() } = {}) {
+  if (isSourceUrl(novelUrl)) return novelView(await loadSeries(novelUrl, lang, { force }), lang);
   const info = await readInfo(novelUrl);
   if (isLocalUrl(novelUrl)) {
     if (!info) throw new Error('Bu kitabın dosyası telefonda yok. Kitaplıktan dosyasını yeniden ekle.');

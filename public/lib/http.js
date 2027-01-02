@@ -3,9 +3,10 @@
 // - Bilgisayarda tarayıcıda: Re:Library CORS izni vermediği için yerel sunucunun /proxy uç noktasını kullanır.
 
 // Siteler uygulamayı tanıyabilsin: tarayıcı gibi davranılmaz
-const USER_AGENT = 'NovelCeviri/1.11 (personal Android reader)';
-// Açık kitaplıklar iletişim adresi de ister; Gutenberg adressiz uygulamayı engeller (kullanıcı onayladı, 2026-12-27)
-const LIBRARY_AGENT = 'NovelCeviri/1.11 (+https://github.com/ismailesatucmak/NovelApp)';
+const USER_AGENT = 'NovelCeviri/1.12 (personal Android reader)';
+// Açık kitaplıklar iletişim adresi de ister; Gutenberg adressiz uygulamayı engeller.
+// Kullanıcı sadece şu siteler için onayladı: Gutenberg ve Vikikaynak (2026-12-27), peppercarrot.com (2027-01-02)
+const LIBRARY_AGENT = 'NovelCeviri/1.12 (+https://github.com/ismailesatucmak/NovelApp)';
 const TIMEOUT_MS = 20000;
 
 const nativeHttp = () => {
@@ -39,7 +40,7 @@ export async function fetchPage(url) {
 
 const userError = (message) => Object.assign(new Error(message), { isUserError: true });
 
-// Açık kitaplıklara (Gutenberg, Vikikaynak) istek; sadece kullanıcı arama ya da indirme düğmesine basınca çağrılır
+// Açık kitaplıklara (Gutenberg, Vikikaynak, Pepper&Carrot) istek; sadece kullanıcı arama ya da indirme düğmesine basınca çağrılır
 async function libraryRequest(url, responseType, agent = LIBRARY_AGENT, headers = {}) {
   const http = nativeHttp();
   if (!http) throw userError('Bu özellik sadece telefon uygulamasında çalışır.');
@@ -53,7 +54,7 @@ async function libraryRequest(url, responseType, agent = LIBRARY_AGENT, headers 
     throw userError('Siteye ulaşılamadı. İnternet bağlantını kontrol et.');
   }
   if (res.status === 429 || res.status === 403) throw userError('Site şu an daha fazla istek kabul etmiyor. Biraz sonra yeniden dene.');
-  if (res.status < 200 || res.status >= 300) throw userError(`Site yanıt vermedi (HTTP ${res.status}). Biraz sonra yeniden dene.`);
+  if (res.status < 200 || res.status >= 300) throw Object.assign(userError(`Site yanıt vermedi (HTTP ${res.status}). Biraz sonra yeniden dene.`), { status: res.status });
   return res.data;
 }
 
@@ -68,6 +69,7 @@ async function requestJson(url, agent) {
 }
 
 export const fetchJson = (url) => requestJson(url, LIBRARY_AGENT);
+export const fetchText = async (url) => String((await libraryRequest(url, 'text')) ?? '');
 // Sözlük: iletişim adresi gönderilmez (adres sadece kitap kaynakları için onaylandı)
 export const fetchDictionaryJson = (url) => requestJson(url, USER_AGENT);
 
@@ -107,3 +109,7 @@ export async function nativeRequest(method, url, { headers = {}, body } = {}) {
   });
   return { status: res.status, data: res.data };
 }
+
+// Kimliği sade (iletişim adressiz) JSON isteği → { status, data }
+export const postJson = (url, body) =>
+  nativeRequest('POST', url, { headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/json', Accept: 'application/json' }, body });

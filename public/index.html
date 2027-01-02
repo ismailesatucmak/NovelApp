@@ -53,6 +53,9 @@
         <div class="shelf-chips" id="shelfChips" role="radiogroup" aria-label="Raf"></div>
         <ul id="libraryList" class="library"></ul>
         <p class="library-empty" id="shelfEmpty" hidden></p>
+        <div class="toc-actions" id="comicCheckRow" hidden>
+          <button type="button" class="btn btn-ghost" id="comicCheck">↻ Yeni bölümleri denetle</button>
+        </div>
         <div data-kind="book comic">
         <h2 class="section-label" id="importTitle">Telefondaki kitabı ekle</h2>
         <div class="book-import">
@@ -73,6 +76,18 @@
           <p class="discover-status" id="discoverStatus" role="status" hidden></p>
           <ul class="discover-list" id="discoverList"></ul>
           <button type="button" class="btn btn-ghost" id="discoverMore" hidden>Daha fazla göster</button>
+        </section>
+        </div>
+        <div data-kind="comic" hidden>
+        <section id="comicFind" hidden>
+          <h2 class="section-label">Manga ve çizgi roman ara</h2>
+          <form id="comicFindForm" class="url-form">
+            <input id="comicFindInput" type="search" enterkeyhint="search" required maxlength="100" placeholder="Manga ya da çizgi roman adı" autocomplete="off" aria-label="Manga ya da çizgi roman adı" />
+            <button type="submit" class="btn btn-primary">Ara</button>
+          </form>
+          <button type="button" class="btn btn-ghost find-all" id="comicFindAll">Uygulamada okunabilenleri göster</button>
+          <p class="form-note">İzinli kaynaklardaki eserler uygulamada okunur; telefona bölüm kaydedilmez. Diğer mangaların resmî okuma yerleri gösterilir ve tarayıcıda açılır. Yazdığın ad bunun için AniList’e gönderilir.</p>
+          <div id="comicFindResults" aria-live="polite"></div>
         </section>
         </div>
         <div data-kind="novel" hidden>
@@ -103,6 +118,7 @@
         <summary>Özet</summary>
         <div id="tocSummaryText"></div>
       </details>
+      <p class="toc-credit" id="tocCredit" hidden></p>
       <div class="toc-actions">
         <button class="btn btn-primary" id="tocContinue" type="button">Okumaya devam et</button>
         <button class="btn btn-ghost" id="tocRefresh" type="button" title="Yeni bölümleri kontrol et">↻ Güncelle</button>

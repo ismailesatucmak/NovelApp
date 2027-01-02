@@ -8,7 +8,8 @@ import { saveBackupFile, readBackupFile, backupFileName } from './lib/backup.js'
 import * as novels from './lib/novels.js';
 import { importBook, loadBookImage, withBookImages } from './lib/books.js';
 import { cleanUnfinished, getComicLook, saveComicLook } from './lib/comics.js';
-import { isBookUrl, isPagedUrl, isLocalUrl } from './lib/parser.js';
+import { isSourcePage, loadSourcePage, setOpenChapter } from './lib/comic-sources.js';
+import { isBookUrl, isPagedUrl, isSourceUrl } from './lib/parser.js';
 import * as ann from './lib/annotations.js';
 import { marksFor } from './lib/format.js';
 import { isSpeechSupported, openVoiceSettings } from './lib/speech.js';
@@ -31,6 +32,7 @@ import { createNotebook } from './ui/notebook.js';
 import { createBookmarks } from './ui/bookmarks.js';
 import { createBookAdder } from './ui/add-book.js';
 import { createDiscover } from './ui/discover.js';
+import { createComicSearch } from './ui/comic-search.js';
 import { createFallbackNotice } from './ui/engine-notice.js';
 import { createVocab } from './ui/vocab.js';
 import { createStatsView } from './ui/stats.js';
@@ -118,7 +120,11 @@ const bookmarks = createBookmarks({
 });
 
 const comic = createComic({
-  loadImage: (src, options) => (isPdfPage(src) ? loadPdfPage(src, options) : loadBookImage(src)),
+  loadImage: (src, options) => {
+    if (isSourcePage(src)) return loadSourcePage(src, options);
+    return isPdfPage(src) ? loadPdfPage(src, options) : loadBookImage(src);
+  },
+  canRetry: isSourcePage,
   savePosition: backend.savePosition,
   saveView: saveComicLook,
   onRead: stats.onRead,
@@ -181,6 +187,7 @@ function show(view) {
   if (view !== 'comic') {
     comic.close();
     closePdf();
+    setOpenChapter(null);
     setSystemBarsDark(false);
   }
   if (view !== 'reader') {
@@ -440,6 +447,7 @@ async function showComic(chapter, { token, at, keep }) {
   if (token !== loadToken) return;
   show('comic');
   setSystemBarsDark(true);
+  setOpenChapter(isSourceUrl(chapter.url) ? chapter.url : null);
   if (comic.open(chapter, { saved, target: keep || at, savedLook })) toast('Kaldığın yerden devam ediliyor');
   document.title = `${chapter.title} · Novel Çeviri`;
   setKeepAwake(state.prefs.keepAwake);
@@ -694,6 +702,7 @@ async function importFile(file, options) {
 }
 
 createDiscover({ addBook });
+createComicSearch({ openToc: (url) => toc.open(url) });
 
 // ---------- Olaylar ----------
 let settingsPanel = null;
@@ -1024,7 +1033,7 @@ async function init() {
   } catch (err) {
     toast(`Veriler yüklenemedi: ${err.message}`);
   }
-  if (state.prefs.lastUrl && !isLocalUrl(state.prefs.lastUrl)) $('#urlInput').value = state.prefs.lastUrl;
+  if (state.prefs.lastUrl && !isBookUrl(state.prefs.lastUrl) && !isPagedUrl(state.prefs.lastUrl)) $('#urlInput').value = state.prefs.lastUrl;
   const deepLink = /[?&](u|toc)=/.test(location.search);
   await route();
   const restored = await offerRestore({ backups, restore: restoreData, toast });

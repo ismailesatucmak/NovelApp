@@ -196,7 +196,14 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
   - Emülatörde: 193 sayfalık roman ~7 sn, 106 MB'lık tarama gerçek dosya seçicisinden 12–16 sn'de ekleniyor. Yazılı sayfa ~0,3 sn'de çiziliyor. Büyük taranmış (JPEG 2000) dosyada ilk sayfa ve uzağa atlama 5–6 sn, sıradaki sayfa ~1 sn.
   - Büyük bir eklemeden sonra üstüne kurulumda bir kez bütün veritabanı silindi (yedekten dönüldü). 8 tam tur, 3 yarıda kesme ve dolu diskte 4 ani kapatmada tekrarlanmadı; nedeni bulunamadı.
   - Bilinen eksik: yazı arasındaki resimler, italik/kalın ve şiir düzeni metin görünümüne alınmıyor; tarayıcının (OCR) yanlışları düzeltilmiyor.
-- [ ] İsteğe bağlı: iki sayfa yan yana, açık lisanslı çevrimiçi çizgi romanlar (ör. Pepper&Carrot).
+- [x] Kaynak sistemi ve Pepper&Carrot (v1.12): izinli sitelerdeki çizgi romanlar indirmeden okunur.
+  - **Karar (2027-01-02):** izinsiz bölüm yayımlayan manga siteleri ve MangaDex kaynak olarak eklenmez; yalnızca açık lisanslı ya da yayın hakkı olan siteler eklenir.
+  - **Karar (kullanıcı):** sayfalar kaydedilmez. Açık bölümünkiler bellekte durur, bölüm değişince silinir; kaydedilen yalnızca bölüm listesi ve küçük kapaktır.
+  - **Karar:** yeni bölüme yalnızca "Denetle"ye basınca bakılır; "Kendiliğinden indir" açık olsa da bu kaynaklara gidilmez.
+  - Adres `kaynak:<site>/<eser>/<bölüm>/`; bölüm numarası kullanıldığı için sitedeki ad değişse de kaldığın yer korunur. Okuma dili değişince liste o dilde yeniden alınır.
+  - Pepper&Carrot'ta 4, 12 ve 28. bölümlerin birer sayfası `.gif` (39 bölümün dosya listesi denetlendi). Bölüm adları ve tarihleri sitenin sayfasından okunur; sayfa değişirse adlar dosya adından üretilir.
+  - Popüler mangalar için AniList'ten resmî okuma yerleri gösterilir. Koşulları ticari olmayan kullanıma izin veriyor; sonuç saklanmaz. Türkçe resmî bağlantı çok az.
+- [ ] İsteğe bağlı: iki sayfa yan yana; xkcd; yerel ağdaki kendi arşivin (Komga).
 
 ---
 
