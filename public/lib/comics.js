@@ -2,7 +2,7 @@
 //   Eser adresi:  cizgi:<parmak izi>/      Bölüm adresi: cizgi:<parmak izi>/<sıra>/      Sayfa: img:cizgi:<parmak izi>/<sıra>
 import * as db from './db.js';
 import { addToLibrary } from './backend.js';
-import { comicUrl } from './parser.js';
+import { comicUrl, isSourceUrl } from './parser.js';
 import { bufferedFile, readZipEntry } from './zip.js';
 import { MAX_PAGE_BYTES, readComic } from './cbz.js';
 import { imageInfo } from './image-info.js';
@@ -148,10 +148,11 @@ export async function cleanUnfinished() {
   await db.setValue(UNFINISHED_KEY, null);
 }
 
-// Okuma şekli ve yönü: seçilmediyse yön dosyadaki bilgiden (ComicInfo.xml) gelir
+// Okuma şekli ve yönü: seçilmediyse yön dosyadaki bilgiden (ComicInfo.xml) gelir.
+// Siteden okunan eserler web için tek uzun şerit olarak çizilmiştir: başlık ve ayraçlar ayrı sayfa gibi durmasın
 export async function getComicLook(url) {
   const [look, info] = await Promise.all([db.getValue(LOOK_PREFIX + url, null), db.getValue(`novel:${url}`, null)]);
-  return look || { mode: 'paged', isRtl: Boolean(info?.isRtl) };
+  return look || { mode: isSourceUrl(url) ? 'strip' : 'paged', isRtl: Boolean(info?.isRtl) };
 }
 export const saveComicLook = (url, look) => db.setValue(LOOK_PREFIX + url, look);
 

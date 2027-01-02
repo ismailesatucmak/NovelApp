@@ -161,7 +161,7 @@ Gerekçeler: [yol haritası raporu](reports/Genel%20kitap%20okuma%20uygulaması%
   - **Görünüm** düğmesinden sayfa sayfa / şerit ve soldan sağa / sağdan sola seçilir; seçim o esere özeldir. Dosya manga olduğunu belirtiyorsa yön kendiliğinden ayarlanır.
   - CBR (RAR) ve CB7 açılmaz; dosyayı bilgisayarda CBZ'ye çevir.
 - **Manga ve çizgi roman ara:** **Kitaplık → Çizgi roman** içindedir; yalnızca düğmeye basınca internete çıkar.
-  - *Uygulamada okunabilir:* açık lisanslı ya da izinli kaynaklar. Pepper&Carrot bölümleri seçtiğin dilde varsa o dilde, yoksa İngilizce açılır; bölümün dili listede yazar. Çevrilmez.
+  - *Uygulamada okunabilir:* açık lisanslı ya da izinli kaynaklar. Pepper&Carrot bölümleri seçtiğin dilde varsa o dilde, yoksa İngilizce açılır; bölümün dili listede yazar. Çevrilmez. Başta uzun şerit olarak açılır; **Görünüm**'den değiştirebilirsin.
   - Yalnızca açık bölümün sayfaları bellekte durur; bölüm değişince silinir. Bu yüzden okurken internet gerekir. Telefona bölüm listesi ve küçük bir kapak kaydedilir.
   - **Yeni bölümleri denetle** düğmesi yeni bölümlere bakar; kendiliğinden bakılmaz.
   - *Resmî okuma yerleri:* yazdığın ad AniList veritabanına sorulur; bağlantılar tarayıcıda açılır. Uygulama bu sitelerden sayfa almaz.
