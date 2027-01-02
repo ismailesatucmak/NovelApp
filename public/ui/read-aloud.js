@@ -244,6 +244,10 @@ export function createReadAloud(deps) {
       stop();
       return note('Bu bölümde okunacak metin yok');
     }
+    if (sleep.isDue()) {
+      pause(); // süre bölüm açılırken doldu
+      setSleep(null);
+    }
     if (mode === 'playing') return playFrom(0);
     mark(); // açılırken duraklatıldı
     showSession();

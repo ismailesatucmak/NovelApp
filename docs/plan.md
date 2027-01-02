@@ -171,7 +171,7 @@ Yol haritası ve gerekçeler: `reports/Genel kitap okuma uygulaması yol haritas
 - [x] Kitaplık'ta Kitaplar / Novel'lar bölümleri (v1.8).
 - [x] Kitap içinde metin arama (v1.8): bölüm listesinde; ekranda görünen metinde arar, dizin tutmaz. *Savaş ve Barış* (369 bölüm) emülatörde yaklaşık 2 saniye.
 - [x] Ses tuşlarıyla sayfa çevirme (v1.8): başta kapalı. Tuşlar yalnızca okuma ekranında, ayar ve pencereler kapalıyken, sesli okuma çalmıyorken yakalanır.
-- [x] Ekran kapalıyken sesli okuma ve uyku zamanlayıcısı (v1.13): `ReadAloudService.java` yalnızca bildirimi, medya oturumunu ve uyanık tutmayı üstlenir; ne okunacağına yine `read-aloud.js` karar verir.
+- [x] Ekran kapalıyken sesli okuma ve uyku zamanlayıcısı (v1.13; süre bölüm değişirken dolarsa da durması v1.14): `ReadAloudService.java` yalnızca bildirimi, medya oturumunu ve uyanık tutmayı üstlenir; ne okunacağına yine `read-aloud.js` karar verir.
   - Sonraki bölüme ancak telefonda hazırsa geçer. "Kendiliğinden indir" açıksa ekrana dokunulmadan en çok 10 bölüm.
   - Bildirim izni istenmez (medya oturumu bildirimleri bu izinden muaftır).
   - Kısa sesler (bildirim, arama) bitince okuma kendiliğinden sürer; kulaklık çıkarsa ya da başka uygulama çalarsa duraklar.

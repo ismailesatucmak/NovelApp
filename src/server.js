@@ -10,7 +10,7 @@ import { normalizeChapterUrl } from '../public/lib/parser.js';
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
-const USER_AGENT = 'NovelCeviri/1.13 (personal desktop reader)';
+const USER_AGENT = 'NovelCeviri/1.14 (personal desktop reader)';
 const FETCH_TIMEOUT_MS = 20000;
 
 const app = express();
